@@ -10,9 +10,9 @@
 // stays the same from one start to the next); after that, http://127.0.0.1:8787/ is enough.
 
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, watchFile, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { chatServer, claude, codex, opencode } from "acp-chat";
+import { chatServer, claude, codex, opencode, type ChatServer } from "acp-chat";
 import { checkShamela, companionSetup, loadConfig } from "../src/server/setup.ts";
 import { serve } from "../src/server/node-http.ts";
 import { site } from "../src/server/site.ts";
@@ -45,43 +45,76 @@ const token = loadToken(`${local}/token`);
 const work = `${local}/agent`;
 mkdirSync(work, { recursive: true });
 
-// hifz's Quran tools, and the classical library if local/config.json says where it is (src/server/setup.ts)
-const config = loadConfig(root);
-const missing = config.shamela ? checkShamela(config.shamela) : null;
-if (missing) {
-  console.error(`Classical library: ${missing}. Fix local/config.json, or remove "shamela" from it.`);
+// The companion: hifz's Quran tools, and the classical library if local/config.json says where it is
+// (src/server/setup.ts). Made afresh whenever what it's made from changes (the config, the Quran data the
+// tools read): the agents are stopped and the next message starts new ones, so nothing runs on old settings
+// or an old text. (Code changes restart the whole server: `pnpm start` runs it in watch mode.)
+type Companion = { chat: ChatServer; library: string | undefined };
+
+function companion(): Companion {
+  const config = loadConfig(root);
+  const missing = config.shamela ? checkShamela(config.shamela) : null;
+  if (missing)
+    throw new Error(`classical library: ${missing}. Fix local/config.json, or remove "shamela" from it`);
+  const chat = chatServer({
+    agents: [claude({ root }), codex({ root }), opencode({ root })],
+    cwd: work,
+    setup: companionSetup(root, config),
+    // every chat saved as it goes, to reopen and go on with (the History in the panel)
+    store: `${local}/chats`,
+    log: (line) => {
+      if (process.env.HIFZ_DEBUG) console.error(line);
+    },
+  });
+  return { chat, library: config.shamela };
+}
+
+const describe = (c: Companion) =>
+  c.library ? `Classical library: ${c.library}` : "No classical library (local/config.json)";
+
+let current: Companion;
+try {
+  current = companion();
+} catch (error) {
+  console.error((error as Error).message);
   process.exit(1);
 }
-const setup = companionSetup(root, config);
-const chat = chatServer({
-  agents: [claude({ root }), codex({ root }), opencode({ root })],
-  cwd: work,
-  setup,
-  // every chat saved as it goes, to reopen and go on with (the History in the panel)
-  store: `${local}/chats`,
-  log: (line) => {
-    if (process.env.HIFZ_DEBUG) console.error(line);
-  },
-});
 
-const handler = site({ folder: page, token, port, chat: (request) => chat.handle(request) });
+for (const [file, what] of [
+  [`${local}/config.json`, "local/config.json"],
+  [`${root}app/ui/public/quran/quran.json`, "the Quran data"],
+] as const) {
+  // polled: it notices a file that appears, is replaced or goes, as editors and the build do
+  watchFile(file, { interval: 1500 }, (now, before) => {
+    if (now.mtimeMs === before.mtimeMs && now.size === before.size) return;
+    try {
+      const fresh = companion();
+      const old = current;
+      current = fresh;
+      old.chat.close();
+      console.log(`${what} changed: the companion starts afresh. ${describe(fresh)}`);
+    } catch (error) {
+      console.error(`${what} changed, but the companion keeps its setup: ${(error as Error).message}`);
+    }
+  });
+}
+
+const handler = site({ folder: page, token, port, chat: (request) => current.chat.handle(request) });
 
 try {
   await serve(handler, "127.0.0.1", port);
 } catch (error) {
   console.error(`Can't listen on 127.0.0.1:${port}: ${(error as Error).message} (another --port?)`);
-  chat.close();
+  current.chat.close();
   process.exit(1);
 }
 console.log(`Hifz: http://127.0.0.1:${port}/?token=${token}`);
 console.log("(open it once per browser; Ctrl+C stops the server and the agents)");
-console.log(
-  config.shamela ? `Classical library: ${config.shamela}` : "No classical library (local/config.json)",
-);
+console.log(describe(current));
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    chat.close();
+    current.chat.close();
     process.exit(0);
   });
 }

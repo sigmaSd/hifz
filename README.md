@@ -43,6 +43,9 @@ pnpm start      # builds, then serves on 127.0.0.1:8787
 Open the address it prints, once per browser: it ends with `?token=…`, which sets a cookie. After that
 `http://127.0.0.1:8787/` is enough. `pnpm serve` starts it again without building; `--port` picks another port.
 
+It keeps itself current: a change to `local/config.json` or to the Quran data starts the companion afresh
+(its agents and tools), and a change to the server's code restarts it.
+
 It runs on your computer only: the companion is an agent running here on your subscription, so the server
 listens on 127.0.0.1, answers only to its own address, and only to a browser that opened the printed address
 (src/server/site.ts). Its state is in `local/` (the token, the saved chats, the agents' empty working folder).
