@@ -7,8 +7,8 @@
   "type": "module",
   "scripts": {
     "data": "node tools/build-data.ts",
-    "start": "node tools/build-data.ts && vp build && node --watch-path=src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
-    "serve": "node --watch-path=src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
+    "start": "node tools/build-data.ts && vp build && node --watch-path=src --watch-path=node_modules/acp-chat/src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
+    "serve": "node --watch-path=src --watch-path=node_modules/acp-chat/src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
     "ui": "node tools/build-data.ts && vp dev"
   },
   "dependencies": {
