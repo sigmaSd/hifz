@@ -1,0 +1,121 @@
+// Checks the Arabic the companion writes against the verified text. Its tools return verses exactly, but the
+// model writes its answer itself: it may retype a verse rather than copy it (seen on 1 December 2026, the
+// same letters with one encoded differently), or quote one from memory. acp-chat's panel hands each
+// right-to-left passage of a finished answer to `quoteChecker`, and shows the verdict beside it.
+//
+// A passage is cut at verse numbers, ۝ and ﴿ ﴾, and each piece must be, in order:
+//   1. the verified text, letter for letter (after Unicode normalization; pause marks like ۚ don't count): ✓ ref
+//   2. else exactly what one of the answer's tools returned (a source's text):                              ✓
+//   3. else the same words as a verse, written differently (other letters or marks):                       ⚠
+// A piece that's none of these is "not in the Quran text" if it looks like Quran (vocalized, or in ﴿ ﴾);
+// unvocalized prose gets no verdict, and neither does anything under three words.
+
+import type { Verdict } from "acp-chat/element";
+import { normalizeArabic, type Quran } from "./quran.ts";
+
+/** Pause marks (\u06D6 \u06D7 \u06D8 \u06D9 \u06DA \u06DB \u06DC), \u06DE and \u06E9: signs for recitation, not part of the words. */
+const PAUSES = /[\u06D6-\u06DC\u06DE\u06E9]/g;
+/** Where a passage is cut: verse numbers (Arabic-Indic or Western), \u06DD, the ornate parentheses. */
+const CUTS = /[\u0660-\u0669\u06F0-\u06F90-9\u06DD\uFD3E\uFD3F]+/;
+const MARKS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const LETTERS = /[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/g;
+
+/** Letter for letter, but in one Unicode form, without pause marks, punctuation or extra spaces. */
+export function exact(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(PAUSES, "")
+    .replace(/[^\p{L}\p{M}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const words = (text: string) => (text ? text.split(" ").length : 0);
+/** Inside `text` as whole words. */
+const within = (text: string, piece: string) => ` ${text} `.includes(` ${piece} `);
+
+export function quoteChecker(quran: Quran): (passage: string, sources: string[]) => Verdict | null {
+  let verses: string[] | null = null;
+  let skeletons: [string, string][] | null = null;
+
+  const found = (piece: string): number[] => {
+    verses ??= quran.data.uthmani.map(exact);
+    const hits: number[] = [];
+    verses.forEach((verse, index) => {
+      if (within(verse, piece)) hits.push(index);
+    });
+    return hits;
+  };
+  const sameWords = (piece: string): number[] => {
+    skeletons ??= quran.data.uthmani.map((verse, index) => [
+      normalizeArabic(exact(verse)),
+      normalizeArabic(quran.data.simple[index]),
+    ]);
+    const skeleton = normalizeArabic(piece);
+    const hits: number[] = [];
+    skeletons.forEach(([uthmani, simple], index) => {
+      if (within(uthmani, skeleton) || within(simple, skeleton)) hits.push(index);
+    });
+    return hits;
+  };
+  const refOf = (index: number) => {
+    const { sura, aya } = quran.ref(index);
+    return `${sura}:${aya}`;
+  };
+  const refs = (hits: number[]) => `${refOf(hits[0])}${hits.length > 1 ? ` (+${hits.length - 1})` : ""}`;
+
+  return (passage, sources) => {
+    const quranLike = /[\uFD3E\uFD3F\u06DD]/.test(passage);
+    const pieces = passage
+      .split(CUTS)
+      .map(exact)
+      .filter((piece) => words(piece) >= 3);
+    if (pieces.length === 0) return null;
+
+    const verified: number[][] = [];
+    let fromTools = false;
+    for (const piece of pieces) {
+      const hits = found(piece);
+      if (hits.length > 0) {
+        verified.push(hits);
+        continue;
+      }
+      if (sources.some((source) => within(exact(source), piece))) {
+        fromTools = true;
+        continue;
+      }
+      const near = sameWords(piece);
+      if (near.length > 0) {
+        const ref = refOf(near[0]);
+        return {
+          ok: false,
+          note: `differs from ${ref}`,
+          href: `#v=${ref}`,
+          title: `The words of ${ref}, but not letter for letter as in the verified text: read it in the mushaf.`,
+        };
+      }
+      const letters = piece.match(LETTERS)?.length ?? 0;
+      const marks = piece.match(MARKS)?.length ?? 0;
+      if (quranLike || (letters > 0 && marks / letters >= 0.4)) {
+        return {
+          ok: false,
+          note: "not in the Quran text",
+          title: "Not found in the verified Quran text, nor in what the tools returned in this answer.",
+        };
+      }
+      return null; // prose, not a quote
+    }
+    if (verified.length === 0) {
+      return fromTools
+        ? { ok: true, note: "from the tools", title: "Exactly as the tools returned it." }
+        : null;
+    }
+    const first = refOf(verified[0][0]);
+    return {
+      ok: true,
+      note: verified.map(refs).join(", "),
+      href: `#v=${first}`,
+      title: "Letter for letter as in the verified text (Tanzil).",
+    };
+  };
+}

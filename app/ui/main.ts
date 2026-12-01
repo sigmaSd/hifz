@@ -11,6 +11,7 @@ import "acp-chat/element";
 import type { AcpChat, ToolEvent } from "acp-chat/element";
 import { readerAction } from "../../src/companion.ts";
 import { parseRef, Quran, type QuranData } from "../../src/quran.ts";
+import { quoteChecker } from "../../src/quotes.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -94,6 +95,8 @@ async function start() {
     chat.start("", undefined, about);
     (chat.shadowRoot?.activeElement as HTMLElement | null)?.blur(); // start() focuses the box: the reader keeps the keys
   });
+  // Every Arabic passage of a finished answer, checked against the verified text (src/quotes.ts)
+  chat.check = quoteChecker(quran);
   const followed = new Set<string>();
   chat.addEventListener("tool", (event) => {
     const call = (event as CustomEvent<ToolEvent>).detail;
