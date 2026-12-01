@@ -28,6 +28,7 @@ export function splitter(handle: HTMLElement, split: HTMLElement): void {
     }
     handle.setAttribute("aria-valuenow", String(width ?? Math.round(chatWidth())));
     if (!save) return;
+    kept = width;
     try {
       if (width === null) localStorage.removeItem(KEY);
       else localStorage.setItem(KEY, String(width));
@@ -64,8 +65,9 @@ export function splitter(handle: HTMLElement, split: HTMLElement): void {
     apply((width ?? chatWidth()) + delta, true);
   });
   // a narrower window: the kept width shrinks to fit (not saved: it comes back when the window grows)
+  let kept = width;
   window.addEventListener("resize", () => {
-    if (width !== null) apply(Number(localStorage.getItem(KEY)) || width, false);
+    if (width !== null) apply(kept ?? width, false);
   });
   handle.setAttribute("aria-valuemin", String(MIN_CHAT));
   apply(width, false);
