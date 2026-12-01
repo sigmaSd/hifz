@@ -8,10 +8,22 @@
 // app/shamela-tools.ts. It's optional: without it hifz works as before.
 
 import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import type { Setup, ToolServer } from "acp-chat";
 import { INSTRUCTIONS, SERVER, TOOL_NAMES } from "../companion.ts";
 
-export type Config = { shamela?: string };
+/** local/config.json: the classical library's folder; a Whisper model other than the shared one. */
+export type Config = { shamela?: string; whisper?: string };
+
+/** The Whisper model dictation uses unless local/config.json names another: shared with acp-chat's other apps. */
+export const WHISPER_MODEL = `${homedir()}/.local/share/acp-chat/whisper/ggml-large-v3-turbo-q5_0.bin`;
+
+/**
+ * Words Whisper should expect, so it spells them right: hifz's own, in English and Arabic (no Quran text).
+ * It still writes what it hears, in the language it hears.
+ */
+export const WHISPER_PROMPT =
+  "Quran, hifz, tafsir, tajweed, Qalun, Nafi', sura, ayah, juz, hizb, mutashabihat, Ibn Kathir, al-Tabari. \u0627\u0644\u0642\u0631\u0622\u0646\u060C \u062A\u0641\u0633\u064A\u0631\u060C \u062A\u062C\u0648\u064A\u062F\u060C \u0642\u0627\u0644\u0648\u0646\u060C \u0633\u0648\u0631\u0629\u060C \u0622\u064A\u0629\u060C \u062D\u0641\u0638.";
 
 /** The library's tools, as its server names them. */
 export const SHAMELA_TOOLS = ["search", "read", "find_books", "list_categories"];

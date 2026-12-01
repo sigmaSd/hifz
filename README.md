@@ -50,6 +50,21 @@ It runs on your computer only: the companion is an agent running here on your su
 listens on 127.0.0.1, answers only to its own address, and only to a browser that opened the printed address
 (src/server/site.ts). Its state is in `local/` (the token, the saved chats, the agents' empty working folder).
 
+## Dictation (optional)
+
+With a local Whisper model, the chat has a microphone: speak a question in English or Arabic, and it's
+written into the box for you to check and send. Nothing leaves the computer.
+
+```bash
+sudo dnf install whisper-cpp        # whisper.cpp's server (Fedora)
+mkdir -p ~/.local/share/acp-chat/whisper
+curl -L -o ~/.local/share/acp-chat/whisper/ggml-large-v3-turbo-q5_0.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin   # about 0.55 GB
+```
+
+hifz turns it on when that model is there (or the one `local/config.json` names as `"whisper"`), and says so
+when it starts.
+
 ## The classical library (optional)
 
 With it, the companion reads tafsir, qira'at and hadith commentaries before explaining a verse, and cites

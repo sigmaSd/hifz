@@ -12,8 +12,14 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, watchFile, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { chatServer, claude, codex, opencode, type ChatServer } from "acp-chat";
-import { checkShamela, companionSetup, loadConfig } from "../src/server/setup.ts";
+import { chatServer, claude, codex, opencode, whisper, type ChatServer } from "acp-chat";
+import {
+  checkShamela,
+  companionSetup,
+  loadConfig,
+  WHISPER_MODEL,
+  WHISPER_PROMPT,
+} from "../src/server/setup.ts";
 import { serve } from "../src/server/node-http.ts";
 import { site } from "../src/server/site.ts";
 
@@ -49,28 +55,45 @@ mkdirSync(work, { recursive: true });
 // (src/server/setup.ts). Made afresh whenever what it's made from changes (the config, the Quran data the
 // tools read): the agents are stopped and the next message starts new ones, so nothing runs on old settings
 // or an old text. (Code changes restart the whole server: `pnpm start` runs it in watch mode.)
-type Companion = { chat: ChatServer; library: string | undefined };
+type Companion = { chat: ChatServer; library: string | undefined; whisper: string | null };
 
 function companion(): Companion {
   const config = loadConfig(root);
   const missing = config.shamela ? checkShamela(config.shamela) : null;
   if (missing)
     throw new Error(`classical library: ${missing}. Fix local/config.json, or remove "shamela" from it`);
+  // dictation (the panel's microphone), when the Whisper model is here: whisper.cpp runs it locally
+  const model = config.whisper ?? WHISPER_MODEL;
+  const dictation = existsSync(model) ? model : null;
   const chat = chatServer({
     agents: [claude({ root }), codex({ root }), opencode({ root })],
     cwd: work,
     setup: companionSetup(root, config),
+    ...(dictation
+      ? {
+          transcribe: whisper({
+            model: dictation,
+            prompt: WHISPER_PROMPT,
+            log: (line) => {
+              if (process.env.HIFZ_DEBUG) console.error(line);
+            },
+          }),
+        }
+      : {}),
     // every chat saved as it goes, to reopen and go on with (the History in the panel)
     store: `${local}/chats`,
     log: (line) => {
       if (process.env.HIFZ_DEBUG) console.error(line);
     },
   });
-  return { chat, library: config.shamela };
+  return { chat, library: config.shamela, whisper: dictation };
 }
 
 const describe = (c: Companion) =>
-  c.library ? `Classical library: ${c.library}` : "No classical library (local/config.json)";
+  [
+    c.library ? `Classical library: ${c.library}` : "No classical library (local/config.json)",
+    c.whisper ? `Dictation: Whisper, ${c.whisper}` : `No dictation (no Whisper model at ${WHISPER_MODEL})`,
+  ].join("\n");
 
 let current: Companion;
 try {
