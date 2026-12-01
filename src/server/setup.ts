@@ -12,24 +12,17 @@ import { homedir } from "node:os";
 import type { Setup, ToolServer } from "acp-chat";
 import { INSTRUCTIONS, SERVER, TOOL_NAMES } from "../companion.ts";
 
-/** local/config.json: the classical library's folder; a Whisper model other than the shared one. */
-/** local/config.json: the classical library's folder; speech models other than the shared ones. */
-export type Config = { shamela?: string; speech?: string; speechManual?: string };
+/** local/config.json: the classical library's folder; a speech model other than the shared one. */
+export type Config = { shamela?: string; speech?: string };
 
 /**
  * The speech model dictation uses unless local/config.json names another (a transcribe.cpp GGUF, shared with
- * acp-chat's other apps): Whisper large-v3-turbo, which detects English, Arabic or French by itself.
+ * acp-chat's other apps): Cohere Transcribe Arabic, for Arabic and English, about a second a sentence here.
+ * It must be told which: picked next to the microphone, or identified (SPEECH_IDENTIFY_MODEL).
  */
-export const SPEECH_MODEL = `${homedir()}/.local/share/acp-chat/models/whisper-large-v3-turbo-Q4_K_M.gguf`;
+export const SPEECH_MODEL = `${homedir()}/.local/share/acp-chat/models/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf`;
 
-/**
- * The model for Arabic and English when it's here: Cohere Transcribe Arabic, faster and more accurate than
- * Whisper in both, but unable to tell which by itself: the language is picked (the panel's AR/EN choice) or
- * identified (SPEECH_IDENTIFY_MODEL). Without it, everything goes to SPEECH_MODEL.
- */
-export const SPEECH_MANUAL_MODEL = `${homedir()}/.local/share/acp-chat/models/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf`;
-
-/** Tells Arabic from English for Auto (VoxLingua107, 27 MB); speech in neither goes to SPEECH_MODEL. */
+/** Tells Arabic from English for Auto (VoxLingua107, 27 MB). Without it, Auto means Arabic. */
 export const SPEECH_IDENTIFY_MODEL = `${homedir()}/.local/share/acp-chat/models/lang-id-voxlingua107-ecapa-Q8_0.gguf`;
 
 /** The languages offered to pick for dictation, beside Auto. */

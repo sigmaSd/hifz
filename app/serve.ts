@@ -19,7 +19,6 @@ import {
   loadConfig,
   DICTATION_LANGUAGES,
   SPEECH_IDENTIFY_MODEL,
-  SPEECH_MANUAL_MODEL,
   SPEECH_MODEL,
 } from "../src/server/setup.ts";
 import { serve } from "../src/server/node-http.ts";
@@ -61,7 +60,6 @@ type Companion = {
   chat: ChatServer;
   library: string | undefined;
   speech: string | null;
-  manual: string | null;
 };
 
 function companion(): Companion {
@@ -69,11 +67,10 @@ function companion(): Companion {
   const missing = config.shamela ? checkShamela(config.shamela) : null;
   if (missing)
     throw new Error(`classical library: ${missing}. Fix local/config.json, or remove "shamela" from it`);
-  // dictation (the panel's microphone), when the speech model is here: transcribe.cpp runs it on this computer.
-  // Arabic and English go to Cohere when it's here (picked, or identified for Auto), the rest to Whisper.
+  // dictation (the panel's microphone), when the speech model is here: transcribe.cpp runs it on this computer,
+  // in Arabic or English: picked next to the microphone, or identified when it's Auto
   const here = (file: string) => (existsSync(file) ? file : null);
   const dictation = here(config.speech ?? SPEECH_MODEL);
-  const manual = dictation ? here(config.speechManual ?? SPEECH_MANUAL_MODEL) : null;
   const identify = here(SPEECH_IDENTIFY_MODEL);
   const log = (line: string) => {
     if (process.env.HIFZ_DEBUG) console.error(line);
@@ -85,10 +82,8 @@ function companion(): Companion {
     ...(dictation
       ? {
           transcribe: speech({
-            model: dictation,
-            // Arabic and English to Cohere when it's here: picked, or identified when it's Auto
-            ...(manual ? { languageModels: { ar: manual, en: manual } } : {}),
-            ...(manual && identify ? { identify } : {}),
+            languageModels: Object.fromEntries(DICTATION_LANGUAGES.map((language) => [language, dictation])),
+            ...(identify ? { identify } : {}),
             log,
           }),
           dictationLanguages: DICTATION_LANGUAGES,
@@ -100,14 +95,13 @@ function companion(): Companion {
       if (process.env.HIFZ_DEBUG) console.error(line);
     },
   });
-  return { chat, library: config.shamela, speech: dictation, manual };
+  return { chat, library: config.shamela, speech: dictation };
 }
 
 const describe = (c: Companion) =>
   [
     c.library ? `Classical library: ${c.library}` : "No classical library (local/config.json)",
     c.speech ? `Dictation: ${c.speech}` : `No dictation (no speech model at ${SPEECH_MODEL})`,
-    ...(c.manual ? [`Dictation in Arabic and English: ${c.manual}`] : []),
   ].join("\n");
 
 let current: Companion;

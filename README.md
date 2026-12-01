@@ -64,29 +64,21 @@ link".
 
 ## Dictation (optional)
 
-With a speech model, the chat has a microphone: speak a question in English or Arabic, and it's written into
+With a speech model, the chat has a microphone: speak a question in Arabic or English, and it's written into
 the box for you to check and send. It runs on this computer (transcribe.cpp, the engine of the Handy app,
-through acp-chat): nothing leaves it, and nothing needs installing but the model.
+through acp-chat): nothing leaves it, and nothing needs installing but the models.
 
 ```bash
-mkdir -p ~/.local/share/acp-chat/models
-curl -L -o ~/.local/share/acp-chat/models/whisper-large-v3-turbo-Q4_K_M.gguf \
-  https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q4_K_M.gguf   # 0.54 GB
-```
-
-hifz turns it on when that model is there (or the one `local/config.json` names as `"speech"`), and says so
-when it starts. Whisper large-v3-turbo detects the language itself: that's **Auto**, next to the microphone.
-
-Better for Arabic and English: Cohere Transcribe Arabic, faster here and more accurate (11% and 1.3% word
-errors against Whisper's 15.5% and 2%, in transcribe.cpp's catalog), with a small language identifier that
-tells Arabic from English when the choice next to the microphone is **Auto** (or pick **العربية** or
-**English** there). Speech in other languages still goes to Whisper.
-
-```bash
-cd ~/.local/share/acp-chat/models
+mkdir -p ~/.local/share/acp-chat/models && cd ~/.local/share/acp-chat/models
 curl -LO https://huggingface.co/handy-computer/cohere-transcribe-arabic-07-2026-gguf/resolve/main/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf   # 1.56 GB
 curl -LO https://huggingface.co/handy-computer/lang-id-voxlingua107-ecapa-gguf/resolve/main/lang-id-voxlingua107-ecapa-Q8_0.gguf             # 27 MB
 ```
+
+The first is Cohere Transcribe Arabic: about a second for a sentence on an iGPU, and fewer errors than Whisper
+in both languages (11% and 1.3% of words, against 15.5% and 2%, in transcribe.cpp's catalog), but it must be
+told which. Next to the microphone: **Auto**, where the second (a 27 MB language identifier) tells, or
+**العربية** / **English**. hifz turns dictation on when the first is there (or the model `local/config.json`
+names as `"speech"`), and says so when it starts.
 
 ## The classical library (optional)
 
