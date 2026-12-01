@@ -1,0 +1,92 @@
+// `node app/serve.ts` (or `pnpm start`, which builds first): hifz in your browser. A local server on
+// 127.0.0.1 that serves the page (app/ui/dist) and the companion's routes: the companion is Claude, Codex or
+// opencode, run here through acp-chat on your own subscriptions, limited to the tools of app/chat-tools.ts,
+// and every chat is saved as it goes (local/chats). Who may use it: src/server/site.ts.
+//
+//   --port 8787
+//
+// It prints the address to open once per browser (it carries a token, kept in local/token so the address
+// stays the same from one start to the next); after that, http://127.0.0.1:8787/ is enough.
+
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { chatServer, claude, codex, opencode } from "acp-chat";
+import { INSTRUCTIONS, SERVER, TOOL_NAMES } from "../src/companion.ts";
+import { serve } from "../src/server/node-http.ts";
+import { site } from "../src/server/site.ts";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+let port = 8787;
+const argv = process.argv.slice(2);
+for (let index = 0; index < argv.length; index++) {
+  const [flag, inline] = argv[index].split("=", 2);
+  const value = inline ?? argv[++index];
+  if (flag === "--port" && value && Number.isInteger(Number(value))) port = Number(value);
+  else {
+    console.error("usage: node app/serve.ts [--port 8787]");
+    process.exit(1);
+  }
+}
+
+const page = `${root}app/ui/dist`;
+for (const needed of [`${page}/index.html`, `${root}app/ui/public/quran/quran.json`]) {
+  if (!existsSync(needed)) {
+    console.error(`${needed} is missing: run \`pnpm start\`, which builds it first.`);
+    process.exit(1);
+  }
+}
+
+const local = `${root}local`;
+mkdirSync(local, { recursive: true, mode: 0o700 });
+const token = loadToken(`${local}/token`);
+// The agents' working folder: empty, so there's nothing there for them to read.
+const work = `${local}/agent`;
+mkdirSync(work, { recursive: true });
+
+const chat = chatServer({
+  agents: [claude({ root }), codex({ root }), opencode({ root })],
+  cwd: work,
+  setup: {
+    instructions: INSTRUCTIONS,
+    toolServers: [
+      { name: SERVER, command: process.execPath, args: [`${root}app/chat-tools.ts`], tools: TOOL_NAMES },
+    ],
+  },
+  // every chat saved as it goes, to reopen and go on with (the History in the panel)
+  store: `${local}/chats`,
+  log: (line) => {
+    if (process.env.HIFZ_DEBUG) console.error(line);
+  },
+});
+
+const handler = site({ folder: page, token, port, chat: (request) => chat.handle(request) });
+
+try {
+  await serve(handler, "127.0.0.1", port);
+} catch (error) {
+  console.error(`Can't listen on 127.0.0.1:${port}: ${(error as Error).message} (another --port?)`);
+  chat.close();
+  process.exit(1);
+}
+console.log(`Hifz: http://127.0.0.1:${port}/?token=${token}`);
+console.log("(open it once per browser; Ctrl+C stops the server and the agents)");
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    chat.close();
+    process.exit(0);
+  });
+}
+
+function loadToken(file: string): string {
+  try {
+    const saved = readFileSync(file, "utf8").trim();
+    if (/^[0-9a-f]{32,}$/.test(saved)) return saved;
+  } catch {
+    // first start
+  }
+  const fresh = randomBytes(24).toString("hex");
+  writeFileSync(file, `${fresh}\n`, { mode: 0o600 });
+  return fresh;
+}

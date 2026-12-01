@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Hifz</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="bar">
+      <select id="sura" aria-label="Sura"></select>
+      <div class="pager">
+        <button id="next" title="Next page (←)" aria-label="Next page">‹</button>
+        <label class="page-no"
+          >Page <input id="page" type="number" min="1" max="604" inputmode="numeric" />
+          <span id="juz" class="muted"></span
+        ></label>
+        <button id="prev" title="Previous page (→)" aria-label="Previous page">›</button>
+      </div>
+      <div class="modes" role="group" aria-label="Test mode">
+        <button data-mode="show" aria-pressed="true">Show</button>
+        <button data-mode="first_word" aria-pressed="false">First word</button>
+        <button data-mode="hidden" aria-pressed="false">Hidden</button>
+      </div>
+    </header>
+
+    <main class="split">
+      <section id="reader-pane" class="pane">
+        <div id="reader" class="mushaf" dir="rtl" lang="ar">
+          <p class="muted center">Loading the Quran…</p>
+        </div>
+        <div id="selection" class="selection" hidden>
+          <strong id="sel-ref"></strong>
+          <button data-ask="meaning">Meaning</button>
+          <button data-ask="similar">Similar verses</button>
+          <button data-ask="test">Test me from here</button>
+          <button data-ask="ask">Ask…</button>
+          <button id="sel-close" class="ghost" aria-label="Clear selection">✕</button>
+        </div>
+      </section>
+
+      <aside id="chat-pane" class="pane chat">
+        <acp-chat
+          id="companion"
+          endpoint="/chat/"
+          hint="Ask about the verse you selected: its meaning word by word, the verses that look like it, or ask to be tested. Every verse comes from the verified text."
+        ></acp-chat>
+      </aside>
+    </main>
+
+    <nav class="tabs">
+      <button data-tab="reader-pane" aria-pressed="true">Mushaf</button>
+      <button data-tab="chat-pane" aria-pressed="false">Companion</button>
+    </nav>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

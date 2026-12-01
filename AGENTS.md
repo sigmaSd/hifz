@@ -1,0 +1,2 @@
+- Don't format code (no `vp check --fix`, no `vp fmt`): the pre-commit hook does it. Check with `vp lint` and `vp test`.
+- Never type or generate Quran text: it comes only from data/tanzil (verbatim Tanzil files, CC BY 3.0, must not be changed).

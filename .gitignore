@@ -1,0 +1,8 @@
+app/ui/dist/
+app/ui/public/quran/
+.claude/worktrees/
+dist/
+.env
+local/
+node_modules/
+.vitest/
