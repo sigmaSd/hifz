@@ -32,6 +32,8 @@ export class MushafReader {
   mode: TestMode = "show";
   /** Verse index the user selected, or null. */
   selected: number | null = null;
+  /** Verses got wrong in a test (the study panel's mistakes): their numbers are marked. */
+  #slips = new Set<number>();
   #el: HTMLElement;
   #scroller: HTMLElement;
   #focus: [number, number] | null = null;
@@ -81,6 +83,11 @@ export class MushafReader {
     this.#render();
   }
 
+  setSlips(slips: Set<number>) {
+    this.#slips = slips;
+    this.#render();
+  }
+
   select(index: number | null) {
     this.selected = index;
     this.#render();
@@ -127,6 +134,7 @@ export class MushafReader {
       span.className = "v";
       span.dataset.i = String(v.index);
       if (this.selected === v.index) span.classList.add("selected");
+      if (this.#slips.has(v.index)) span.classList.add("slip");
       if (this.#focus && v.index >= this.#focus[0] && v.index <= this.#focus[1]) span.classList.add("focus");
       const shown = this.mode === "show" || this.#revealed.has(v.index);
       if (shown) span.append(text);

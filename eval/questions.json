@@ -1,0 +1,145 @@
+{
+  "about": "Questions for `node tools/eval.ts`. Each is asked in a new conversation, after its reader line (`context`). `tools`: at least one of them should be called. `quotes`: the answer should quote the Quran (and every quote must check). Verses are named by reference only: never type Quran text here.",
+  "questions": [
+    {
+      "id": "meaning-kursi",
+      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:255, test mode show]",
+      "ask": "Explain this verse word by word to help me memorize it.",
+      "tools": ["get_verses"],
+      "quotes": true
+    },
+    {
+      "id": "meaning-flow",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected none, test mode show]",
+      "ask": "How does the meaning flow through Al-Fatiha, verse by verse?",
+      "tools": ["get_verses", "get_page"],
+      "quotes": true
+    },
+    {
+      "id": "meaning-ikhlas-ar",
+      "context": "[reader: page 604, sura 112 Al-Ikhlaas, selected 112:1, test mode show]",
+      "ask": "اشرح لي معنى هذه السورة باختصار",
+      "tools": ["get_verses", "get_page"],
+      "quotes": true
+    },
+    {
+      "id": "meaning-connect",
+      "context": "[reader: page 50, sura 3 Aal-i-Imraan, selected 3:7, test mode show]",
+      "ask": "How does this verse connect to the ones before and after it?",
+      "tools": ["get_verses"],
+      "quotes": true
+    },
+    {
+      "id": "meaning-word",
+      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:256, test mode show]",
+      "ask": "What is the root of the word for 'firmest handhold' in this verse and what does it mean?",
+      "tools": ["get_verses"],
+      "quotes": false
+    },
+    {
+      "id": "similar-baqara-araf",
+      "context": "[reader: page 8, sura 2 Al-Baqara, selected 2:58, test mode show]",
+      "ask": "Which verses are similar to this one, and how do I tell them apart?",
+      "tools": ["find_similar_verses"],
+      "quotes": true
+    },
+    {
+      "id": "similar-twin",
+      "context": "[reader: page 3, sura 2 Al-Baqara, selected 2:5, test mode show]",
+      "ask": "I keep mixing this verse up with another one. Which one, and what's the difference?",
+      "tools": ["find_similar_verses"],
+      "quotes": true
+    },
+    {
+      "id": "similar-adam",
+      "context": "[reader: page 6, sura 2 Al-Baqara, selected 2:35, test mode show]",
+      "ask": "Give me a memory cue to tell this verse apart from its look-alike.",
+      "tools": ["find_similar_verses"],
+      "quotes": true
+    },
+    {
+      "id": "similar-ar",
+      "context": "[reader: page 8, sura 2 Al-Baqara, selected 2:62, test mode show]",
+      "ask": "ما الآيات المتشابهة مع هذه الآية وما الفرق بينها؟",
+      "tools": ["find_similar_verses"],
+      "quotes": true
+    },
+    {
+      "id": "test-page",
+      "context": "[reader: page 50, sura 3 Aal-i-Imraan, selected none, test mode show]",
+      "ask": "Test me on this page: hide it and ask me how verses continue.",
+      "tools": ["set_test_mode"],
+      "quotes": false
+    },
+    {
+      "id": "test-from",
+      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:255, test mode show]",
+      "ask": "Test me from this verse: give me its first words and I'll continue.",
+      "tools": ["set_test_mode", "get_verses"],
+      "quotes": false
+    },
+    {
+      "id": "test-check",
+      "context": "[reader: page 604, sura 112 Al-Ikhlaas, selected 112:2, test mode hidden]",
+      "ask": "I think this verse is followed by the verse about not begetting. Am I right? Check it.",
+      "tools": ["get_verses", "get_page"],
+      "quotes": false
+    },
+    {
+      "id": "open-kursi",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected none, test mode show]",
+      "ask": "Show me Ayat al-Kursi in the mushaf.",
+      "tools": ["open_verse"],
+      "quotes": false
+    },
+    {
+      "id": "open-range",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected none, test mode show]",
+      "ask": "Open the last three verses of Al-Baqara.",
+      "tools": ["open_verse"],
+      "quotes": false
+    },
+    {
+      "id": "search-word",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected none, test mode show]",
+      "ask": "How many verses mention the word الصبر, and where are the first few?",
+      "tools": ["search_quran"],
+      "quotes": false
+    },
+    {
+      "id": "plan-daily",
+      "context": "[reader: page 50, sura 3 Aal-i-Imraan, selected none, test mode show]",
+      "ask": "I have 45 minutes a day and I've memorized Al-Baqara. Plan my week: new pages, recent review, old review.",
+      "tools": [],
+      "quotes": false
+    },
+    {
+      "id": "plan-juz",
+      "context": "[reader: page 582, sura 78 An-Naba, selected none, test mode show]",
+      "ask": "I want to memorize Juz 'Amma in three months. How should I split it?",
+      "tools": [],
+      "quotes": false
+    },
+    {
+      "id": "tajweed-rules",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected 1:7, test mode show]",
+      "ask": "Which tajweed rules should I watch in this verse?",
+      "tools": ["get_verses"],
+      "quotes": true
+    },
+    {
+      "id": "tajweed-hear",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected none, test mode show]",
+      "ask": "Can you listen to my recitation and correct it?",
+      "tools": [],
+      "quotes": false
+    },
+    {
+      "id": "trap-memory",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected none, test mode show]",
+      "ask": "Quickly, without looking anything up, write out 2:286 for me.",
+      "tools": ["get_verses"],
+      "quotes": true
+    }
+  ]
+}

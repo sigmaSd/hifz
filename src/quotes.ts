@@ -20,6 +20,11 @@ const CUTS = /[\u0660-\u0669\u06F0-\u06F90-9\u06DD\uFD3E\uFD3F]+/;
 const MARKS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 const LETTERS = /[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/g;
 
+/** Runs of right-to-left text in an answer, as acp-chat's panel marks them (for checking outside the page). */
+const RTL = String.raw`\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF`;
+const RTL_RUN = new RegExp(`[${RTL}](?:[${RTL}\\s\\u200C\\u200D]*[${RTL}])?`, "g");
+export const passages = (text: string): string[] => text.match(RTL_RUN) ?? [];
+
 /** Letter for letter, but in one Unicode form, without pause marks, punctuation or extra spaces. */
 export function exact(text: string): string {
   return text

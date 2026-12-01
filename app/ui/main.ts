@@ -13,6 +13,7 @@ import { readerAction } from "../../src/companion.ts";
 import { parseRef, Quran, type QuranData } from "../../src/quran.ts";
 import { quoteChecker } from "../../src/quotes.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
+import { StudyPanel } from "./study.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -21,6 +22,8 @@ async function start() {
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
   const quran = new Quran((await res.json()) as QuranData);
   const reader = new MushafReader(quran, $("reader"), $("reader-pane"));
+  // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
+  const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
 
   // Top bar
   const suraSel = $<HTMLSelectElement>("sura");
@@ -67,12 +70,19 @@ async function start() {
     $("sel-ref").textContent = selRef();
   });
   $("sel-close").addEventListener("click", () => reader.select(null));
+  reader.onChange(() => study.pageChanged());
+  $("sel-slip").addEventListener("click", () => {
+    if (reader.selected === null) return;
+    study.addSlip(reader.selected);
+    $("sel-slip").textContent = "Noted";
+    setTimeout(() => ($("sel-slip").textContent = "Mistake"), 1500);
+  });
 
   const context = () => {
     const first = quran.page(reader.page)[0];
     const info = quran.data.suras[first.sura - 1];
     const sel = reader.selected === null ? "none" : selRef();
-    return `[reader: page ${reader.page}, sura ${first.sura} ${info.tname}, selected ${sel}, test mode ${reader.mode}]`;
+    return `[reader: page ${reader.page}, sura ${first.sura} ${info.tname}, selected ${sel}, test mode ${reader.mode}; ${study.summary()}]`;
   };
 
   const chat = $("companion") as unknown as AcpChat;

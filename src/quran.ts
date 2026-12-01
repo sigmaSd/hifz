@@ -158,16 +158,41 @@ export class Quran {
       const theirs = new Set(pairs(this.#wordsOf(j)));
       const score = (2 * n) / (mine.size + theirs.size);
       const run = longestRun(words, this.#wordsOf(j));
-      if (run.length < 3 && score < 0.5) continue; // two common words ("إن الله") say nothing
+      if (run.length < 3 && score < 0.5) continue; // two common words say nothing
       const other = this.ref(j);
       if (other.sura === sura && Math.abs(other.aya - aya) <= 1) continue;
-      out.push({ verse: this.verse(j), score: Math.round(score * 100) / 100, shared: run.join(" ") });
+      out.push({
+        verse: this.verse(j),
+        score: Math.round(score * 100) / 100,
+        shared: this.#asWritten(j, run),
+      });
     }
     return out
       .sort(
         (a, b) => b.shared.split(" ").length * 0.1 + b.score - (a.shared.split(" ").length * 0.1 + a.score),
       )
       .slice(0, limit);
+  }
+
+  /**
+   * A run of a verse's normalized words as the mushaf writes them (Uthmani, with its marks). The two texts
+   * nearly always split into the same words; where they don't (one Uthmani word is two plain ones), the run
+   * is matched from the verse's end instead. An alignment counts when most of its words agree once
+   * normalized (the spellings differ: Uthmani ٱلصَّلَوٰةَ, plain الصلاة); else the normalized words.
+   */
+  #asWritten(i: number, run: string[]): string {
+    const words = this.#wordsOf(i);
+    const written = this.data.uthmani[i].split(" ");
+    let k = 0;
+    while (k + run.length <= words.length && !run.every((word, n) => words[k + n] === word)) k++;
+    if (k + run.length > words.length) return run.join(" ");
+    for (const shift of new Set([0, written.length - words.length])) {
+      const slice = written.slice(k + shift, k + shift + run.length);
+      if (k + shift < 0 || slice.length !== run.length) continue;
+      const agree = slice.filter((word, n) => normalizeArabic(word) === run[n]).length;
+      if (agree >= Math.ceil(run.length * 0.6)) return slice.join(" ");
+    }
+    return run.join(" ");
   }
 
   #normCache: string[] = [];

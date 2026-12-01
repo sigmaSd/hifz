@@ -1,18 +1,21 @@
 # Hifz: what's next
 
-Written 1 December 2026. Where things stand: the reader works (pages, sura and juz, test modes covering the
+Written 1 December 2026; phases 0, 1, 4 and 5 done the same day (on branch study-tools). Phases 2 and 3
+wait for access to the Home PC.
+
+Where things stood before: the reader works (pages, sura and juz, test modes covering the
 text in place); the companion runs through acp-chat (Claude, Codex or opencode on your own subscriptions) on a
 local server, with six tools on the verified Tanzil text, verse links, and saved chats. Nothing is committed
 yet, here or in acp-chat.
 
 The phases are in order: each one makes the next one safer or measurable.
 
-## 0. Housekeeping (minutes)
+## 0. Housekeeping (minutes): done
 
 - First commit of hifz; commit acp-chat's four additions (`tool` events, `context`, `refs`, right-to-left).
 - Delete the stray `hifz/hifz/` copy (a duplicate left by moving the folder).
 
-## 1. Every quote checked (the main risk)
+## 1. Every quote checked (the main risk): done
 
 Seen on 1 December: the tool returned 2:256 exactly, and Claude retyped it rather than copying it (the same
 letters, but one character encoded differently). This time it was right; nothing guarantees the next time,
@@ -50,14 +53,14 @@ To start: wake the Home PC (`~/dev/lab/qaf-inspect` there) and choose where the 
   verses, pages, search, similar verses). QAF can run hifz's tool server as one more MCP server.
 - If both keep using it, move the Quran data and tools into a small package of their own.
 
-## 4. Measured, not guessed
+## 4. Measured, not guessed: done (DeepSeek needs `opencode auth login` on this PC)
 
 - About 20 questions covering meaning, similar verses, "test me", planning and tajweed, in English and Arabic.
 - A script that asks each one through acp-chat (Claude, and opencode with DeepSeek flash) and records which tools
   were called and how many quotes verified, so that a prompt or model change shows up as a number.
 - The bad answers you find while using it go in.
 
-## 5. The memorization itself
+## 5. The memorization itself: done but audio
 
 The companion is a help; these are what a memorizer uses every day:
 
@@ -65,7 +68,8 @@ The companion is a help; these are what a memorizer uses every day:
 - **Mistakes log**: where a test went wrong (a verse, a word), shown on the page and fed to review.
 - **Similar verses per page**: the mutashabihat of the page you're on, from `find_similar_verses`, ready
   before you start.
-- **Recitation audio** to listen and repeat, from a source whose licence allows it.
+- **Recitation audio** to listen and repeat, from a source whose licence allows it. Not done: it needs a
+  source chosen (with its licence), and recordings fetched from the internet or kept locally.
 
 ## Not planned
 

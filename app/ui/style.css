@@ -221,6 +221,116 @@ button.ghost {
   margin-top: 18px;
 }
 
+/* A verse got wrong in a test: its number marked */
+.v.slip .num {
+  color: var(--danger);
+  text-decoration: underline wavy var(--danger) 1px;
+  text-underline-offset: 6px;
+}
+
+/* Study: a drawer over the mushaf (the reader's side of the split) */
+.split {
+  position: relative;
+}
+.study {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 5;
+  width: min(25rem, 100%);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-inline-end: 1px solid var(--line);
+  box-shadow: 8px 0 28px rgb(0 0 0 / 0.18);
+}
+.study-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.study-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.study-tabs button[aria-selected="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.study-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 14px 24px;
+}
+.study-body h3 {
+  margin: 16px 0 2px;
+  font-size: 15px;
+}
+.study-body .hint {
+  margin: 2px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.study-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+.study-row button {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.study-row input {
+  width: 5.5em;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.study-row .link {
+  border: 0;
+  background: none;
+  padding: 3px 0;
+  color: var(--accent);
+  margin-inline-end: auto;
+  text-align: start;
+}
+.study .ref {
+  color: var(--accent);
+}
+.known {
+  margin-top: 18px;
+  font-size: 14px;
+}
+.known summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.similar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.similar-row .refs {
+  font-size: 13px;
+}
+.similar-row .ar {
+  font-family: var(--ar);
+  font-size: 21px;
+  line-height: 1.9;
+}
+.study-open {
+  margin-inline-start: 6px;
+}
+
 /* Actions on the selected verse */
 .selection {
   position: sticky;

@@ -24,9 +24,11 @@
         <button data-mode="first_word" aria-pressed="false">First word</button>
         <button data-mode="hidden" aria-pressed="false">Hidden</button>
       </div>
+      <button id="study-open" class="study-open" aria-pressed="false" aria-controls="study">Study</button>
     </header>
 
     <main class="split">
+      <aside id="study" class="study" hidden aria-label="Study"></aside>
       <section id="reader-pane" class="pane">
         <div id="reader" class="mushaf" dir="rtl" lang="ar">
           <p class="muted center">Loading the Quran…</p>
@@ -37,6 +39,9 @@
           <button data-ask="similar">Similar verses</button>
           <button data-ask="test">Test me from here</button>
           <button data-ask="ask">Ask…</button>
+          <button id="sel-slip" title="I got this verse wrong: review its page again tomorrow">
+            Mistake
+          </button>
           <button id="sel-close" class="ghost" aria-label="Clear selection">✕</button>
         </div>
       </section>
