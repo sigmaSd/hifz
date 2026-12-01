@@ -70,6 +70,43 @@ msgctxt "language"
 msgid "Language"
 msgstr "اللغة"
 
+msgctxt "play"
+msgid "Play"
+msgstr "تشغيل"
+
+msgctxt "pause"
+msgid "Pause"
+msgstr "إيقاف مؤقت"
+
+msgctxt "reciter"
+msgid "Reciter"
+msgstr "القارئ"
+
+msgctxt "repeatOff"
+msgid "No repeat"
+msgstr "بلا تكرار"
+
+msgctxt "repeatVerse"
+msgid "Repeat verse"
+msgstr "تكرار الآية"
+
+msgctxt "repeatPage"
+msgid "Repeat page"
+msgstr "تكرار الصفحة"
+
+msgctxt "closePlayer"
+msgid "Close the player"
+msgstr "إغلاق المشغل"
+
+#. The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number
+msgctxt "verseOf"
+msgid "{sura}, verse {aya}"
+msgstr "{sura}، الآية {aya}"
+
+msgctxt "audioFailed"
+msgid "The recitation couldn't be played. Check the connection."
+msgstr "تعذر تشغيل التلاوة. تحقق من الاتصال."
+
 msgctxt "findPlace"
 msgid "Sura, page or juz"
 msgstr "سورة أو صفحة أو جزء"

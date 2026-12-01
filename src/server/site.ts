@@ -13,6 +13,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
+import { AUDIO_ORIGINS } from "../recitation.ts";
 
 export type SiteOptions = {
   /** The built page: app/ui/dist. */
@@ -28,9 +29,9 @@ const COOKIE = "hifz-token";
 const HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
-  // Only our own scripts, fonts and connections. Inline styles: the chat panel's shadow DOM has its own.
-  "content-security-policy":
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  // Only our own scripts, fonts and connections, and the recitations' audio (its CDN: src/recitation.ts).
+  // Inline styles: the chat panel's shadow DOM has its own.
+  "content-security-policy": `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' ${AUDIO_ORIGINS.join(" ")}; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
 };
 
 const TYPES: Record<string, string> = {

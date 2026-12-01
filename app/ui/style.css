@@ -206,6 +206,56 @@ button.icon[aria-expanded="true"] {
   font-size: 13px;
 }
 
+/* The recitation player: a slim row under the bar */
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.player .play {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 7px;
+}
+.player .play:hover {
+  color: var(--on-accent);
+  background: color-mix(in srgb, var(--accent) 85%, var(--text));
+}
+.player-verse {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.player-progress {
+  flex: 1;
+  min-width: 60px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  overflow: hidden;
+}
+.player-progress > span {
+  display: block;
+  block-size: 100%;
+  inline-size: 0;
+  background: var(--accent);
+}
+.player-reciter {
+  max-width: 13rem;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.player-error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
 /* The place picker: a search box over a list, under the place */
 .picker {
   position: absolute;
@@ -371,6 +421,10 @@ button.icon[aria-expanded="true"] {
 }
 .v.focus {
   background: var(--mark);
+}
+/* The verse being recited (the player): its words in the accent colour, which moves as the reciter reads */
+.v.playing {
+  color: var(--accent);
 }
 /* A ring drawn by each line's piece of the verse (an outline would ring the verse number apart, twice) */
 .v.selected {

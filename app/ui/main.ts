@@ -15,6 +15,7 @@ import { quoteChecker } from "../../src/quotes.ts";
 import { isArabic, num, startLanguage, switchLanguage, t } from "./i18n.ts";
 import { fillIcons } from "./icons.ts";
 import { PlacePicker } from "./picker.ts";
+import { Player } from "./player.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
 import { StudyPanel } from "./study.ts";
@@ -46,6 +47,9 @@ async function start() {
     () => quran.page(reader.page)[0].sura,
   );
   $("next").addEventListener("click", () => reader.goPage(reader.page + 1));
+  // Listening: a known reciter in Qalun, verse by verse (app/ui/player.ts)
+  const player = new Player(quran, reader, $("player"), $<HTMLButtonElement>("listen"));
+  reader.onChange(() => player.readerChanged());
   $("prev").addEventListener("click", () => reader.goPage(reader.page - 1));
   const modeButtons = [...document.querySelectorAll<HTMLButtonElement>(".modes button")];
   for (const b of modeButtons) b.addEventListener("click", () => reader.setMode(b.dataset.mode as "show"));

@@ -51,6 +51,8 @@ test("site: the page's files, with its headers, and nothing outside them", async
   expect(await page.text()).toBe("<p>hifz</p>");
   expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8");
   expect(page.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+  // audio from the recitations' CDN, and nowhere else
+  expect(page.headers.get("content-security-policy")).toContain("media-src 'self' https://cdn.mp3quran.net;");
   expect((await get("/../secret.txt")).status).toBe(404);
   expect((await get("/%2e%2e/secret.txt")).status).toBe(404);
   expect((await get("/..%2fsecret.txt")).status).toBe(404);

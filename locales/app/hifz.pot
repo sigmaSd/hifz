@@ -66,6 +66,43 @@ msgctxt "language"
 msgid "Language"
 msgstr ""
 
+msgctxt "play"
+msgid "Play"
+msgstr ""
+
+msgctxt "pause"
+msgid "Pause"
+msgstr ""
+
+msgctxt "reciter"
+msgid "Reciter"
+msgstr ""
+
+msgctxt "repeatOff"
+msgid "No repeat"
+msgstr ""
+
+msgctxt "repeatVerse"
+msgid "Repeat verse"
+msgstr ""
+
+msgctxt "repeatPage"
+msgid "Repeat page"
+msgstr ""
+
+msgctxt "closePlayer"
+msgid "Close the player"
+msgstr ""
+
+#. The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number
+msgctxt "verseOf"
+msgid "{sura}, verse {aya}"
+msgstr ""
+
+msgctxt "audioFailed"
+msgid "The recitation couldn't be played. Check the connection."
+msgstr ""
+
 msgctxt "findPlace"
 msgid "Sura, page or juz"
 msgstr ""

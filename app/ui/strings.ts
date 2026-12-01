@@ -18,6 +18,16 @@ export const UI_SOURCE = {
   studyDue: { one: "{n} page to review today", other: "{n} pages to review today" },
   listen: "Listen",
   language: "Language",
+  // the recitation player
+  play: "Play",
+  pause: "Pause",
+  reciter: "Reciter",
+  repeatOff: "No repeat",
+  repeatVerse: "Repeat verse",
+  repeatPage: "Repeat page",
+  closePlayer: "Close the player",
+  verseOf: "{sura}, verse {aya}",
+  audioFailed: "The recitation couldn't be played. Check the connection.",
   // the picker
   findPlace: "Sura, page or juz",
   goPage: "Page {page}",
@@ -105,6 +115,7 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   memorizedOn: "{date} and {due} are dates",
   mistakeOn: "A mistake in the list: its page, and the day it was made",
   to: "Between two page numbers: from page … to …",
+  verseOf: "The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number",
 };
 
 export type Key = keyof typeof UI_SOURCE;

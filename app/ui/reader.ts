@@ -35,6 +35,7 @@ export class MushafReader {
   selected: number | null = null;
   /** Verses got wrong in a test (the study panel's mistakes): their numbers are marked. */
   #slips = new Set<number>();
+  #playing: number | null = null;
   #el: HTMLElement;
   #scroller: HTMLElement;
   #focus: [number, number] | null = null;
@@ -82,6 +83,25 @@ export class MushafReader {
     this.mode = mode;
     this.#revealed.clear();
     this.#render();
+  }
+
+  /** The verse being recited (the player), highlighted; its page shown if it's on another. */
+  setPlaying(index: number | null) {
+    if (index === this.#playing) return;
+    this.#playing = index;
+    if (index !== null) {
+      const { sura, aya } = this.quran.ref(index);
+      const page = this.quran.pageOf(sura, aya);
+      if (page !== this.page) {
+        this.goPage(page);
+        return;
+      }
+    }
+    this.#render();
+    if (index !== null)
+      this.#el
+        .querySelector(`.v[data-i="${index}"]`)
+        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   setSlips(slips: Set<number>) {
@@ -142,6 +162,7 @@ export class MushafReader {
       span.dataset.i = String(v.index);
       if (this.selected === v.index) span.classList.add("selected");
       if (this.#slips.has(v.index)) span.classList.add("slip");
+      if (this.#playing === v.index) span.classList.add("playing");
       if (this.#focus && v.index >= this.#focus[0] && v.index <= this.#focus[1]) span.classList.add("focus");
       const shown = this.mode === "show" || this.#revealed.has(v.index);
       if (shown) span.append(text);

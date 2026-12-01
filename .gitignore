@@ -10,3 +10,4 @@ node_modules/
 # the Qalun text and font: fetched by tools/fetch-qalun.ts (the King Fahd Complex reserves its rights)
 data/kfgqpc/
 app/ui/public/fonts/
+app/ui/public/recitations/

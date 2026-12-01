@@ -51,6 +51,17 @@ It runs on your computer only: the companion is an agent running here on your su
 listens on 127.0.0.1, answers only to its own address, and only to a browser that opened the printed address
 (src/server/site.ts). Its state is in `local/` (the token, the saved chats, the agents' empty working folder).
 
+## Listening
+
+"استماع" (listen) opens the player: a known reciter in Qalun 'an Nafi' (Mahmoud Khalil al-Husary, Ali
+al-Hudhaifi, or ad-Dokali Muhammad al-Alim), from the selected verse or the page's first, verse after verse.
+The verse being read is shown in the mushaf, the page turns as it goes, and it can repeat one verse or the
+page. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found with Qalun
+recordings timed in its own numbering) and are checked against the mushaf: `pnpm start` fetches them once
+(`pnpm recitations` again). The audio streams from mp3quran's CDN when played, which is the one outside
+address the page may reach. mp3quran: "we allow any visitor or developer to copy any material or use any
+link".
+
 ## The classical library (optional)
 
 With it, the companion reads tafsir, qira'at and hadith commentaries before explaining a verse, and cites
