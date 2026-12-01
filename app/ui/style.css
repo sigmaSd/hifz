@@ -260,6 +260,19 @@ button.ghost {
   text-underline-offset: 6px;
 }
 
+/* The chat maximised (its own button): the whole width, the mushaf and the handle out of the way. Only side
+   by side: on a phone each pane already has the whole screen (and the button isn't offered). */
+@media (min-width: 761px) {
+  .chat-max .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chat-max #reader-pane,
+  .chat-max .splitter,
+  .chat-max .study {
+    display: none !important;
+  }
+}
+
 /* Study: a drawer over the mushaf (the reader's side of the split) */
 .split {
   position: relative;
@@ -424,6 +437,10 @@ acp-chat {
     grid-template-columns: minmax(0, 1fr);
   }
   .splitter {
+    display: none;
+  }
+  /* a phone shows one pane at a time: the chat is as big as it gets already */
+  acp-chat::part(maximize) {
     display: none;
   }
   /* !important: #reader-pane's own display:flex (an id) would win otherwise */

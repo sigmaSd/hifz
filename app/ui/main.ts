@@ -107,6 +107,10 @@ async function start() {
     chat.start("", undefined, about);
     (chat.shadowRoot?.activeElement as HTMLElement | null)?.blur(); // start() focuses the box: the reader keeps the keys
   });
+  // Maximised, the chat has the whole width: the mushaf and its handle make way (style.css, .chat-max)
+  chat.addEventListener("maximize", (event) =>
+    document.body.classList.toggle("chat-max", (event as CustomEvent<boolean>).detail),
+  );
   // Every Arabic passage of a finished answer, checked against the verified text (src/quotes.ts)
   chat.check = quoteChecker(quran);
   const followed = new Set<string>();
@@ -138,6 +142,7 @@ async function start() {
   // Phone tabs
   const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button")];
   const showTab = (id: string) => {
+    if (id === "reader-pane") chat.maximized = false; // the mushaf can't be shown while it's hidden
     for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.tab === id));
     for (const p of document.querySelectorAll(".split > .pane")) p.classList.toggle("active", p.id === id);
   };
@@ -154,6 +159,8 @@ async function start() {
       const last = quran.data.suras[v.sura - 1].ayas;
       reader.open(v.sura, v.from, Math.min(Math.max(v.to, v.from), last));
       showTab("reader-pane");
+      // a verse opened from the chat: the mushaf comes back to show it
+      chat.maximized = false;
     } else return false;
     history.replaceState(null, "", location.pathname);
     return true;
