@@ -64,18 +64,28 @@ link".
 
 ## Dictation (optional)
 
-With a local Whisper model, the chat has a microphone: speak a question in English or Arabic, and it's
-written into the box for you to check and send. Nothing leaves the computer.
+With a speech model, the chat has a microphone: speak a question in English or Arabic, and it's written into
+the box for you to check and send. It runs on this computer (transcribe.cpp, the engine of the Handy app,
+through acp-chat): nothing leaves it, and nothing needs installing but the model.
 
 ```bash
-sudo dnf install whisper-cpp        # whisper.cpp's server (Fedora)
-mkdir -p ~/.local/share/acp-chat/whisper
-curl -L -o ~/.local/share/acp-chat/whisper/ggml-large-v3-turbo-q5_0.bin \
-  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin   # about 0.55 GB
+mkdir -p ~/.local/share/acp-chat/models
+curl -L -o ~/.local/share/acp-chat/models/whisper-large-v3-turbo-Q4_K_M.gguf \
+  https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q4_K_M.gguf   # 0.54 GB
 ```
 
-hifz turns it on when that model is there (or the one `local/config.json` names as `"whisper"`), and says so
-when it starts.
+hifz turns it on when that model is there (or the one `local/config.json` names as `"speech"`), and says so
+when it starts. Whisper large-v3-turbo detects the language itself: that's **Auto**, next to the microphone.
+
+You can also pick **العربية** or **English** there. A picked language goes to a second model if it's there,
+Cohere Transcribe Arabic: more accurate in Arabic and English (11% and 1.3% word errors against Whisper's 15.5%
+and 2%, in transcribe.cpp's catalog), but it can't tell the language by itself. Without it, Whisper takes the
+picked language as a hint.
+
+```bash
+curl -L -o ~/.local/share/acp-chat/models/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf \
+  https://huggingface.co/handy-computer/cohere-transcribe-arabic-07-2026-gguf/resolve/main/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf   # 1.56 GB
+```
 
 ## The classical library (optional)
 

@@ -13,17 +13,24 @@ import type { Setup, ToolServer } from "acp-chat";
 import { INSTRUCTIONS, SERVER, TOOL_NAMES } from "../companion.ts";
 
 /** local/config.json: the classical library's folder; a Whisper model other than the shared one. */
-export type Config = { shamela?: string; whisper?: string };
-
-/** The Whisper model dictation uses unless local/config.json names another: shared with acp-chat's other apps. */
-export const WHISPER_MODEL = `${homedir()}/.local/share/acp-chat/whisper/ggml-large-v3-turbo-q5_0.bin`;
+/** local/config.json: the classical library's folder; speech models other than the shared ones. */
+export type Config = { shamela?: string; speech?: string; speechManual?: string };
 
 /**
- * Words Whisper should expect, so it spells them right: hifz's own, in English and Arabic (no Quran text).
- * It still writes what it hears, in the language it hears.
+ * The speech model dictation uses unless local/config.json names another (a transcribe.cpp GGUF, shared with
+ * acp-chat's other apps): Whisper large-v3-turbo, which detects English, Arabic or French by itself.
  */
-export const WHISPER_PROMPT =
-  "Quran, hifz, tafsir, tajweed, Qalun, Nafi', sura, ayah, juz, hizb, mutashabihat, Ibn Kathir, al-Tabari. \u0627\u0644\u0642\u0631\u0622\u0646\u060C \u062A\u0641\u0633\u064A\u0631\u060C \u062A\u062C\u0648\u064A\u062F\u060C \u0642\u0627\u0644\u0648\u0646\u060C \u0633\u0648\u0631\u0629\u060C \u0622\u064A\u0629\u060C \u062D\u0641\u0638.";
+export const SPEECH_MODEL = `${homedir()}/.local/share/acp-chat/models/whisper-large-v3-turbo-Q4_K_M.gguf`;
+
+/**
+ * The model for dictation in a language picked by hand (the panel's AR/EN choice), when it's here: Cohere
+ * Transcribe Arabic, more accurate in Arabic and English but unable to tell which by itself. Without it, the
+ * picked language goes to SPEECH_MODEL as a hint.
+ */
+export const SPEECH_MANUAL_MODEL = `${homedir()}/.local/share/acp-chat/models/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf`;
+
+/** The languages offered to pick for dictation, beside Auto. */
+export const DICTATION_LANGUAGES = ["ar", "en"];
 
 /** The library's tools, as its server names them. */
 export const SHAMELA_TOOLS = ["search", "read", "find_books", "list_categories"];

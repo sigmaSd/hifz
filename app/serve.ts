@@ -12,13 +12,14 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, watchFile, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { chatServer, claude, codex, opencode, whisper, type ChatServer } from "acp-chat";
+import { chatServer, claude, codex, opencode, speech, type ChatServer } from "acp-chat";
 import {
   checkShamela,
   companionSetup,
   loadConfig,
-  WHISPER_MODEL,
-  WHISPER_PROMPT,
+  DICTATION_LANGUAGES,
+  SPEECH_MANUAL_MODEL,
+  SPEECH_MODEL,
 } from "../src/server/setup.ts";
 import { serve } from "../src/server/node-http.ts";
 import { site } from "../src/server/site.ts";
@@ -55,29 +56,34 @@ mkdirSync(work, { recursive: true });
 // (src/server/setup.ts). Made afresh whenever what it's made from changes (the config, the Quran data the
 // tools read): the agents are stopped and the next message starts new ones, so nothing runs on old settings
 // or an old text. (Code changes restart the whole server: `pnpm start` runs it in watch mode.)
-type Companion = { chat: ChatServer; library: string | undefined; whisper: string | null };
+type Companion = {
+  chat: ChatServer;
+  library: string | undefined;
+  speech: string | null;
+  manual: string | null;
+};
 
 function companion(): Companion {
   const config = loadConfig(root);
   const missing = config.shamela ? checkShamela(config.shamela) : null;
   if (missing)
     throw new Error(`classical library: ${missing}. Fix local/config.json, or remove "shamela" from it`);
-  // dictation (the panel's microphone), when the Whisper model is here: whisper.cpp runs it locally
-  const model = config.whisper ?? WHISPER_MODEL;
-  const dictation = existsSync(model) ? model : null;
+  // dictation (the panel's microphone), when the speech model is here: transcribe.cpp runs it on this computer.
+  // Auto goes to it (it detects the language); a language picked by hand to the manual model if it's here.
+  const here = (file: string) => (existsSync(file) ? file : null);
+  const dictation = here(config.speech ?? SPEECH_MODEL);
+  const manual = dictation ? here(config.speechManual ?? SPEECH_MANUAL_MODEL) : null;
+  const log = (line: string) => {
+    if (process.env.HIFZ_DEBUG) console.error(line);
+  };
   const chat = chatServer({
     agents: [claude({ root }), codex({ root }), opencode({ root })],
     cwd: work,
     setup: companionSetup(root, config),
     ...(dictation
       ? {
-          transcribe: whisper({
-            model: dictation,
-            prompt: WHISPER_PROMPT,
-            log: (line) => {
-              if (process.env.HIFZ_DEBUG) console.error(line);
-            },
-          }),
+          transcribe: dictationEngine(dictation, manual, log),
+          dictationLanguages: DICTATION_LANGUAGES,
         }
       : {}),
     // every chat saved as it goes, to reopen and go on with (the History in the panel)
@@ -86,13 +92,28 @@ function companion(): Companion {
       if (process.env.HIFZ_DEBUG) console.error(line);
     },
   });
-  return { chat, library: config.shamela, whisper: dictation };
+  return { chat, library: config.shamela, speech: dictation, manual };
+}
+
+/** Auto to the model that detects the language; a picked language to the manual one when there's one. */
+function dictationEngine(auto: string, manual: string | null, log: (line: string) => void) {
+  const detecting = speech({ model: auto, log });
+  const picked = manual ? speech({ model: manual, log }) : null;
+  const engine = (audio: Uint8Array, type: string, options?: { language?: string }) =>
+    (options?.language && picked ? picked : detecting)(audio, type, options);
+  return Object.assign(engine, {
+    close() {
+      detecting.close();
+      picked?.close();
+    },
+  });
 }
 
 const describe = (c: Companion) =>
   [
     c.library ? `Classical library: ${c.library}` : "No classical library (local/config.json)",
-    c.whisper ? `Dictation: Whisper, ${c.whisper}` : `No dictation (no Whisper model at ${WHISPER_MODEL})`,
+    c.speech ? `Dictation: ${c.speech}` : `No dictation (no speech model at ${SPEECH_MODEL})`,
+    ...(c.manual ? [`Dictation, language picked: ${c.manual}`] : []),
   ].join("\n");
 
 let current: Companion;
