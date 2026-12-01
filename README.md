@@ -62,6 +62,21 @@ recordings timed in its own numbering) and are checked against the mushaf: `pnpm
 address the page may reach. mp3quran: "we allow any visitor or developer to copy any material or use any
 link".
 
+## Dictation (optional)
+
+With a local Whisper model, the chat has a microphone: speak a question in English or Arabic, and it's
+written into the box for you to check and send. Nothing leaves the computer.
+
+```bash
+sudo dnf install whisper-cpp        # whisper.cpp's server (Fedora)
+mkdir -p ~/.local/share/acp-chat/whisper
+curl -L -o ~/.local/share/acp-chat/whisper/ggml-large-v3-turbo-q5_0.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin   # about 0.55 GB
+```
+
+hifz turns it on when that model is there (or the one `local/config.json` names as `"whisper"`), and says so
+when it starts.
+
 ## The classical library (optional)
 
 With it, the companion reads tafsir, qira'at and hadith commentaries before explaining a verse, and cites
