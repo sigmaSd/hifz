@@ -18,6 +18,7 @@ import {
   companionSetup,
   loadConfig,
   DICTATION_LANGUAGES,
+  SPEECH_IDENTIFY_MODEL,
   SPEECH_MANUAL_MODEL,
   SPEECH_MODEL,
 } from "../src/server/setup.ts";
@@ -69,10 +70,11 @@ function companion(): Companion {
   if (missing)
     throw new Error(`classical library: ${missing}. Fix local/config.json, or remove "shamela" from it`);
   // dictation (the panel's microphone), when the speech model is here: transcribe.cpp runs it on this computer.
-  // Auto goes to it (it detects the language); a language picked by hand to the manual model if it's here.
+  // Arabic and English go to Cohere when it's here (picked, or identified for Auto), the rest to Whisper.
   const here = (file: string) => (existsSync(file) ? file : null);
   const dictation = here(config.speech ?? SPEECH_MODEL);
   const manual = dictation ? here(config.speechManual ?? SPEECH_MANUAL_MODEL) : null;
+  const identify = here(SPEECH_IDENTIFY_MODEL);
   const log = (line: string) => {
     if (process.env.HIFZ_DEBUG) console.error(line);
   };
@@ -82,7 +84,13 @@ function companion(): Companion {
     setup: companionSetup(root, config),
     ...(dictation
       ? {
-          transcribe: dictationEngine(dictation, manual, log),
+          transcribe: speech({
+            model: dictation,
+            // Arabic and English to Cohere when it's here: picked, or identified when it's Auto
+            ...(manual ? { languageModels: { ar: manual, en: manual } } : {}),
+            ...(manual && identify ? { identify } : {}),
+            log,
+          }),
           dictationLanguages: DICTATION_LANGUAGES,
         }
       : {}),
@@ -95,25 +103,11 @@ function companion(): Companion {
   return { chat, library: config.shamela, speech: dictation, manual };
 }
 
-/** Auto to the model that detects the language; a picked language to the manual one when there's one. */
-function dictationEngine(auto: string, manual: string | null, log: (line: string) => void) {
-  const detecting = speech({ model: auto, log });
-  const picked = manual ? speech({ model: manual, log }) : null;
-  const engine = (audio: Uint8Array, type: string, options?: { language?: string }) =>
-    (options?.language && picked ? picked : detecting)(audio, type, options);
-  return Object.assign(engine, {
-    close() {
-      detecting.close();
-      picked?.close();
-    },
-  });
-}
-
 const describe = (c: Companion) =>
   [
     c.library ? `Classical library: ${c.library}` : "No classical library (local/config.json)",
     c.speech ? `Dictation: ${c.speech}` : `No dictation (no speech model at ${SPEECH_MODEL})`,
-    ...(c.manual ? [`Dictation, language picked: ${c.manual}`] : []),
+    ...(c.manual ? [`Dictation in Arabic and English: ${c.manual}`] : []),
   ].join("\n");
 
 let current: Companion;

@@ -77,14 +77,15 @@ curl -L -o ~/.local/share/acp-chat/models/whisper-large-v3-turbo-Q4_K_M.gguf \
 hifz turns it on when that model is there (or the one `local/config.json` names as `"speech"`), and says so
 when it starts. Whisper large-v3-turbo detects the language itself: that's **Auto**, next to the microphone.
 
-You can also pick **العربية** or **English** there. A picked language goes to a second model if it's there,
-Cohere Transcribe Arabic: more accurate in Arabic and English (11% and 1.3% word errors against Whisper's 15.5%
-and 2%, in transcribe.cpp's catalog), but it can't tell the language by itself. Without it, Whisper takes the
-picked language as a hint.
+Better for Arabic and English: Cohere Transcribe Arabic, faster here and more accurate (11% and 1.3% word
+errors against Whisper's 15.5% and 2%, in transcribe.cpp's catalog), with a small language identifier that
+tells Arabic from English when the choice next to the microphone is **Auto** (or pick **العربية** or
+**English** there). Speech in other languages still goes to Whisper.
 
 ```bash
-curl -L -o ~/.local/share/acp-chat/models/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf \
-  https://huggingface.co/handy-computer/cohere-transcribe-arabic-07-2026-gguf/resolve/main/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf   # 1.56 GB
+cd ~/.local/share/acp-chat/models
+curl -LO https://huggingface.co/handy-computer/cohere-transcribe-arabic-07-2026-gguf/resolve/main/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf   # 1.56 GB
+curl -LO https://huggingface.co/handy-computer/lang-id-voxlingua107-ecapa-gguf/resolve/main/lang-id-voxlingua107-ecapa-Q8_0.gguf             # 27 MB
 ```
 
 ## The classical library (optional)

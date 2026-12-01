@@ -23,11 +23,14 @@ export type Config = { shamela?: string; speech?: string; speechManual?: string 
 export const SPEECH_MODEL = `${homedir()}/.local/share/acp-chat/models/whisper-large-v3-turbo-Q4_K_M.gguf`;
 
 /**
- * The model for dictation in a language picked by hand (the panel's AR/EN choice), when it's here: Cohere
- * Transcribe Arabic, more accurate in Arabic and English but unable to tell which by itself. Without it, the
- * picked language goes to SPEECH_MODEL as a hint.
+ * The model for Arabic and English when it's here: Cohere Transcribe Arabic, faster and more accurate than
+ * Whisper in both, but unable to tell which by itself: the language is picked (the panel's AR/EN choice) or
+ * identified (SPEECH_IDENTIFY_MODEL). Without it, everything goes to SPEECH_MODEL.
  */
 export const SPEECH_MANUAL_MODEL = `${homedir()}/.local/share/acp-chat/models/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf`;
+
+/** Tells Arabic from English for Auto (VoxLingua107, 27 MB); speech in neither goes to SPEECH_MODEL. */
+export const SPEECH_IDENTIFY_MODEL = `${homedir()}/.local/share/acp-chat/models/lang-id-voxlingua107-ecapa-Q8_0.gguf`;
 
 /** The languages offered to pick for dictation, beside Auto. */
 export const DICTATION_LANGUAGES = ["ar", "en"];
