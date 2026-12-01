@@ -1,4 +1,5 @@
-// The page: loads the Quran text, then wires the top bar (sura, page, test mode), the reader
+// The page: sets its language (app/ui/i18n.ts: Arabic unless the reader chose English), loads the Quran
+// text, then wires the bar (the place picker, the page arrows, test mode, study, language), the reader
 // (app/ui/reader.ts), the companion (acp-chat's <acp-chat> panel, served by app/serve.ts), the selected
 // verse's actions, the phone tabs and the address (#p=12 for a page, #v=2:255 or #v=2:255-257 for verses,
 // used by the verse links in the chat).
@@ -7,11 +8,13 @@
 // say what they did, and the page does it as each call finishes (the panel's "tool" events).
 
 import "@fontsource/amiri-quran/400.css";
-import "acp-chat/element";
 import type { AcpChat, ToolEvent } from "acp-chat/element";
 import { readerAction } from "../../src/companion.ts";
 import { parseRef, Quran, type QuranData } from "../../src/quran.ts";
 import { quoteChecker } from "../../src/quotes.ts";
+import { isArabic, num, startLanguage, switchLanguage, t } from "./i18n.ts";
+import { fillIcons } from "./icons.ts";
+import { PlacePicker } from "./picker.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
 import { StudyPanel } from "./study.ts";
@@ -19,6 +22,13 @@ import { StudyPanel } from "./study.ts";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 async function start() {
+  startLanguage();
+  fillIcons();
+  $("lang-name").textContent = isArabic() ? "English" : "العربية";
+  $("lang").addEventListener("click", switchLanguage);
+  // the chat panel reads its hint when it's defined: in the page's language, so defined after
+  $("companion").setAttribute("hint", t("chatHint"));
+  await import("acp-chat/element");
   const res = await fetch("/quran/quran.json");
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
   const quran = new Quran((await res.json()) as QuranData);
@@ -27,22 +37,22 @@ async function start() {
   // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
   const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
 
-  // Top bar
-  const suraSel = $<HTMLSelectElement>("sura");
-  quran.data.suras.forEach((s, i) =>
-    suraSel.add(new Option(`${i + 1}. ${s.tname} — ${s.name}`, String(i + 1))),
+  // The bar: the place (sura, page, juz) opens the picker; the arrows turn pages
+  new PlacePicker(
+    quran,
+    $("picker"),
+    $<HTMLButtonElement>("place"),
+    (page) => reader.goPage(page),
+    () => quran.page(reader.page)[0].sura,
   );
-  suraSel.addEventListener("change", () => reader.goPage(quran.pageOf(Number(suraSel.value), 1)));
-  const pageIn = $<HTMLInputElement>("page");
-  pageIn.addEventListener("change", () => reader.goPage(Number(pageIn.value)));
   $("next").addEventListener("click", () => reader.goPage(reader.page + 1));
   $("prev").addEventListener("click", () => reader.goPage(reader.page - 1));
   const modeButtons = [...document.querySelectorAll<HTMLButtonElement>(".modes button")];
   for (const b of modeButtons) b.addEventListener("click", () => reader.setMode(b.dataset.mode as "show"));
   document.addEventListener("keydown", (e) => {
     // the first target: typing in the chat panel's box (inside its shadow DOM) shows here as the panel itself
-    const t = e.composedPath()[0] as HTMLElement;
-    if (t.closest?.("input, textarea, select")) return;
+    const target = e.composedPath()[0] as HTMLElement;
+    if (target.closest?.("input, textarea, select")) return;
     if (e.key === "ArrowLeft") reader.goPage(reader.page + 1); // right-to-left book: the next page is on the left
     if (e.key === "ArrowRight") reader.goPage(reader.page - 1);
   });
@@ -55,6 +65,10 @@ async function start() {
     return `${r.sura}:${r.aya}`;
   };
 
+  const suraNameOf = (sura: number) => {
+    const info = quran.data.suras[sura - 1];
+    return isArabic() ? info.name : info.tname;
+  };
   const juzOf = (page: number) => {
     const first = quran.page(page)[0].index;
     let j = 0;
@@ -63,10 +77,9 @@ async function start() {
   };
 
   reader.onChange(() => {
-    pageIn.value = String(reader.page);
-    $("juz").textContent = `· Juz ${juzOf(reader.page)}`;
     const first = quran.page(reader.page)[0];
-    suraSel.value = String(first.sura);
+    $("place-name").textContent = suraNameOf(first.sura);
+    $("place-sub").textContent = t("pageJuz", { page: num(reader.page), juz: num(juzOf(reader.page)) });
     for (const b of modeButtons) b.setAttribute("aria-pressed", String(b.dataset.mode === reader.mode));
     selBar.hidden = reader.selected === null;
     $("sel-ref").textContent = selRef();
@@ -76,8 +89,8 @@ async function start() {
   $("sel-slip").addEventListener("click", () => {
     if (reader.selected === null) return;
     study.addSlip(reader.selected);
-    $("sel-slip").textContent = "Noted";
-    setTimeout(() => ($("sel-slip").textContent = "Mistake"), 1500);
+    $("sel-slip").textContent = t("noted");
+    setTimeout(() => ($("sel-slip").textContent = t("mistake")), 1500);
   });
 
   const context = () => {
@@ -95,13 +108,11 @@ async function start() {
     pattern: /\b\d{1,3}:\d{1,3}(?:-\d{1,3})?\b/,
     link: (ref) => {
       const r = parseRef(ref);
-      return r && quran.valid(r.sura, r.from)
-        ? { href: `#v=${ref}`, title: `Open ${ref} in the mushaf` }
-        : null;
+      return r && quran.valid(r.sura, r.from) ? { href: `#v=${ref}`, title: t("openVerse", { ref }) } : null;
     },
   };
   // The chat goes on from one visit to the next: the latest saved one is opened again (the History has the rest).
-  const about = { key: "hifz", label: "Hifz" };
+  const about = { key: "hifz", label: t("appName") };
   chat.reopen(about.key).then((found) => {
     if (found) return;
     chat.start("", undefined, about);
@@ -124,11 +135,11 @@ async function start() {
     else reader.setMode(action.mode);
   });
 
+  // asked in the page's language: the companion answers in it
   const asks: Record<string, (ref: string) => string> = {
-    meaning: (r) =>
-      `Explain ${r} word by word, and how it connects to the verses around it, to help me memorize it.`,
-    similar: (r) => `Which verses are similar to ${r}, and how do I tell them apart?`,
-    test: (r) => `Test me from ${r}: hide the text and ask me how it continues.`,
+    meaning: (ref) => t("askMeaning", { ref }),
+    similar: (ref) => t("askSimilar", { ref }),
+    test: (ref) => t("askTest", { ref }),
   };
   for (const b of selBar.querySelectorAll<HTMLButtonElement>("[data-ask]"))
     b.addEventListener("click", () => {
@@ -143,10 +154,10 @@ async function start() {
   const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button")];
   const showTab = (id: string) => {
     if (id === "reader-pane") chat.maximized = false; // the mushaf can't be shown while it's hidden
-    for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.tab === id));
+    for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
     for (const p of document.querySelectorAll(".split > .pane")) p.classList.toggle("active", p.id === id);
   };
-  for (const t of tabs) t.addEventListener("click", () => showTab(t.dataset.tab ?? "reader-pane"));
+  for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "reader-pane"));
   showTab("reader-pane");
 
   // Address: #p=12, #v=2:255-257
@@ -171,5 +182,8 @@ async function start() {
 
 start().catch((e: unknown) => {
   console.error(e);
-  $("reader").innerHTML = `<p class="muted center">The Quran text could not be loaded. Reload the page.</p>`;
+  const message = document.createElement("p");
+  message.className = "muted center";
+  message.textContent = t("loadFailed");
+  $("reader").replaceChildren(message);
 });

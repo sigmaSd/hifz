@@ -2,7 +2,8 @@
 
 A Quran reader for memorizing, with an AI study companion beside it. The mushaf is the riwaya of
 **Qalun 'an Nafi'** (the reading of Tunisia and Libya), in the King Fahd Complex's text and font, with its
-Madinan verse count (6,214 verses) and its 604 pages.
+Madinan verse count (6,214 verses) and its 604 pages. Its interface is in Arabic (English is one click away);
+other languages are `.po` files anyone can translate ([docs/translating.md](docs/translating.md)).
 
 - **Mushaf reader**: the Madani mushaf page by page (604 pages), sura and juz navigation, verses you tap to
   select. Arrow keys turn pages (← is the next page, as in a right-to-left book).

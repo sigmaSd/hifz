@@ -37,8 +37,13 @@ export function splitter(handle: HTMLElement, split: HTMLElement): void {
     }
   };
   // the chat's width now (the last column)
-  const chatWidth = () =>
-    split.clientWidth - handle.getBoundingClientRect().right + split.getBoundingClientRect().left;
+  // the chat is on the end side: the right in a left-to-right page, the left in a right-to-left one (Arabic)
+  const rtl = () => getComputedStyle(split).direction === "rtl";
+  const chatWidth = () => {
+    const box = split.getBoundingClientRect();
+    const bar = handle.getBoundingClientRect();
+    return rtl() ? bar.left - box.left : box.right - bar.right;
+  };
 
   handle.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
@@ -46,7 +51,12 @@ export function splitter(handle: HTMLElement, split: HTMLElement): void {
     handle.setPointerCapture(event.pointerId);
     document.body.classList.add("resizing");
     const move = (e: PointerEvent) =>
-      apply(split.getBoundingClientRect().right - e.clientX - handle.offsetWidth / 2, false);
+      apply(
+        rtl()
+          ? e.clientX - split.getBoundingClientRect().left - handle.offsetWidth / 2
+          : split.getBoundingClientRect().right - e.clientX - handle.offsetWidth / 2,
+        false,
+      );
     const done = () => {
       handle.removeEventListener("pointermove", move);
       document.body.classList.remove("resizing");
@@ -59,7 +69,10 @@ export function splitter(handle: HTMLElement, split: HTMLElement): void {
   handle.addEventListener("dblclick", () => apply(null, true));
   handle.addEventListener("keydown", (event) => {
     // the chat is on the right: the left arrow widens it
-    const delta = event.key === "ArrowLeft" ? STEP : event.key === "ArrowRight" ? -STEP : 0;
+    // the arrow pointing at the mushaf widens the chat
+    const toward = rtl() ? "ArrowRight" : "ArrowLeft";
+    const away = rtl() ? "ArrowLeft" : "ArrowRight";
+    const delta = event.key === toward ? STEP : event.key === away ? -STEP : 0;
     if (!delta) return;
     event.preventDefault();
     apply((width ?? chatWidth()) + delta, true);

@@ -4,6 +4,7 @@
 // and highlights it, setMode() hides the text for a test.
 
 import { arabicDigits, type Quran } from "../../src/quran.ts";
+import { isArabic, num, t } from "./i18n.ts";
 import type { TestMode } from "../../src/companion.ts";
 
 const KEY = "hifz.page";
@@ -114,8 +115,14 @@ export class MushafReader {
         head.className = "sura-head";
         head.textContent = `سورة ${info.name}`;
         const small = document.createElement("small");
-        small.dir = "ltr";
-        small.textContent = `${v.sura} · ${info.tname} · ${info.ename} · ${info.ayas} verses · ${info.type}`;
+        small.dir = isArabic() ? "rtl" : "ltr";
+        // in Arabic: ٢٩ · ٦٩ آية · مكية; in English the name too, transliterated and translated
+        small.textContent = [
+          num(v.sura),
+          ...(isArabic() ? [] : [`${info.tname} · ${info.ename}`]),
+          t("versesCount", { n: info.ayas }).replace(/\d+/g, (d) => num(Number(d))),
+          t(info.type === "Meccan" ? "meccan" : "medinan"),
+        ].join(" · ");
         head.append(small);
         frag.append(head);
         if (basmala) {
@@ -147,21 +154,21 @@ export class MushafReader {
         const cover = document.createElement("span");
         cover.className = "cover";
         cover.textContent = cut > 0 ? text.slice(cut + 1) : cut === 0 ? text : "";
-        cover.title = "Tap to reveal";
+        cover.title = t("tapToReveal");
         if (cover.textContent) span.append(cover);
         else span.append(text); // one word only: nothing to hide in first-word mode
       }
-      const num = document.createElement("span");
-      num.className = "num";
+      const marker = document.createElement("span");
+      marker.className = "num";
       // the digits alone: the Qalun font draws the verse's ornament around them (as the Complex's own text has it:
       // a non-breaking space, then the number)
-      num.textContent = `\u00A0${arabicDigits(v.aya)} `;
-      span.append(num);
+      marker.textContent = `\u00A0${arabicDigits(v.aya)} `;
+      span.append(marker);
       block.append(span, " ");
     }
     const foot = document.createElement("div");
     foot.className = "page-foot";
-    foot.textContent = String(this.page);
+    foot.textContent = num(this.page);
     frag.append(foot);
     this.#el.replaceChildren(frag);
     for (const fn of this.#listeners) fn();

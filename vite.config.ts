@@ -31,6 +31,8 @@ export default defineConfig({
       "dist/**",
       "data/**",
       "local/**",
+      // the .po files go to Poedit and Weblate as they write them
+      "locales/**",
       "pnpm-lock.yaml",
       "*.md",
     ],

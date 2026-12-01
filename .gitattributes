@@ -1,0 +1,3 @@
+# The translation template is compared byte for byte (tests/i18n.test.ts), and the .po files go to Poedit
+# and Weblate as they are: LF everywhere.
+* text=auto eol=lf

@@ -1,0 +1,326 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Hifz\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. The app's name, in the browser tab
+msgctxt "appName"
+msgid "Hifz"
+msgstr ""
+
+msgctxt "choosePlace"
+msgid "Choose a sura, page or juz"
+msgstr ""
+
+#. Under the sura's name in the bar: the mushaf page shown and its juz
+msgctxt "pageJuz"
+msgid "Page {page} · Juz {juz}"
+msgstr ""
+
+msgctxt "previousPage"
+msgid "Previous page"
+msgstr ""
+
+msgctxt "nextPage"
+msgid "Next page"
+msgstr ""
+
+msgctxt "testMode"
+msgid "Test mode"
+msgstr ""
+
+#. A test mode: the whole text shown
+msgctxt "modeShow"
+msgid "Read"
+msgstr ""
+
+#. A test mode: only each verse's first word shown
+msgctxt "modeFirst"
+msgid "First word"
+msgstr ""
+
+#. A test mode: all the text hidden
+msgctxt "modeHidden"
+msgid "Hidden"
+msgstr ""
+
+msgctxt "study"
+msgid "Study"
+msgstr ""
+
+msgctxt "studyDue"
+msgid "{n} page to review today"
+msgid_plural "{n} pages to review today"
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "listen"
+msgid "Listen"
+msgstr ""
+
+msgctxt "language"
+msgid "Language"
+msgstr ""
+
+msgctxt "findPlace"
+msgid "Sura, page or juz"
+msgstr ""
+
+msgctxt "goPage"
+msgid "Page {page}"
+msgstr ""
+
+msgctxt "goJuz"
+msgid "Juz {juz}"
+msgstr ""
+
+msgctxt "noPlace"
+msgid "No sura matches"
+msgstr ""
+
+msgctxt "loading"
+msgid "Loading the Quran…"
+msgstr ""
+
+msgctxt "loadFailed"
+msgid "The Quran text could not be loaded. Reload the page."
+msgstr ""
+
+#. The title above a sura's start in the mushaf; {name} is the sura's name
+msgctxt "suraHead"
+msgid "Surah {name}"
+msgstr ""
+
+msgctxt "versesCount"
+msgid "{n} verse"
+msgid_plural "{n} verses"
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "meccan"
+msgid "Meccan"
+msgstr ""
+
+msgctxt "medinan"
+msgid "Medinan"
+msgstr ""
+
+msgctxt "tapToReveal"
+msgid "Tap to reveal"
+msgstr ""
+
+msgctxt "meaning"
+msgid "Meaning"
+msgstr ""
+
+msgctxt "similarVerses"
+msgid "Similar verses"
+msgstr ""
+
+msgctxt "testFromHere"
+msgid "Test me from here"
+msgstr ""
+
+msgctxt "askAbout"
+msgid "Ask…"
+msgstr ""
+
+msgctxt "mistake"
+msgid "Mistake"
+msgstr ""
+
+msgctxt "mistakeTitle"
+msgid "I got this verse wrong: review its page again tomorrow"
+msgstr ""
+
+msgctxt "noted"
+msgid "Noted"
+msgstr ""
+
+msgctxt "clearSelection"
+msgid "Clear selection"
+msgstr ""
+
+#. Sent to the companion as the reader's question; {ref} is a verse like 2:255
+msgctxt "askMeaning"
+msgid "Explain {ref} word by word, and how it connects to the verses around it, to help me memorize it."
+msgstr ""
+
+#. Sent to the companion as the reader's question; {ref} is a verse like 2:255
+msgctxt "askSimilar"
+msgid "Which verses are similar to {ref}, and how do I tell them apart?"
+msgstr ""
+
+#. Sent to the companion as the reader's question; {ref} is a verse like 2:255
+msgctxt "askTest"
+msgid "Test me from {ref}: hide the text and ask me how it continues."
+msgstr ""
+
+msgctxt "openVerse"
+msgid "Open {ref} in the mushaf"
+msgstr ""
+
+msgctxt "mushaf"
+msgid "Mushaf"
+msgstr ""
+
+msgctxt "companion"
+msgid "Companion"
+msgstr ""
+
+msgctxt "chatWidth"
+msgid "Chat width"
+msgstr ""
+
+msgctxt "chatWidthTitle"
+msgid "Drag to resize the chat (double-click: back to the usual size)"
+msgstr ""
+
+msgctxt "chatHint"
+msgid "Ask about the verse you selected: its meaning word by word, the verses that look like it, or ask to be tested. Every verse comes from the verified text."
+msgstr ""
+
+msgctxt "today"
+msgid "Today"
+msgstr ""
+
+msgctxt "thisPage"
+msgid "This page"
+msgstr ""
+
+msgctxt "mistakes"
+msgid "Mistakes"
+msgstr ""
+
+msgctxt "close"
+msgid "Close"
+msgstr ""
+
+msgctxt "pageOf"
+msgid "Page {page} · {sura}"
+msgstr ""
+
+msgctxt "openPage"
+msgid "Open this page"
+msgstr ""
+
+msgctxt "good"
+msgid "Good"
+msgstr ""
+
+msgctxt "hard"
+msgid "Hard"
+msgstr ""
+
+msgctxt "newPage"
+msgid "New"
+msgstr ""
+
+msgctxt "newHint"
+msgid "Learn it, then mark it memorized."
+msgstr ""
+
+msgctxt "memorized"
+msgid "Memorized"
+msgstr ""
+
+msgctxt "recent"
+msgid "Recent"
+msgstr ""
+
+msgctxt "recentHint"
+msgid "Memorized this past week: recite each one every day."
+msgstr ""
+
+msgctxt "review"
+msgid "Review"
+msgstr ""
+
+msgctxt "reviewHint"
+msgid "Older pages due today: recite, then say how it went."
+msgstr ""
+
+msgctxt "nothingYet"
+msgid "Nothing memorized yet. Mark pages as you learn them, or the ones you already know below, and their reviews will show up on the right days."
+msgstr ""
+
+msgctxt "knownPages"
+msgid "Pages I already know"
+msgstr ""
+
+msgctxt "fromPage"
+msgid "From page"
+msgstr ""
+
+msgctxt "toPage"
+msgid "To page"
+msgstr ""
+
+#. Between two page numbers: from page … to …
+msgctxt "to"
+msgid "to"
+msgstr ""
+
+msgctxt "markMemorized"
+msgid "Mark memorized"
+msgstr ""
+
+msgctxt "knownHint"
+msgid "Their first reviews are spread over the next two weeks."
+msgstr ""
+
+msgctxt "notMarked"
+msgid "Not marked memorized."
+msgstr ""
+
+msgctxt "iMemorized"
+msgid "I've memorized this page"
+msgstr ""
+
+#. {date} and {due} are dates
+msgctxt "memorizedOn"
+msgid "Memorized {date}. Next review {due}."
+msgstr ""
+
+msgctxt "reviewsCount"
+msgid "{n} review so far."
+msgid_plural "{n} reviews so far."
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "reviewedNow"
+msgid "Reviewed now:"
+msgstr ""
+
+msgctxt "notMemorized"
+msgid "Not memorized"
+msgstr ""
+
+msgctxt "mistakesHere"
+msgid "Mistakes here"
+msgstr ""
+
+msgctxt "similarHint"
+msgid "Verses on this page that look like others: the places memorizers slip."
+msgstr ""
+
+msgctxt "noneOnPage"
+msgid "None on this page."
+msgstr ""
+
+msgctxt "noMistakes"
+msgid "None yet. In a test, select the verse you got wrong and press Mistake: it's marked in the mushaf, and its page comes back for review tomorrow."
+msgstr ""
+
+#. A mistake in the list: its page, and the day it was made
+msgctxt "mistakeOn"
+msgid "Page {page} · {date}"
+msgstr ""
+
+msgctxt "remove"
+msgid "Remove"
+msgstr ""

@@ -3,6 +3,7 @@
 // The schedule itself is src/study.ts; this keeps it in the browser and draws it. Built with text only.
 
 import type { Quran } from "../../src/quran.ts";
+import { date, num, suraName, t, todayLong, type Key } from "./i18n.ts";
 import {
   dayOf,
   memorize,
@@ -19,10 +20,10 @@ import type { MushafReader } from "./reader.ts";
 
 const KEY = "hifz.study";
 type Tab = "today" | "page" | "mistakes";
-const TABS: [Tab, string][] = [
-  ["today", "Today"],
-  ["page", "This page"],
-  ["mistakes", "Mistakes"],
+const TABS: [Tab, Key][] = [
+  ["today", "today"],
+  ["page", "thisPage"],
+  ["mistakes", "mistakes"],
 ];
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = "") => {
@@ -143,16 +144,21 @@ export class StudyPanel {
     }
     const today = todays(this.study, this.#today());
     const due = today.recent.length + today.old.length;
-    this.#toggle.textContent = due > 0 ? `Study · ${due}` : "Study";
+    // the button's icon stays; its count shows what's due
+    const count = this.#toggle.querySelector<HTMLElement>(".count");
+    if (count) {
+      count.hidden = due === 0;
+      count.textContent = num(due);
+    }
     this.#toggle.title =
-      due > 0 ? `${due} pages to review today` : "Your memorization: today's pages, mistakes";
+      due > 0 ? t("studyDue", { n: due }).replace(/\d+/g, (d) => num(Number(d))) : t("study");
     this.#reader.setSlips(new Set(this.study.slips.map((s) => s.index)));
     if (!this.#el.hidden) this.#render();
   }
 
   #pageName(page: number) {
     const first = this.#quran.page(page)[0];
-    return `Page ${page} · ${this.#quran.data.suras[first.sura - 1].tname}`;
+    return t("pageOf", { page: num(page), sura: suraName(this.#quran.data.suras[first.sura - 1]) });
   }
 
   #go(page: number) {
@@ -165,7 +171,7 @@ export class StudyPanel {
     const tabs = make("div", "study-tabs");
     tabs.setAttribute("role", "tablist");
     for (const [tab, label] of TABS) {
-      const b = button(label, () => {
+      const b = button(t(label), () => {
         this.#tab = tab;
         this.#render();
       });
@@ -173,10 +179,9 @@ export class StudyPanel {
       b.setAttribute("aria-selected", String(tab === this.#tab));
       tabs.append(b);
     }
-    head.append(
-      tabs,
-      button("✕", () => this.close(), "ghost close"),
-    );
+    const close = button("✕", () => this.close(), "ghost close");
+    close.setAttribute("aria-label", t("close"));
+    head.append(tabs, close);
     const body = make("div", "study-body");
     if (this.#tab === "today") this.#todayTab(body);
     else if (this.#tab === "page") this.#pageTab(body);
@@ -187,18 +192,18 @@ export class StudyPanel {
   #row(page: number, ...actions: HTMLElement[]) {
     const row = make("div", "study-row");
     const name = button(this.#pageName(page), () => this.#go(page), "link");
-    name.title = "Open it";
+    name.title = t("openPage");
     row.append(name, ...actions);
     return row;
   }
 
   #reviewButtons(page: number) {
     return [
-      button("Good", () => {
+      button(t("good"), () => {
         review(this.study, page, "good", this.#today());
         this.#changed();
       }),
-      button("Hard", () => {
+      button(t("hard"), () => {
         review(this.study, page, "hard", this.#today());
         this.#changed();
       }),
@@ -207,48 +212,41 @@ export class StudyPanel {
 
   #todayTab(body: HTMLElement) {
     const today = todays(this.study, this.#today());
-    const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-    body.append(make("p", "muted", date));
+    body.append(make("p", "muted", todayLong()));
     const section = (title: string, hint: string, pages: number[]) => {
       if (pages.length === 0) return;
-      body.append(make("h3", "", `${title} (${pages.length})`), make("p", "hint", hint));
+      body.append(make("h3", "", `${title} (${num(pages.length)})`), make("p", "hint", hint));
       for (const page of pages) body.append(this.#row(page, ...this.#reviewButtons(page)));
     };
     if (today.next) {
-      body.append(make("h3", "", "New"), make("p", "hint", "Learn it, then mark it memorized."));
+      body.append(make("h3", "", t("newPage")), make("p", "hint", t("newHint")));
       body.append(
         this.#row(
           today.next,
-          button("Memorized", () => {
+          button(t("memorized"), () => {
             memorize(this.study, today.next!, this.#today());
             this.#changed();
           }),
         ),
       );
     }
-    section("Recent", "Memorized this past week: recite each one every day.", today.recent);
-    section("Review", "Older pages due today: recite, then say how it went.", today.old);
+    section(t("recent"), t("recentHint"), today.recent);
+    section(t("review"), t("reviewHint"), today.old);
     if (Object.keys(this.study.pages).length === 0) {
-      body.append(
-        make(
-          "p",
-          "hint",
-          "Nothing memorized yet here. Mark pages as you learn them, or the ones you already know below, and their reviews will show up on the right days.",
-        ),
-      );
+      body.append(make("p", "hint", t("nothingYet")));
     }
     const known = make("details", "known");
-    known.append(make("summary", "", "Pages I already know"));
+    known.append(make("summary", "", t("knownPages")));
     const from = make("input");
     const to = make("input");
     for (const [input, label] of [
-      [from, "From page"],
-      [to, "To page"],
+      [from, t("fromPage")],
+      [to, t("toPage")],
     ] as const) {
       Object.assign(input, { type: "number", min: "1", max: "604", inputMode: "numeric" });
       input.setAttribute("aria-label", label);
     }
-    const mark = button("Mark memorized", () => {
+    const mark = button(t("markMemorized"), () => {
       const a = Number(from.value);
       const b = Number(to.value || from.value);
       if (!(a >= 1 && b >= a && b <= 604)) return;
@@ -256,8 +254,8 @@ export class StudyPanel {
       this.#changed();
     });
     const row = make("div", "study-row");
-    row.append(from, make("span", "muted", "to"), to, mark);
-    known.append(row, make("p", "hint", "Their first reviews are spread over the next two weeks."));
+    row.append(from, make("span", "muted", t("to")), to, mark);
+    known.append(row, make("p", "hint", t("knownHint")));
     body.append(known);
   }
 
@@ -267,8 +265,8 @@ export class StudyPanel {
     const state = this.study.pages[page];
     if (!state) {
       body.append(
-        make("p", "hint", "Not marked memorized."),
-        button("I've memorized this page", () => {
+        make("p", "hint", t("notMarked")),
+        button(t("iMemorized"), () => {
           memorize(this.study, page, this.#today());
           this.#changed();
         }),
@@ -277,14 +275,14 @@ export class StudyPanel {
       const facts = make(
         "p",
         "hint",
-        `Memorized ${state.since}. ${state.reviews} reviews; next ${state.due}${state.last ? `, last ${state.last}` : ""}.`,
+        `${t("memorizedOn", { date: date(state.since), due: date(state.due) })} ${t("reviewsCount", { n: state.reviews }).replace(/\d+/g, (d) => num(Number(d)))}`,
       );
       const row = make("div", "study-row");
       row.append(
-        make("span", "muted", "Reviewed now:"),
+        make("span", "muted", t("reviewedNow")),
         ...this.#reviewButtons(page),
         button(
-          "Not memorized",
+          t("notMemorized"),
           () => {
             unmemorize(this.study, page);
             this.#changed();
@@ -297,7 +295,7 @@ export class StudyPanel {
 
     const slips = this.study.slips.filter((s) => s.page === page);
     if (slips.length > 0) {
-      body.append(make("h3", "", "Mistakes here"));
+      body.append(make("h3", "", t("mistakesHere")));
       const counts = new Map<number, number>();
       for (const s of slips) counts.set(s.index, (counts.get(s.index) ?? 0) + 1);
       const list = make("p");
@@ -305,10 +303,7 @@ export class StudyPanel {
       body.append(list);
     }
 
-    body.append(
-      make("h3", "", "Similar verses"),
-      make("p", "hint", "Verses on this page that look like others: the places memorizers slip."),
-    );
+    body.append(make("h3", "", t("similarVerses")), make("p", "hint", t("similarHint")));
     let similar = this.#similar.get(page);
     if (!similar) {
       similar = make("div", "similar");
@@ -328,7 +323,7 @@ export class StudyPanel {
           similar.append(row);
         }
       }
-      if (!similar.firstChild) similar.append(make("p", "hint", "None on this page."));
+      if (!similar.firstChild) similar.append(make("p", "hint", t("noneOnPage")));
       this.#similar.set(page, similar);
     }
     body.append(similar);
@@ -336,13 +331,7 @@ export class StudyPanel {
 
   #mistakesTab(body: HTMLElement) {
     if (this.study.slips.length === 0) {
-      body.append(
-        make(
-          "p",
-          "hint",
-          "None yet. In a test, select the verse you got wrong and press Mistake: it's marked in the mushaf, and its page comes back for review tomorrow.",
-        ),
-      );
+      body.append(make("p", "hint", t("noMistakes")));
       return;
     }
     const list = make("div");
@@ -353,7 +342,7 @@ export class StudyPanel {
         const row = make("div", "study-row");
         row.append(
           verseLink(this.#ref(s.index)),
-          make("span", "muted", `page ${s.page} · ${s.day}`),
+          make("span", "muted", t("mistakeOn", { page: num(s.page), date: date(s.day) })),
           button(
             "✕",
             () => {

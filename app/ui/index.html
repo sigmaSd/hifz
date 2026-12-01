@@ -1,48 +1,93 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Hifz</title>
+    <title>حفظ</title>
     <link rel="stylesheet" href="./style.css" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <!-- Words come from app/ui/strings.ts (data-t: text, data-t-label: aria-label, data-t-title: title),
+         in the page's language (app/ui/i18n.ts); icons from app/ui/icons.ts (data-icon). -->
     <header class="bar">
-      <select id="sura" aria-label="Sura"></select>
+      <button id="place" class="place" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false">
+        <span class="place-text">
+          <span id="place-name" class="place-name"></span>
+          <span id="place-sub" class="place-sub"></span>
+        </span>
+        <span data-icon="chevronDown" class="place-chevron"></span>
+      </button>
+      <!-- in mushaf order whatever the page's direction: the previous page on the right, the next on the left -->
       <div class="pager">
-        <button id="next" title="Next page (←)" aria-label="Next page">‹</button>
-        <label class="page-no"
-          >Page <input id="page" type="number" min="1" max="604" inputmode="numeric" />
-          <span id="juz" class="muted"></span
-        ></label>
-        <button id="prev" title="Previous page (→)" aria-label="Previous page">›</button>
+        <button
+          id="prev"
+          class="icon"
+          data-icon="chevronRight"
+          data-t-label="previousPage"
+          data-t-title="previousPage"
+        ></button>
+        <button
+          id="next"
+          class="icon"
+          data-icon="chevronLeft"
+          data-t-label="nextPage"
+          data-t-title="nextPage"
+        ></button>
       </div>
-      <div class="modes" role="group" aria-label="Test mode">
-        <button data-mode="show" aria-pressed="true">Show</button>
-        <button data-mode="first_word" aria-pressed="false">First word</button>
-        <button data-mode="hidden" aria-pressed="false">Hidden</button>
+      <span class="grow"></span>
+      <div class="modes" role="group" data-t-label="testMode">
+        <button data-mode="show" aria-pressed="true" data-t="modeShow"></button>
+        <button data-mode="first_word" aria-pressed="false" data-t="modeFirst"></button>
+        <button data-mode="hidden" aria-pressed="false" data-t="modeHidden"></button>
       </div>
-      <button id="study-open" class="study-open" aria-pressed="false" aria-controls="study">Study</button>
+      <button
+        id="listen"
+        class="icon"
+        data-icon="listen"
+        data-t-label="listen"
+        data-t-title="listen"
+        aria-pressed="false"
+        hidden
+      ></button>
+      <button
+        id="study-open"
+        class="icon study-open"
+        data-icon="study"
+        aria-pressed="false"
+        aria-controls="study"
+        data-t-label="study"
+      >
+        <span id="study-count" class="count" hidden></span>
+      </button>
+      <button id="lang" class="icon lang" data-icon="language" data-t-title="language">
+        <span id="lang-name"></span>
+      </button>
     </header>
 
+    <div id="picker" class="picker" role="dialog" data-t-label="choosePlace" hidden>
+      <label class="picker-find">
+        <span data-icon="search"></span>
+        <input id="picker-input" type="search" autocomplete="off" spellcheck="false" />
+      </label>
+      <div id="picker-list" class="picker-list" role="listbox"></div>
+    </div>
+
     <main class="split">
-      <aside id="study" class="study" hidden aria-label="Study"></aside>
+      <aside id="study" class="study" hidden data-t-label="study"></aside>
       <section id="reader-pane" class="pane">
         <div id="reader" class="mushaf" dir="rtl" lang="ar">
-          <p class="muted center">Loading the Quran…</p>
+          <p class="muted center" data-t="loading"></p>
         </div>
         <div id="selection" class="selection" hidden>
-          <strong id="sel-ref"></strong>
-          <button data-ask="meaning">Meaning</button>
-          <button data-ask="similar">Similar verses</button>
-          <button data-ask="test">Test me from here</button>
-          <button data-ask="ask">Ask…</button>
-          <button id="sel-slip" title="I got this verse wrong: review its page again tomorrow">
-            Mistake
-          </button>
-          <button id="sel-close" class="ghost" aria-label="Clear selection">✕</button>
+          <strong id="sel-ref" class="sel-ref"></strong>
+          <button data-ask="meaning" data-t="meaning"></button>
+          <button data-ask="similar" data-t="similarVerses"></button>
+          <button data-ask="test" data-t="testFromHere"></button>
+          <button data-ask="ask" data-t="askAbout"></button>
+          <button id="sel-slip" data-t="mistake" data-t-title="mistakeTitle"></button>
+          <button id="sel-close" class="icon" data-icon="close" data-t-label="clearSelection"></button>
         </div>
       </section>
 
@@ -52,23 +97,18 @@
         role="separator"
         aria-orientation="vertical"
         aria-controls="chat-pane"
-        aria-label="Chat width"
-        title="Drag to resize the chat (double-click: back to the usual size)"
+        data-t-label="chatWidth"
+        data-t-title="chatWidthTitle"
         tabindex="0"
       ></div>
       <aside id="chat-pane" class="pane chat">
-        <acp-chat
-          id="companion"
-          endpoint="/chat/"
-          maximizable
-          hint="Ask about the verse you selected: its meaning word by word, the verses that look like it, or ask to be tested. Every verse comes from the verified text."
-        ></acp-chat>
+        <acp-chat id="companion" endpoint="/chat/" maximizable></acp-chat>
       </aside>
     </main>
 
     <nav class="tabs">
-      <button data-tab="reader-pane" aria-pressed="true">Mushaf</button>
-      <button data-tab="chat-pane" aria-pressed="false">Companion</button>
+      <button data-tab="reader-pane" aria-pressed="true" data-t="mushaf"></button>
+      <button data-tab="chat-pane" aria-pressed="false" data-t="companion"></button>
     </nav>
 
     <script type="module" src="./main.ts"></script>
