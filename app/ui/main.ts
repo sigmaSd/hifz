@@ -13,6 +13,7 @@ import { readerAction } from "../../src/companion.ts";
 import { parseRef, Quran, type QuranData } from "../../src/quran.ts";
 import { quoteChecker } from "../../src/quotes.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
+import { splitter } from "./splitter.ts";
 import { StudyPanel } from "./study.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -22,6 +23,7 @@ async function start() {
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
   const quran = new Quran((await res.json()) as QuranData);
   const reader = new MushafReader(quran, $("reader"), $("reader-pane"));
+  splitter($("splitter"), document.querySelector<HTMLElement>(".split")!);
   // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
   const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
 

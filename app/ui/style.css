@@ -131,7 +131,28 @@ button.ghost {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  /* the chat's width: the handle sets it (app/ui/splitter.ts); else two fifths, at least 320px */
+  grid-template-columns: minmax(0, 1fr) 7px var(--chat-width, minmax(320px, 40%));
+}
+.splitter {
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
+}
+.splitter:hover,
+.splitter:focus-visible,
+.resizing .splitter {
+  outline: none;
+  background: linear-gradient(var(--accent), var(--accent)) center / 3px 100% no-repeat;
+}
+/* while dragging: no text selected, and the chat panel doesn't take the pointer */
+.resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+.resizing acp-chat,
+.resizing .mushaf {
+  pointer-events: none;
 }
 .pane {
   min-height: 0;
@@ -352,7 +373,6 @@ button.ghost {
 .chat {
   display: flex;
   flex-direction: column;
-  border-inline-start: 1px solid var(--line);
   background: var(--panel);
   overflow: hidden;
 }
@@ -392,12 +412,12 @@ acp-chat {
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
+  .splitter {
+    display: none;
+  }
   /* !important: #reader-pane's own display:flex (an id) would win otherwise */
   .split > .pane:not(.active) {
     display: none !important;
-  }
-  .chat {
-    border-inline-start: 0;
   }
   .mushaf {
     padding: 12px 16px 96px;
