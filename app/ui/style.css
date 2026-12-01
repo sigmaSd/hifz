@@ -208,11 +208,14 @@ button.ghost {
   text-align: center;
   margin-bottom: 4px;
 }
+/* Nothing on a verse may take room (padding, borders): selecting or highlighting one must never re-wrap the
+   page's lines. What looks like room around it is shadow. */
 .v {
   cursor: pointer;
   border-radius: 6px;
-  padding: 0 2px;
-  transition: background 0.15s;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
 }
 .v:hover {
   background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
@@ -223,7 +226,9 @@ button.ghost {
 /* A ring drawn by each line's piece of the verse (an outline would ring the verse number apart, twice) */
 .v.selected {
   background: var(--accent-soft);
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    0 0 0 5px var(--accent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
