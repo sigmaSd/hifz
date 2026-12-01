@@ -27,8 +27,9 @@ async function start() {
   fillIcons();
   $("lang-name").textContent = isArabic() ? "English" : "العربية";
   $("lang").addEventListener("click", switchLanguage);
-  // the chat panel reads its hint when it's defined: in the page's language, so defined after
+  // the chat panel reads its hint and title when it's defined: in the page's language, so defined after
   $("companion").setAttribute("hint", t("chatHint"));
+  $("companion").setAttribute("heading", t("companion"));
   await import("acp-chat/element");
   const res = await fetch("/quran/quran.json");
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
