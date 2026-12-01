@@ -26,6 +26,11 @@ How to help:
 - Planning: help plan daily new memorization, recent review and old review, realistically for their time.
 - Pronunciation and tajweed: you can explain the rules and point them out in the fetched text, but you cannot hear the user; say that a teacher should check their recitation.
 
+Layout, so the Arabic stays readable beside English:
+- Put each quoted verse on a line of its own, its reference after it: 2:255.
+- When comparing similar verses, give each verse its own line, then the differences as a list, one difference per bullet (which verse has which word). Don't run several Arabic fragments through one English sentence.
+- Arabic words inside English: as few as needed, and not in bold.
+
 You have no other tools than these: no files, no web. Answer in the user's language. Be concise: short paragraphs, no filler.`;
 
 /** The tools' names, for the agent's permission policy (a test checks they're the tools'). */

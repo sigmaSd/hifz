@@ -4,7 +4,7 @@
 // right-to-left passage of a finished answer to `quoteChecker`, and shows the verdict beside it.
 //
 // A passage is cut at verse numbers, ۝ and ﴿ ﴾, and each piece must be, in order:
-//   1. the verified text, letter for letter (after Unicode normalization; pause marks like ۚ don't count): ✓ ref
+//   1. the verified text, letter for letter (after Unicode normalization; pause marks like ۚ don't count): ✓
 //   2. else exactly what one of the answer's tools returned (a source's text):                              ✓
 //   3. else the same words as a verse: written without marks, "≈ ref" (a phrase named, not the mushaf's
 //      text); with other letters or marks, ⚠ (it claims to be the text and isn't)
@@ -121,18 +121,19 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
       return null; // prose, not a quote
     }
     if (verified.length === 0) {
-      return fromTools
-        ? { ok: true, note: "from the tools", title: "Exactly as the tools returned it." }
-        : null;
+      return fromTools ? { ok: true, note: "source", title: "Exactly as the tools returned it." } : null;
     }
     const first = refOf(verified[0][0]);
     return {
       ok: true,
-      note: `${unmarked ? "\u2248 " : ""}${verified.map(refs).join(", ")}`,
+      // the mark alone: the answer gives the reference itself, nearly always; the title says which
+      note: unmarked ? "no marks" : "",
       href: `#v=${first}`,
-      title: unmarked
-        ? "The words of the verse, written without its marks: read it in the mushaf."
-        : "Letter for letter as in the verified text (Tanzil).",
+      title: `${verified.map(refs).join(", ")} \u2014 ${
+        unmarked
+          ? "the verse's words, written without its marks: read it in the mushaf."
+          : "letter for letter as in the verified text (Tanzil)."
+      }`,
     };
   };
 }

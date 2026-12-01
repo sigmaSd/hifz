@@ -368,7 +368,9 @@ acp-chat {
   --chat-accent-soft: var(--accent-soft);
   --chat-error: var(--danger);
   --chat-rtl-font: var(--ar);
-  --chat-rtl-size: 1.4em;
+  /* Arabic words inside English, and quoted lines (verses on their own line) */
+  --chat-rtl-size: 1.2em;
+  --chat-quote-size: 1.45em;
 }
 
 /* Phone: one pane at a time, tabs at the bottom (a row of the shell, not fixed) */

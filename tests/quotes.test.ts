@@ -12,27 +12,40 @@ const verse = (sura: number, aya: number) => quran.data.uthmani[quran.index(sura
 const v = verse(2, 256);
 
 test("quotes: a verse copied exactly is verified, with its reference", () => {
-  expect(check(v, [])).toMatchObject({ ok: true, note: "2:256", href: "#v=2:256" });
+  expect(check(v, [])).toMatchObject({
+    ok: true,
+    title: expect.stringMatching(/^2:256 \u2014 /),
+    href: "#v=2:256",
+  });
   // part of it, in whole words, in ornate parentheses with its number
   const part = v.split(" ").slice(2, 8).join(" ");
-  expect(check(`\uFD3F${part}\uFD3E ${arabicDigits(256)}`, [])).toMatchObject({ ok: true, note: "2:256" });
+  expect(check(`\uFD3F${part}\uFD3E ${arabicDigits(256)}`, [])).toMatchObject({
+    ok: true,
+    title: expect.stringMatching(/^2:256 \u2014 /),
+  });
 });
 
 test("quotes: the same letters in another Unicode form, or without pause marks, are the same text", () => {
   // what Claude wrote on 1 December: alef + maddah above as the one precomposed letter
   expect(v).toContain("\u0627\u0653");
-  expect(check(v.replace("\u0627\u0653", "\u0622"), [])).toMatchObject({ ok: true, note: "2:256" });
+  expect(check(v.replace("\u0627\u0653", "\u0622"), [])).toMatchObject({
+    ok: true,
+    title: expect.stringMatching(/^2:256 \u2014 /),
+  });
   // a pause mark (\u06DA) added after the third word, as some printings have one there
   const paused = v
     .split(" ")
     .map((word, index) => (index === 2 ? `${word}\u06DA` : word))
     .join(" ");
-  expect(check(paused, [])).toMatchObject({ ok: true, note: "2:256" });
+  expect(check(paused, [])).toMatchObject({ ok: true, title: expect.stringMatching(/^2:256 \u2014 /) });
 });
 
 test("quotes: two verses with their numbers between them are each verified", () => {
   const passage = `${verse(2, 255)} ${arabicDigits(255)} ${v} ${arabicDigits(256)}`;
-  expect(check(passage, [])).toMatchObject({ ok: true, note: "2:255, 2:256" });
+  expect(check(passage, [])).toMatchObject({
+    ok: true,
+    title: expect.stringMatching(/^2:255, 2:256 \u2014 /),
+  });
 });
 
 test("quotes: a dropped mark or a changed letter is caught, and points to the verse", () => {
@@ -55,7 +68,7 @@ test("quotes: what a tool returned counts as a source; prose and short words get
   const source = "قال المفسر في هذا الموضع كلاما طويلا";
   expect(check("في هذا الموضع كلاما", [JSON.stringify({ text: source })])).toMatchObject({
     ok: true,
-    note: "from the tools",
+    note: "source",
   });
   expect(check("مرحبا بالعالم الجميل اليوم", [])).toBeNull();
   expect(check(v.split(" ").slice(0, 2).join(" "), [])).toBeNull();
@@ -67,13 +80,18 @@ test("quotes: a phrase found in many verses names the first and how many more", 
   // the longest phrase 2:256 shares with another verse, as find_similar_verses reports it
   const shared = quran.similar(2, 256, 1)[0].shared;
   const verdict = check(shared, []);
-  if (shared.split(" ").length >= 3 && verdict?.ok) expect(verdict.note).toMatch(/^\d+:\d+( \(\+\d+\))?$/);
+  if (shared.split(" ").length >= 3 && verdict?.ok)
+    expect(verdict.title).toMatch(/^\d+:\d+( \(\+\d+\))? \u2014 /);
 });
 
 test("quotes: a verse's words without marks name it (\u2248), excerpts joined by commas are checked one by one", () => {
   // the opening words of 2:62 in the plain text: shared with 5:69 and 22:17
   const plain = quran.data.simple[quran.index(2, 62)].split(" ").slice(0, 5).join(" ");
-  expect(check(plain, [])).toMatchObject({ ok: true, note: expect.stringMatching(/^\u2248 2:62/) });
+  expect(check(plain, [])).toMatchObject({
+    ok: true,
+    note: "no marks",
+    title: expect.stringMatching(/^2:62/),
+  });
   // three excerpts of 2:3, the second without its first letter, joined by Arabic commas
   const words = verse(2, 3).split(" ");
   const excerpts = [
@@ -82,7 +100,10 @@ test("quotes: a verse's words without marks name it (\u2248), excerpts joined by
     words.slice(-3).join(" "),
   ];
   // (its last three words are in six verses: 2:3 and five more)
-  expect(check(excerpts.join(" \u060C "), [])).toMatchObject({ ok: true, note: "2:3 (+5)" });
+  expect(check(excerpts.join(" \u060C "), [])).toMatchObject({
+    ok: true,
+    title: expect.stringMatching(/^2:3 \(\+5\) \u2014 /),
+  });
   // with its marks and a letter off, still caught
   const off = words
     .slice(-3)
