@@ -1,5 +1,10 @@
 /* The one stylesheet: an app shell (only the panes scroll), the mushaf page, the chat panel's colours. Light and dark follow
    the system. */
+@font-face {
+  font-family: "KFGQPC Qaloon";
+  src: url("/fonts/qaloon.woff2") format("woff2");
+  font-display: swap;
+}
 :root {
   --bg: #f6f4ee;
   --panel: #fffdf8;
@@ -12,7 +17,8 @@
   --mark: #fbeec0;
   --hidden: #ddd8ca;
   --danger: #b42318;
-  --ar: "Amiri Quran", "Amiri", serif;
+  /* the King Fahd Complex's Qalun font, made for this text (its marks); Amiri Quran for any other Arabic */
+  --ar: "KFGQPC Qaloon", "Amiri Quran", "Amiri", serif;
   --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {

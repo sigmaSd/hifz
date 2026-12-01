@@ -1,6 +1,8 @@
 # Hifz
 
-A Quran reader for memorizing, with an AI study companion beside it.
+A Quran reader for memorizing, with an AI study companion beside it. The mushaf is the riwaya of
+**Qalun 'an Nafi'** (the reading of Tunisia and Libya), in the King Fahd Complex's text and font, with its
+Madinan verse count (6,214 verses) and its 604 pages.
 
 - **Mushaf reader**: the Madani mushaf page by page (604 pages), sura and juz navigation, verses you tap to
   select. Arrow keys turn pages (← is the next page, as in a right-to-left book).
@@ -27,6 +29,11 @@ its tools, and its quotes are checked anyway. It can't hear you: a teacher still
 ## Run it
 
 Needs Node 24+, [Vite+](https://viteplus.dev) (`vp`), and Claude Code signed in (or Codex, or opencode on PATH).
+The first time, fetch the Qalun text and font (about 2.9 MB, checked against pinned checksums):
+
+```bash
+node tools/fetch-qalun.ts
+```
 
 ```bash
 vp install
@@ -66,8 +73,9 @@ and doesn't redistribute it.
 
 | Where | What |
 | --- | --- |
-| `data/tanzil/` | The Quran text, verbatim from [Tanzil](https://tanzil.net) (Uthmani and Simple Clean, CC BY 3.0: not to be changed) and its page/juz metadata |
-| `tools/build-data.ts` | Turns them into `app/ui/public/quran/quran.json` (generated) |
+| `data/kfgqpc/` | The mushaf: the King Fahd Complex's Qalun Uthmanic data (v10, 2021) and its Qalun font, fetched by `tools/fetch-qalun.ts` (not committed: the Complex reserves its rights and grants free use). Its own downloads are offline while its site is rebuilt, so they come from a GitHub mirror of that release, checked by checksum |
+| `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, and a reference to compare the Qalun text against |
+| `tools/build-data.ts` | Turns them into `app/ui/public/quran/quran.json` and puts the font beside it (generated) |
 | `src/quran.ts` | Pages, references, search (diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
 | `src/companion.ts` | The companion's instructions and tools, on the verified text |
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
@@ -88,4 +96,4 @@ Checks: `vp lint`, `vp test`. The companion's answers: `node tools/eval.ts` asks
 the tools it called and the quotes it wrote; the answers go to `local/eval/`. The companion's lockdown is acp-chat's: check it after updating an agent with
 acp-chat's `node tools/probe.ts --root <this folder>`.
 
-Quran text: Tanzil Quran Text, Copyright (C) 2007-2025 Tanzil Project, CC BY 3.0, https://tanzil.net
+Quran text: riwaya of Qalun 'an Nafi', King Fahd Glorious Quran Printing Complex (Qalun Uthmanic data v10 and font). Sura names: Tanzil Quran Text, Copyright (C) 2007-2025 Tanzil Project, CC BY 3.0, https://tanzil.net

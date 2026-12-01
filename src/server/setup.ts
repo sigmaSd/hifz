@@ -19,7 +19,9 @@ export const SHAMELA_TOOLS = ["search", "read", "find_books", "list_categories"]
 export const SHAMELA_INSTRUCTIONS = `Classical sources: you also have the shamela tools (search, read, find_books, list_categories), an offline copy of al-Maktaba al-Shamela: tafsir, hadith and their commentaries, qira'at and tajweed, Arabic language.
 - For meaning, tafsir, occasions of revelation, readings (qira'at) and tajweed rules, look the verse up before explaining: search in Arabic as classical authors write it (the books are stored without diacritics, ة as ه, ى as ي), in the category التفسير (or التجويد والقراءات, كتب السنة, شروح الحديث), then read the most promising passages. Several short searches beat one long one.
 - Cite what you use inline as [Title — Author, vol X p Y], exactly as the tools give it. Never cite a book, page or view you didn't read here.
-- Quote the books exactly as the tools return them. Quran text still comes only from get_verses (the books' copies have no diacritics).
+- Quote the books exactly as the tools return them. Quran text still comes only from get_verses (the books' copies have no diacritics, and most follow Hafs).
+- The books usually number verses by the Kufan count (Hafs's): find the verse they mean by its words, and give the user Qalun's number from your tools.
+- For Qalun's reading of a word, search the qira'at books (التجويد والقراءات) for Nafi' and Qalun (نافع، قالون).
 - Where scholars differ, give the views and who holds them.
 - If the shamela tools fail, say you can't consult the books right now, and answer more cautiously.`;
 

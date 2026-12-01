@@ -1,4 +1,4 @@
-// Checks the Arabic the companion writes against the verified text. Its tools return verses exactly, but the
+// Checks the Arabic the companion writes against the verified text (the riwaya of Qalun). Its tools return verses exactly, but the
 // model writes its answer itself: it may retype a verse rather than copy it (seen on 1 December 2026, the
 // same letters with one encoded differently), or quote one from memory. acp-chat's panel hands each
 // right-to-left passage of a finished answer to `quoteChecker`, and shows the verdict beside it.
@@ -150,7 +150,7 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
       title: `${verified.map(refs).join(", ")} \u2014 ${
         unmarked
           ? "the verse's words, written without its marks: read it in the mushaf."
-          : "letter for letter as in the verified text (Tanzil)."
+          : `letter for letter as in the verified text (${quran.data.riwaya}).`
       }`,
     };
   };

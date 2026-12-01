@@ -1,19 +1,23 @@
-// The Quran as the app knows it: the verified Tanzil text (loaded from quran.json, built by
-// tools/build-data.ts) and everything computed from it — references, pages, search, similar verses.
+// The Quran as the app knows it: the verified text of the riwaya of Qalun 'an Nafi' (loaded from quran.json,
+// built by tools/build-data.ts from the King Fahd Complex's data) and everything computed from it — references, pages, search, similar verses.
 // Pure and synchronous, so the page and the tests use the same code; the companion's tools (src/companion.ts)
 // answer from here, never from the model's memory.
 
 /** What quran.json holds. Verses are numbered 0–6235 in mushaf order ("index"). */
 export interface QuranData {
   source: string;
+  /** Whose reading this text is: "Qalun 'an Nafi'". */
+  riwaya: string;
+  /** The basmala as this mushaf writes it, shown above every sura but At-Tawba (not a verse in this count). */
+  basmala: string;
   suras: { start: number; ayas: number; name: string; tname: string; ename: string; type: string }[];
-  /** First verse of each of the 604 pages (Madani mushaf), as [sura, aya]. */
+  /** First verse of each of the 604 pages of the mushaf, as [sura, aya]. */
   pages: [number, number][];
   /** First verse of each of the 30 juz', as [sura, aya]. */
   juz: [number, number][];
-  /** Uthmani script, with full diacritics: what is shown and quoted. */
+  /** The verses in Uthmani script, with all their marks: what is shown and quoted. */
   uthmani: string[];
-  /** The same verses without diacritics: what search and comparison work on. */
+  /** The same verses as letters only (normalizeArabic): what search and comparison work on. */
   simple: string[];
 }
 
@@ -25,21 +29,26 @@ export interface Ref {
 export interface Verse extends Ref {
   index: number;
   page: number;
-  /** The verse exactly as in the Tanzil Uthmani text. */
+  /** The verse exactly as in the verified text. */
   text: string;
 }
 
 /** Arabic letters reduced to their skeleton, so "إِنَّ" finds "ان" and أ/إ/آ/ٱ are one letter. */
 export function normalizeArabic(s: string): string {
-  return s
-    .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ؤ/g, "و")
-    .replace(/ئ/g, "ي")
-    .replace(/ة/g, "ه")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    s
+      .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
+      .replace(/ة/g, "ه")
+      // the dotless final ya of Maghribi spelling (ے) is a ya; right-to-left marks are invisible
+      .replace(/\u06D2/g, "\u064A")
+      .replace(/\u200F/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 /** Western digits as Arabic-Indic ones (verse markers). */
@@ -48,15 +57,11 @@ export const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١
 export class Quran {
   readonly data: QuranData;
   #pageOf: Int16Array;
-  /** The basmala's four words, normalized: Tanzil writes them before the first verse of every sura but 1 and 9
-   * (in 95 and 97 with a shadda on the first letter, joined to the previous sura's recitation). */
-  #basmala: string;
   #words: string[][] | null = null;
   #bigrams: Map<string, number[]> | null = null;
 
   constructor(data: QuranData) {
     this.data = data;
-    this.#basmala = normalizeArabic(data.uthmani[0]);
     this.#pageOf = new Int16Array(data.uthmani.length);
     const starts = data.pages.map(([s, a]) => this.index(s, a));
     let page = 0;
@@ -122,14 +127,9 @@ export class Quran {
     return out;
   }
 
-  /** The verse's text for display: the basmala Tanzil prefixes to a sura's first verse is shown apart. */
+  /** The verse's text for display, and whether the basmala goes above it (each sura's start but At-Tawba's). */
   display(v: Verse): { basmala: boolean; text: string } {
-    if (v.aya === 1 && v.sura !== 1 && v.sura !== 9) {
-      const words = v.text.split(" ");
-      if (normalizeArabic(words.slice(0, 4).join(" ")) === this.#basmala)
-        return { basmala: true, text: words.slice(4).join(" ") };
-    }
-    return { basmala: false, text: v.text };
+    return { basmala: v.aya === 1 && v.sura !== 9, text: v.text };
   }
 
   /** Verses whose letters contain the query (diacritics, hamza shapes and spacing ignored), in mushaf order. */

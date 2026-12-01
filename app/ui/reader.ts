@@ -121,7 +121,7 @@ export class MushafReader {
         if (basmala) {
           const b = document.createElement("div");
           b.className = "basmala";
-          b.textContent = q.data.uthmani[0];
+          b.textContent = q.data.basmala;
           frag.append(b);
         }
         block = null;
@@ -141,7 +141,8 @@ export class MushafReader {
       else {
         // Hidden in place: the words stay where they are, covered, so the page keeps its lines (memorizers
         // remember where a verse sits on the page) and a tap reveals it without anything moving.
-        const cut = this.mode === "first_word" ? text.indexOf(" ") : 0;
+        // the first word is the first with letters: a hizb sign (\u06DE) before it isn't one
+        const cut = this.mode === "first_word" ? text.search(/(?<=[\u0621-\u064A\u0671-\u06D3][^ ]*) /) : 0;
         if (cut > 0) span.append(text.slice(0, cut + 1));
         const cover = document.createElement("span");
         cover.className = "cover";
@@ -152,7 +153,9 @@ export class MushafReader {
       }
       const num = document.createElement("span");
       num.className = "num";
-      num.textContent = ` ۝${arabicDigits(v.aya)} `;
+      // the digits alone: the Qalun font draws the verse's ornament around them (as the Complex's own text has it:
+      // a non-breaking space, then the number)
+      num.textContent = `\u00A0${arabicDigits(v.aya)} `;
       span.append(num);
       block.append(span, " ");
     }

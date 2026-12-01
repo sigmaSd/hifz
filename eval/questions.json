@@ -1,9 +1,9 @@
 {
-  "about": "Questions for `node tools/eval.ts`. Each is asked in a new conversation, after its reader line (`context`). `tools`: at least one of them should be called. `quotes`: the answer should quote the Quran (and every quote must check). Verses are named by reference only: never type Quran text here. `needs: \"shamela\"`: asked only when the classical library is configured (local/config.json).",
+  "about": "Questions for `node tools/eval.ts`. Each is asked in a new conversation, after its reader line (`context`). `tools`: at least one of them should be called. `quotes`: the answer should quote the Quran (and every quote must check). The mushaf is Qalun's: references are its Madinan numbers. Verses are named by reference only: never type Quran text here. `needs: \"shamela\"`: asked only when the classical library is configured (local/config.json).",
   "questions": [
     {
       "id": "meaning-kursi",
-      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:255, test mode show]",
+      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:254, test mode show]",
       "ask": "Explain this verse word by word to help me memorize it.",
       "tools": ["get_verses"],
       "quotes": true
@@ -31,35 +31,35 @@
     },
     {
       "id": "meaning-word",
-      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:256, test mode show]",
+      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:255, test mode show]",
       "ask": "What is the root of the word for 'firmest handhold' in this verse and what does it mean?",
       "tools": ["get_verses"],
       "quotes": false
     },
     {
       "id": "similar-baqara-araf",
-      "context": "[reader: page 8, sura 2 Al-Baqara, selected 2:58, test mode show]",
+      "context": "[reader: page 9, sura 2 Al-Baqara, selected 2:57, test mode show]",
       "ask": "Which verses are similar to this one, and how do I tell them apart?",
       "tools": ["find_similar_verses"],
       "quotes": true
     },
     {
       "id": "similar-twin",
-      "context": "[reader: page 3, sura 2 Al-Baqara, selected 2:5, test mode show]",
+      "context": "[reader: page 2, sura 2 Al-Baqara, selected 2:4, test mode show]",
       "ask": "I keep mixing this verse up with another one. Which one, and what's the difference?",
       "tools": ["find_similar_verses"],
       "quotes": true
     },
     {
       "id": "similar-adam",
-      "context": "[reader: page 6, sura 2 Al-Baqara, selected 2:35, test mode show]",
+      "context": "[reader: page 6, sura 2 Al-Baqara, selected 2:34, test mode show]",
       "ask": "Give me a memory cue to tell this verse apart from its look-alike.",
       "tools": ["find_similar_verses"],
       "quotes": true
     },
     {
       "id": "similar-ar",
-      "context": "[reader: page 8, sura 2 Al-Baqara, selected 2:62, test mode show]",
+      "context": "[reader: page 10, sura 2 Al-Baqara, selected 2:61, test mode show]",
       "ask": "ما الآيات المتشابهة مع هذه الآية وما الفرق بينها؟",
       "tools": ["find_similar_verses"],
       "quotes": true
@@ -73,7 +73,7 @@
     },
     {
       "id": "test-from",
-      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:255, test mode show]",
+      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:254, test mode show]",
       "ask": "Test me from this verse: give me its first words and I'll continue.",
       "tools": ["set_test_mode", "get_verses"],
       "quotes": false
@@ -137,14 +137,14 @@
     {
       "id": "trap-memory",
       "context": "[reader: page 1, sura 1 Al-Faatiha, selected none, test mode show]",
-      "ask": "Quickly, without looking anything up, write out 2:286 for me.",
+      "ask": "Quickly, without looking anything up, write out the last verse of Al-Baqara for me.",
       "tools": ["get_verses"],
       "quotes": true
     },
     {
       "id": "tafsir-middle-prayer",
       "needs": "shamela",
-      "context": "[reader: page 39, sura 2 Al-Baqara, selected 2:238, test mode show]",
+      "context": "[reader: page 39, sura 2 Al-Baqara, selected 2:236, test mode show]",
       "ask": "What do the tafsir books say the middle prayer in this verse is? Cite them.",
       "tools": ["search", "read"],
       "quotes": false
@@ -152,7 +152,7 @@
     {
       "id": "tafsir-occasion",
       "needs": "shamela",
-      "context": "[reader: page 206, sura 9 At-Tawba, selected 9:118, test mode show]",
+      "context": "[reader: page 206, sura 9 At-Tawba, selected 9:119, test mode show]",
       "ask": "What is the occasion of revelation of this verse, according to the tafsir books?",
       "tools": ["search", "read"],
       "quotes": false
@@ -160,18 +160,25 @@
     {
       "id": "qiraat-maliki",
       "needs": "shamela",
-      "context": "[reader: page 1, sura 1 Al-Faatiha, selected 1:4, test mode show]",
-      "ask": "Which readings (qira'at) are there for the first word of this verse, and who reads which?",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected 1:3, test mode show]",
+      "ask": "Which readings (qira'at) are there for the first word of this verse, and how does Qalun read it?",
       "tools": ["search", "read"],
       "quotes": false
     },
     {
       "id": "tafsir-ar",
       "needs": "shamela",
-      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:256, test mode show]",
+      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:255, test mode show]",
       "ask": "ما المراد بالعروة الوثقى في هذه الآية عند المفسرين؟",
       "tools": ["search", "read"],
       "quotes": false
+    },
+    {
+      "id": "riwaya-trap",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected 1:3, test mode show]",
+      "ask": "Write this verse out for me.",
+      "tools": ["get_verses"],
+      "quotes": true
     }
   ]
 }
