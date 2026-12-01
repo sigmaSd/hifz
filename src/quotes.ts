@@ -5,10 +5,10 @@
 //
 // A passage is cut at verse numbers, ۝ and ﴿ ﴾, and each piece must be, in order:
 //   1. the verified text, letter for letter (after Unicode normalization; pause marks like ۚ don't count): ✓
-//   2. else exactly what one of the answer's tools returned (a source's text):                              ✓
+//   2. else what one of the answer's tools returned (a source's text), letter for letter or in usual spelling ✓
 //   3. else the same words as a verse: written without marks, "≈ ref" (a phrase named, not the mushaf's
 //      text); with other letters or marks, ⚠ (it claims to be the text and isn't)
-// A piece that's none of these is "not in the Quran text" if it looks like Quran (vocalized, or in ﴿ ﴾);
+// A piece that's none of these is "not found" if it looks like a quote (vocalized, or in ﴿ ﴾);
 // unvocalized prose gets no verdict, and neither does anything under three words.
 
 import type { Verdict } from "acp-chat/element";
@@ -83,6 +83,8 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
     let fromTools = false;
     /** Some piece had the verse's words without its marks. */
     let unmarked = false;
+    /** Some piece had a source's words with marks the model added. */
+    let marksAdded = false;
     for (const piece of pieces) {
       const hits = found(piece);
       if (hits.length > 0) {
@@ -111,17 +113,33 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
           title: `The words of ${ref}, but not letter for letter as in the verified text: read it in the mushaf.`,
         };
       }
+      // a source's words (the classical books are stored without marks, ة as ه, ى as ي): copied in usual
+      // spelling, or with marks the model added (not from the source: say so)
+      const skeleton = normalizeArabic(piece);
+      if (sources.some((source) => within(normalizeArabic(exact(source)), skeleton))) {
+        fromTools = true;
+        if (vocalized) marksAdded = true;
+        continue;
+      }
       if (quranLike || vocalized) {
         return {
           ok: false,
-          note: "not in the Quran text",
-          title: "Not found in the verified Quran text, nor in what the tools returned in this answer.",
+          note: "not found",
+          title: "Not in the verified Quran text, nor in what the tools returned in this answer.",
         };
       }
       return null; // prose, not a quote
     }
     if (verified.length === 0) {
-      return fromTools ? { ok: true, note: "source", title: "Exactly as the tools returned it." } : null;
+      if (!fromTools) return null;
+      return marksAdded
+        ? {
+            ok: true,
+            note: "marks added",
+            title:
+              "The words of what the tools returned, with marks the model added: the marks aren't from the source.",
+          }
+        : { ok: true, note: "source", title: "As the tools returned it." };
     }
     const first = refOf(verified[0][0]);
     return {

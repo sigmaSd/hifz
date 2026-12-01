@@ -40,6 +40,28 @@ It runs on your computer only: the companion is an agent running here on your su
 listens on 127.0.0.1, answers only to its own address, and only to a browser that opened the printed address
 (src/server/site.ts). Its state is in `local/` (the token, the saved chats, the agents' empty working folder).
 
+## The classical library (optional)
+
+With it, the companion reads tafsir, qira'at and hadith commentaries before explaining a verse, and cites
+them (title, author, volume, page): an offline copy of al-Maktaba al-Shamela, 8,589 books, through the
+[Maktabati/shamela-bm25](https://huggingface.co/datasets/Maktabati/shamela-bm25) search index. It isn't part
+of hifz and is never committed: each user fetches it.
+
+```bash
+# the index: 6.4 GB to download, 23 GB unpacked
+huggingface-cli download Maktabati/shamela-bm25 --repo-type dataset --local-dir ~/dev/shamela
+cat ~/dev/shamela/bm25_shamela.db.zst.* | zstd -d -o ~/dev/shamela/bm25_shamela.db
+# its lookup table (a few minutes)
+node tools/build-shamela-meta.ts ~/dev/shamela
+```
+
+Then name the folder in `local/config.json`, `{ "shamela": "/home/you/dev/shamela" }`, and start hifz again.
+Quotes from the books are checked against what the tools returned, like the Quran's.
+
+The books' rights are their own: the index's card says CC BY-SA 4.0, but it can't grant more than the
+editions it was made from, and many are modern printed editions. So hifz uses the library where you have it,
+and doesn't redistribute it.
+
 ## How it works
 
 | Where | What |
@@ -50,6 +72,8 @@ listens on 127.0.0.1, answers only to its own address, and only to a browser tha
 | `src/companion.ts` | The companion's instructions and tools, on the verified text |
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
 | `src/study.ts` | The review schedule and the mistakes (the page keeps them, `app/ui/study.ts`) |
+| `src/shamela.ts`, `app/shamela-tools.ts` | The classical library's tools (search, read, find books, categories), when it's configured |
+| `src/server/setup.ts` | What the agent gets: instructions, tool servers (and the library's, from `local/config.json`) |
 | `tools/eval.ts`, `eval/` | Test questions for the companion, and the script that scores its answers |
 | `app/chat-tools.ts` | Serves those tools to the agent (MCP), which starts it as its own process |
 | `app/serve.ts` | The local server: the page, and acp-chat's chat routes with the agents locked down to those tools |

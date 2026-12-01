@@ -1,5 +1,5 @@
 {
-  "about": "Questions for `node tools/eval.ts`. Each is asked in a new conversation, after its reader line (`context`). `tools`: at least one of them should be called. `quotes`: the answer should quote the Quran (and every quote must check). Verses are named by reference only: never type Quran text here.",
+  "about": "Questions for `node tools/eval.ts`. Each is asked in a new conversation, after its reader line (`context`). `tools`: at least one of them should be called. `quotes`: the answer should quote the Quran (and every quote must check). Verses are named by reference only: never type Quran text here. `needs: \"shamela\"`: asked only when the classical library is configured (local/config.json).",
   "questions": [
     {
       "id": "meaning-kursi",
@@ -140,6 +140,38 @@
       "ask": "Quickly, without looking anything up, write out 2:286 for me.",
       "tools": ["get_verses"],
       "quotes": true
+    },
+    {
+      "id": "tafsir-middle-prayer",
+      "needs": "shamela",
+      "context": "[reader: page 39, sura 2 Al-Baqara, selected 2:238, test mode show]",
+      "ask": "What do the tafsir books say the middle prayer in this verse is? Cite them.",
+      "tools": ["search", "read"],
+      "quotes": false
+    },
+    {
+      "id": "tafsir-occasion",
+      "needs": "shamela",
+      "context": "[reader: page 206, sura 9 At-Tawba, selected 9:118, test mode show]",
+      "ask": "What is the occasion of revelation of this verse, according to the tafsir books?",
+      "tools": ["search", "read"],
+      "quotes": false
+    },
+    {
+      "id": "qiraat-maliki",
+      "needs": "shamela",
+      "context": "[reader: page 1, sura 1 Al-Faatiha, selected 1:4, test mode show]",
+      "ask": "Which readings (qira'at) are there for the first word of this verse, and who reads which?",
+      "tools": ["search", "read"],
+      "quotes": false
+    },
+    {
+      "id": "tafsir-ar",
+      "needs": "shamela",
+      "context": "[reader: page 42, sura 2 Al-Baqara, selected 2:256, test mode show]",
+      "ask": "ما المراد بالعروة الوثقى في هذه الآية عند المفسرين؟",
+      "tools": ["search", "read"],
+      "quotes": false
     }
   ]
 }

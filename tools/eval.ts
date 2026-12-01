@@ -14,11 +14,20 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Agent, claude, codex, opencode } from "acp-chat";
-import { INSTRUCTIONS, SERVER, TOOL_NAMES } from "../src/companion.ts";
+import { TOOL_NAMES } from "../src/companion.ts";
+import { companionSetup, loadConfig, SHAMELA_TOOLS } from "../src/server/setup.ts";
 import { passages, quoteChecker } from "../src/quotes.ts";
 import { Quran, type QuranData } from "../src/quran.ts";
 
-type Question = { id: string; context: string; ask: string; tools: string[]; quotes: boolean };
+/** `needs: "shamela"`: asked only when the classical library is configured. */
+type Question = {
+  id: string;
+  context: string;
+  ask: string;
+  tools: string[];
+  quotes: boolean;
+  needs?: string;
+};
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const options = { agent: "claude", model: "", only: [] as string[], rescore: "" };
@@ -45,7 +54,10 @@ const check = quoteChecker(quran);
 const { questions } = JSON.parse(readFileSync(`${root}eval/questions.json`, "utf8")) as {
   questions: Question[];
 };
-const asked = options.only.length > 0 ? questions.filter((q) => options.only.includes(q.id)) : questions;
+const config = loadConfig(root);
+const asked = (
+  options.only.length > 0 ? questions.filter((q) => options.only.includes(q.id)) : questions
+).filter((q) => q.needs !== "shamela" || config.shamela);
 
 type Call = { title: string; input?: unknown; output?: string; status: string };
 type Result = Question & {
@@ -60,7 +72,9 @@ type Result = Question & {
 };
 
 const toolName = (title: string) =>
-  TOOL_NAMES.find((name) => new RegExp(`(?:^|[^A-Za-z0-9])${name}(?![A-Za-z0-9_])`).test(title)) ?? title;
+  [...TOOL_NAMES, ...SHAMELA_TOOLS].find((name) =>
+    new RegExp(`(?:^|[^A-Za-z0-9])${name}(?![A-Za-z0-9_])`).test(title),
+  ) ?? title;
 
 /** What an answer did, and what's wrong with it: the expected tools not called, quotes not checking. */
 function score(
@@ -125,12 +139,7 @@ const spec = specs[options.agent as keyof typeof specs]({
 });
 const agent = await Agent.start(spec, {
   cwd: work,
-  setup: {
-    instructions: INSTRUCTIONS,
-    toolServers: [
-      { name: SERVER, command: process.execPath, args: [`${root}app/chat-tools.ts`], tools: TOOL_NAMES },
-    ],
-  },
+  setup: companionSetup(root, config),
 });
 console.log(`${agent.name}${options.model ? ` \u00B7 ${options.model}` : ""}: ${asked.length} questions\n`);
 

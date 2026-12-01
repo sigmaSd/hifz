@@ -1,7 +1,8 @@
 // `node app/serve.ts` (or `pnpm start`, which builds first): hifz in your browser. A local server on
 // 127.0.0.1 that serves the page (app/ui/dist) and the companion's routes: the companion is Claude, Codex or
 // opencode, run here through acp-chat on your own subscriptions, limited to the tools of app/chat-tools.ts,
-// and every chat is saved as it goes (local/chats). Who may use it: src/server/site.ts.
+// and every chat is saved as it goes (local/chats). With the classical library configured (local/config.json,
+// see src/server/setup.ts), it can read tafsir too. Who may use it: src/server/site.ts.
 //
 //   --port 8787
 //
@@ -12,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chatServer, claude, codex, opencode } from "acp-chat";
-import { INSTRUCTIONS, SERVER, TOOL_NAMES } from "../src/companion.ts";
+import { checkShamela, companionSetup, loadConfig } from "../src/server/setup.ts";
 import { serve } from "../src/server/node-http.ts";
 import { site } from "../src/server/site.ts";
 
@@ -44,15 +45,18 @@ const token = loadToken(`${local}/token`);
 const work = `${local}/agent`;
 mkdirSync(work, { recursive: true });
 
+// hifz's Quran tools, and the classical library if local/config.json says where it is (src/server/setup.ts)
+const config = loadConfig(root);
+const missing = config.shamela ? checkShamela(config.shamela) : null;
+if (missing) {
+  console.error(`Classical library: ${missing}. Fix local/config.json, or remove "shamela" from it.`);
+  process.exit(1);
+}
+const setup = companionSetup(root, config);
 const chat = chatServer({
   agents: [claude({ root }), codex({ root }), opencode({ root })],
   cwd: work,
-  setup: {
-    instructions: INSTRUCTIONS,
-    toolServers: [
-      { name: SERVER, command: process.execPath, args: [`${root}app/chat-tools.ts`], tools: TOOL_NAMES },
-    ],
-  },
+  setup,
   // every chat saved as it goes, to reopen and go on with (the History in the panel)
   store: `${local}/chats`,
   log: (line) => {
@@ -71,6 +75,9 @@ try {
 }
 console.log(`Hifz: http://127.0.0.1:${port}/?token=${token}`);
 console.log("(open it once per browser; Ctrl+C stops the server and the agents)");
+console.log(
+  config.shamela ? `Classical library: ${config.shamela}` : "No classical library (local/config.json)",
+);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {

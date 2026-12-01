@@ -61,7 +61,7 @@ test("quotes: a dropped mark or a changed letter is caught, and points to the ve
     word.replace(/[\u0621-\u064A]/, (letter) => (letter === "\u0642" ? "\u0641" : "\u0642"));
   const changed = [...words.slice(0, 3), swap(words[3]), ...words.slice(4)].join(" ");
   expect(changed).not.toBe(v);
-  expect(check(changed, [])).toMatchObject({ ok: false, note: "not in the Quran text" });
+  expect(check(changed, [])).toMatchObject({ ok: false, note: "not found" });
 });
 
 test("quotes: what a tool returned counts as a source; prose and short words get no verdict", () => {
@@ -110,4 +110,21 @@ test("quotes: a verse's words without marks name it (\u2248), excerpts joined by
     .join(" ")
     .replace(/[\u0621-\u064A]/, (l) => (l === "\u0642" ? "\u0641" : "\u0642"));
   expect(check(off, [])).toMatchObject({ ok: false });
+});
+
+test("quotes: a classical source's words count however they're spelled; marks the model added are said", () => {
+  // stored as the library stores text: no marks, ta marbuta as ha, alif maqsura as ya
+  const stored =
+    "\u0642\u0627\u0644 \u0627\u0644\u0645\u0641\u0633\u0631 \u0647\u0630\u0647 \u0627\u0644\u0635\u0644\u0627\u0647 \u0627\u0644\u0648\u0633\u0637\u064A \u0647\u064A \u0627\u0644\u0639\u0635\u0631";
+  const source = `[chunk 1] Book \u2014 Author (vol 1, p 2)\n${stored}`;
+  // the same words in usual spelling (ة, ى)
+  const usual = stored
+    .replace("\u0627\u0644\u0635\u0644\u0627\u0647", "\u0627\u0644\u0635\u0644\u0627\u0629")
+    .replace("\u0627\u0644\u0648\u0633\u0637\u064A", "\u0627\u0644\u0648\u0633\u0637\u0649");
+  expect(check(usual, [source])).toMatchObject({ ok: true, note: "source" });
+  // with a mark added on every letter
+  const marked = stored.replace(/([\u0621-\u064A])/g, "$1\u064E");
+  expect(check(marked, [source])).toMatchObject({ ok: true, note: "marks added" });
+  // and without that source: a vocalized quote found nowhere
+  expect(check(marked, [])).toMatchObject({ ok: false, note: "not found" });
 });
