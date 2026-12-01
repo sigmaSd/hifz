@@ -69,3 +69,24 @@ test("quotes: a phrase found in many verses names the first and how many more", 
   const verdict = check(shared, []);
   if (shared.split(" ").length >= 3 && verdict?.ok) expect(verdict.note).toMatch(/^\d+:\d+( \(\+\d+\))?$/);
 });
+
+test("quotes: a verse's words without marks name it (\u2248), excerpts joined by commas are checked one by one", () => {
+  // the opening words of 2:62 in the plain text: shared with 5:69 and 22:17
+  const plain = quran.data.simple[quran.index(2, 62)].split(" ").slice(0, 5).join(" ");
+  expect(check(plain, [])).toMatchObject({ ok: true, note: expect.stringMatching(/^\u2248 2:62/) });
+  // three excerpts of 2:3, the second without its first letter, joined by Arabic commas
+  const words = verse(2, 3).split(" ");
+  const excerpts = [
+    words.slice(0, 2).join(" "),
+    words.slice(2, 4).join(" ").slice(1),
+    words.slice(-3).join(" "),
+  ];
+  // (its last three words are in six verses: 2:3 and five more)
+  expect(check(excerpts.join(" \u060C "), [])).toMatchObject({ ok: true, note: "2:3 (+5)" });
+  // with its marks and a letter off, still caught
+  const off = words
+    .slice(-3)
+    .join(" ")
+    .replace(/[\u0621-\u064A]/, (l) => (l === "\u0642" ? "\u0641" : "\u0642"));
+  expect(check(off, [])).toMatchObject({ ok: false });
+});

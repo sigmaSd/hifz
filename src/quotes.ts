@@ -6,7 +6,8 @@
 // A passage is cut at verse numbers, ۝ and ﴿ ﴾, and each piece must be, in order:
 //   1. the verified text, letter for letter (after Unicode normalization; pause marks like ۚ don't count): ✓ ref
 //   2. else exactly what one of the answer's tools returned (a source's text):                              ✓
-//   3. else the same words as a verse, written differently (other letters or marks):                       ⚠
+//   3. else the same words as a verse: written without marks, "≈ ref" (a phrase named, not the mushaf's
+//      text); with other letters or marks, ⚠ (it claims to be the text and isn't)
 // A piece that's none of these is "not in the Quran text" if it looks like Quran (vocalized, or in ﴿ ﴾);
 // unvocalized prose gets no verdict, and neither does anything under three words.
 
@@ -15,8 +16,9 @@ import { normalizeArabic, type Quran } from "./quran.ts";
 
 /** Pause marks (\u06D6 \u06D7 \u06D8 \u06D9 \u06DA \u06DB \u06DC), \u06DE and \u06E9: signs for recitation, not part of the words. */
 const PAUSES = /[\u06D6-\u06DC\u06DE\u06E9]/g;
-/** Where a passage is cut: verse numbers (Arabic-Indic or Western), \u06DD, the ornate parentheses. */
-const CUTS = /[\u0660-\u0669\u06F0-\u06F90-9\u06DD\uFD3E\uFD3F]+/;
+/** Where a passage is cut: verse numbers (Arabic-Indic or Western), the end-of-verse sign, the ornate
+ * parentheses, and the marks that join excerpts (Arabic comma and semicolon, ellipsis, Urdu full stop). */
+const CUTS = /[\u0660-\u0669\u06F0-\u06F90-9\u06DD\uFD3E\uFD3F\u060C\u061B\u2026\u06D4]+/;
 const MARKS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 const LETTERS = /[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/g;
 
@@ -79,6 +81,8 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
 
     const verified: number[][] = [];
     let fromTools = false;
+    /** Some piece had the verse's words without its marks. */
+    let unmarked = false;
     for (const piece of pieces) {
       const hits = found(piece);
       if (hits.length > 0) {
@@ -89,7 +93,15 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
         fromTools = true;
         continue;
       }
+      const letters = piece.match(LETTERS)?.length ?? 0;
+      const marks = piece.match(MARKS)?.length ?? 0;
+      const vocalized = letters > 0 && marks / letters >= 0.4;
       const near = sameWords(piece);
+      if (near.length > 0 && !vocalized) {
+        verified.push(near);
+        unmarked = true;
+        continue;
+      }
       if (near.length > 0) {
         const ref = refOf(near[0]);
         return {
@@ -99,9 +111,7 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
           title: `The words of ${ref}, but not letter for letter as in the verified text: read it in the mushaf.`,
         };
       }
-      const letters = piece.match(LETTERS)?.length ?? 0;
-      const marks = piece.match(MARKS)?.length ?? 0;
-      if (quranLike || (letters > 0 && marks / letters >= 0.4)) {
+      if (quranLike || vocalized) {
         return {
           ok: false,
           note: "not in the Quran text",
@@ -118,9 +128,11 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
     const first = refOf(verified[0][0]);
     return {
       ok: true,
-      note: verified.map(refs).join(", "),
+      note: `${unmarked ? "\u2248 " : ""}${verified.map(refs).join(", ")}`,
       href: `#v=${first}`,
-      title: "Letter for letter as in the verified text (Tanzil).",
+      title: unmarked
+        ? "The words of the verse, written without its marks: read it in the mushaf."
+        : "Letter for letter as in the verified text (Tanzil).",
     };
   };
 }
