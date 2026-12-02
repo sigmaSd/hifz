@@ -9,9 +9,10 @@
 //   vp test    the tests (Vitest), tests/*.test.ts
 
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
 
-const ui = new URL("./app/ui/", import.meta.url).pathname;
+const ui = fileURLToPath(new URL("./app/ui/", import.meta.url));
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
   version: string;
 };
@@ -75,7 +76,7 @@ export default defineConfig({
   // formatted, linted and type-checked when committed (.vite-hooks/pre-commit), not while editing
   staged: { "*": "vp check --fix" },
   test: {
-    root: new URL(".", import.meta.url).pathname,
+    root: fileURLToPath(new URL(".", import.meta.url)),
     include: ["tests/*.test.ts"],
   },
 });

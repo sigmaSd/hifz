@@ -19,15 +19,19 @@ interface Shot {
   width?: number;
   height?: number;
 }
+const VERSE = "/#v=2:236"; // in Qalun's count (Hafs's 2:238): "Guard strictly the prayers, and the middle prayer"
+const CITED = `/#src=1504620&q=${encodeURIComponent("تصلى في سواد من الليل وبياض من النهار")}`;
+/** The chat from its start: the question, then the answer's beginning. */
+const CHAT_TOP = `(() => {
+  const root = document.querySelector("acp-chat").shadowRoot;
+  for (const el of root.querySelectorAll("*")) if (el.scrollHeight > el.clientHeight + 20) el.scrollTop = 0;
+})()`;
 const SHOTS: Shot[] = [
-  { name: "companion-light", path: "/#v=1:2", theme: "light" },
-  { name: "companion-dark", path: "/#v=1:2", theme: "dark" },
-  {
-    name: "library-dark",
-    path: `/#src=941116&q=${encodeURIComponent("الصلاه الوسطي")}`,
-    theme: "dark",
-  },
-  { name: "card", path: "/#v=1:2", theme: "dark", width: 1100, height: 688 }, // the blog's 880×550, ×1.25
+  { name: "companion-light", path: VERSE, theme: "light", before: CHAT_TOP },
+  { name: "companion-dark", path: VERSE, theme: "dark", before: CHAT_TOP },
+  { name: "library-dark", path: CITED, theme: "dark", before: CHAT_TOP },
+  { name: "library-light", path: CITED, theme: "light", before: CHAT_TOP },
+  { name: "card", path: VERSE, theme: "dark", before: CHAT_TOP, width: 1100, height: 688 }, // the blog's 880×550, ×1.25
 ];
 const WIDTH = 1280,
   HEIGHT = 800,
@@ -43,21 +47,22 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function main() {
   mkdirSync(out, { recursive: true });
   const origin = new URL(link).origin;
+  const win = new BrowserWindow({
+    show: false,
+    width: WIDTH * ZOOM,
+    height: HEIGHT * ZOOM,
+    webPreferences: { offscreen: true, zoomFactor: ZOOM, sandbox: true, contextIsolation: true },
+  });
+  await win.loadURL(link); // the ?token= becomes the guard's cookie in this session
   for (const shot of SHOTS) {
-    const [width, height] = [shot.width ?? WIDTH, shot.height ?? HEIGHT];
-    const win = new BrowserWindow({
-      show: false,
-      width: width * ZOOM,
-      height: height * ZOOM,
-      webPreferences: { offscreen: true, zoomFactor: ZOOM, sandbox: true, contextIsolation: true },
-    });
-    win.setContentSize(width * ZOOM, height * ZOOM); // the constructor clamps the size to the screen's
-    await win.loadURL(link); // the ?token= becomes the guard's cookie in this session
+    // the constructor clamps the size to the screen's: set again, per shot
+    win.setContentSize((shot.width ?? WIDTH) * ZOOM, (shot.height ?? HEIGHT) * ZOOM);
     nativeTheme.themeSource = shot.theme; // the page's prefers-color-scheme
     if (shot.lang)
       await win.webContents.executeJavaScript(
         `localStorage.setItem("hifz.lang", ${JSON.stringify(shot.lang)})`,
       );
+    await win.loadURL("about:blank"); // else a hash-only change to the page it's on fails to load
     await win.loadURL(new URL(shot.path, origin).href);
     await sleep(2500); // the mushaf, the chat restored, fonts settled
     if (shot.before) {
@@ -68,7 +73,6 @@ async function main() {
     const file = join(out, `${shot.name}.png`);
     writeFileSync(file, image.toPNG());
     console.log(file);
-    win.destroy();
   }
   app.quit();
 }
