@@ -130,6 +130,21 @@ export const UI_SOURCE = {
   noLibrary: "The classical library isn't set up on this computer.",
   notInLibrary: "This isn't in the library here.",
   libraryFailed: "The library couldn't be read. Is the server running?",
+  // the marks beside the Arabic quoted in the companion's answers (src/quotes.ts): a short note, and its tooltip
+  quoteExactTitle: "letter for letter as in the verified text (Qalun 'an Nafi').",
+  quoteNoMarks: "no marks",
+  quoteNoMarksTitle: "the verse's words, written without its marks: read it in the mushaf.",
+  quoteDiffers: "differs from {ref}",
+  quoteDiffersTitle:
+    "The words of {ref}, but not letter for letter as in the verified text: read it in the mushaf.",
+  quoteNotFound: "not found",
+  quoteNotFoundTitle: "Not in the verified Quran text, nor in what the tools returned in this answer.",
+  quoteSource: "source",
+  quoteSourceTitle: "As the tools returned it.",
+  quoteMarksAdded: "marks added",
+  quoteMarksAddedTitle:
+    "The words of what the tools returned, with marks the model added: the marks aren't from the source.",
+  quoteOpenBook: "Open it to read it in the book.",
   // the companion without an agent (app/ui/agents.ts)
   noAgent: "To talk with the companion, install one of these on this computer and sign in with your account:",
   noAgentThen: "Then start hifz again.",
@@ -173,6 +188,15 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   updateOut:
     "A new version of the desktop app is published (installed from a .rpm or .deb, it's downloaded by hand): {version} is its number",
   later: "Closes the update's notice for now",
+  quoteExactTitle:
+    "The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); Qalun 'an Nafi' is the mushaf's riwaya",
+  quoteNoMarks: "Beside a verse quoted without its vowel marks (after ✓)",
+  quoteDiffers:
+    "Beside a quote that claims to be a verse but differs from it (after ⚠); {ref} is a verse like 2:255",
+  quoteNotFound: "Beside a vocalized quote found nowhere (after ⚠)",
+  quoteSource: "Beside a quote copied from what the tools returned (a classical book…), after ✓",
+  quoteMarksAdded: "Beside a quote from a book with vowel marks the model added (after ✓)",
+  quoteOpenBook: "Added to the tooltip when the mark opens the quoted book in the Library",
 };
 
 export type Key = keyof typeof UI_SOURCE;

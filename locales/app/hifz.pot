@@ -495,6 +495,61 @@ msgctxt "libraryFailed"
 msgid "The library couldn't be read. Is the server running?"
 msgstr ""
 
+#. The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); Qalun 'an Nafi' is the mushaf's riwaya
+msgctxt "quoteExactTitle"
+msgid "letter for letter as in the verified text (Qalun 'an Nafi')."
+msgstr ""
+
+#. Beside a verse quoted without its vowel marks (after ✓)
+msgctxt "quoteNoMarks"
+msgid "no marks"
+msgstr ""
+
+msgctxt "quoteNoMarksTitle"
+msgid "the verse's words, written without its marks: read it in the mushaf."
+msgstr ""
+
+#. Beside a quote that claims to be a verse but differs from it (after ⚠); {ref} is a verse like 2:255
+msgctxt "quoteDiffers"
+msgid "differs from {ref}"
+msgstr ""
+
+msgctxt "quoteDiffersTitle"
+msgid "The words of {ref}, but not letter for letter as in the verified text: read it in the mushaf."
+msgstr ""
+
+#. Beside a vocalized quote found nowhere (after ⚠)
+msgctxt "quoteNotFound"
+msgid "not found"
+msgstr ""
+
+msgctxt "quoteNotFoundTitle"
+msgid "Not in the verified Quran text, nor in what the tools returned in this answer."
+msgstr ""
+
+#. Beside a quote copied from what the tools returned (a classical book…), after ✓
+msgctxt "quoteSource"
+msgid "source"
+msgstr ""
+
+msgctxt "quoteSourceTitle"
+msgid "As the tools returned it."
+msgstr ""
+
+#. Beside a quote from a book with vowel marks the model added (after ✓)
+msgctxt "quoteMarksAdded"
+msgid "marks added"
+msgstr ""
+
+msgctxt "quoteMarksAddedTitle"
+msgid "The words of what the tools returned, with marks the model added: the marks aren't from the source."
+msgstr ""
+
+#. Added to the tooltip when the mark opens the quoted book in the Library
+msgctxt "quoteOpenBook"
+msgid "Open it to read it in the book."
+msgstr ""
+
 #. Above the chat when no agent is installed; followed by links: Claude Code, Codex, opencode (programs' names, not translated)
 msgctxt "noAgent"
 msgid "To talk with the companion, install one of these on this computer and sign in with your account:"

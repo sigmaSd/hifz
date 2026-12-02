@@ -162,7 +162,7 @@ async function start() {
     document.body.classList.toggle("chat-max", (event as CustomEvent<boolean>).detail),
   );
   // Every Arabic passage of a finished answer, checked against the verified text (src/quotes.ts)
-  chat.check = quoteChecker(quran);
+  chat.check = quoteChecker(quran, (key, vars) => t(key, vars)); // its marks in the page's language
   const followed = new Set<string>();
   chat.addEventListener("tool", (event) => {
     const call = (event as CustomEvent<ToolEvent>).detail;

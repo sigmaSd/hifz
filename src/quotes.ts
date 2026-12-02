@@ -11,8 +11,11 @@
 //      text); with other letters or marks, ⚠ (it claims to be the text and isn't)
 // A piece that's none of these is "not found" if it looks like a quote (vocalized, or in ﴿ ﴾);
 // unvocalized prose gets no verdict, and neither does anything under three words.
+// The verdicts' words are the page's (app/ui/strings.ts, translated): the page passes its own `say`.
 
 import type { Verdict } from "@sigmasd/acp-chat/element";
+import { UI_SOURCE } from "../app/ui/strings.ts";
+import { fill } from "./i18n.ts";
 import { normalizeArabic, type Quran } from "./quran.ts";
 import { chunkWith } from "./shamela.ts";
 
@@ -43,7 +46,15 @@ const words = (text: string) => (text ? text.split(" ").length : 0);
 /** Inside `text` as whole words. */
 const within = (text: string, piece: string) => ` ${text} `.includes(` ${piece} `);
 
-export function quoteChecker(quran: Quran): (passage: string, sources: string[]) => Verdict | null {
+/** The words of the verdicts (app/ui/strings.ts): the page's language there, English here (the eval, the tests). */
+export type QuoteKey = Extract<keyof typeof UI_SOURCE, `quote${string}`>;
+export type Say = (key: QuoteKey, vars?: Record<string, unknown>) => string;
+const english: Say = (key, vars) => fill(UI_SOURCE[key], vars);
+
+export function quoteChecker(
+  quran: Quran,
+  say: Say = english,
+): (passage: string, sources: string[]) => Verdict | null {
   let verses: string[] | null = null;
   let skeletons: [string, string][] | null = null;
 
@@ -123,9 +134,9 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
         const ref = refOf(near[0]);
         return {
           ok: false,
-          note: `differs from ${ref}`,
+          note: say("quoteDiffers", { ref }),
           href: `#v=${ref}`,
-          title: `The words of ${ref}, but not letter for letter as in the verified text: read it in the mushaf.`,
+          title: say("quoteDiffersTitle", { ref }),
         };
       }
       // a source's words (the classical books are stored without marks, ة as ه, ى as ي): copied in usual
@@ -139,23 +150,19 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
       if (quranLike || vocalized) {
         return {
           ok: false,
-          note: "not found",
-          title: "Not in the verified Quran text, nor in what the tools returned in this answer.",
+          note: say("quoteNotFound"),
+          title: say("quoteNotFoundTitle"),
         };
       }
       return null; // prose, not a quote
     }
     if (verified.length === 0) {
       if (!fromTools) return null;
-      const read = opens ? " Open it to read it in the book." : "";
+      const read = opens ? ` ${say("quoteOpenBook")}` : "";
       return {
         ...(marksAdded
-          ? {
-              ok: true,
-              note: "marks added",
-              title: `The words of what the tools returned, with marks the model added: the marks aren't from the source.${read}`,
-            }
-          : { ok: true, note: "source", title: `As the tools returned it.${read}` }),
+          ? { ok: true, note: say("quoteMarksAdded"), title: `${say("quoteMarksAddedTitle")}${read}` }
+          : { ok: true, note: say("quoteSource"), title: `${say("quoteSourceTitle")}${read}` }),
         ...(opens ? { href: opens } : {}),
       };
     }
@@ -163,13 +170,9 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
     return {
       ok: true,
       // the mark alone: the answer gives the reference itself, nearly always; the title says which
-      note: unmarked ? "no marks" : "",
+      note: unmarked ? say("quoteNoMarks") : "",
       href: `#v=${first}`,
-      title: `${verified.map(refs).join(", ")} \u2014 ${
-        unmarked
-          ? "the verse's words, written without its marks: read it in the mushaf."
-          : `letter for letter as in the verified text (${quran.data.riwaya}).`
-      }`,
+      title: `${verified.map(refs).join(", ")} \u2014 ${say(unmarked ? "quoteNoMarksTitle" : "quoteExactTitle")}`,
     };
   };
 }
