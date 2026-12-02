@@ -9,9 +9,17 @@ The desktop app is Electron around hifz's own server (`shell/electron/`): the ma
 - **Holds**: Electron, the bundled main process, the built page, the icon, and Tanzil's sura names (CC BY 3.0).
   Also, unpacked from the archive so other processes can run them (`dist/app/`, `asarUnpack`):
   - the tool servers (`chat-tools.mjs`, `shamela-tools.mjs`);
-  - the agents' ACP adapters (`claude-agent-acp.mjs`, `codex-acp.mjs`, about 6 MB together).
+  - the agents' ACP adapters (`claude-agent-acp.mjs`, `codex-acp.mjs`, about 6 MB together);
+  - dictation's engine, in `dist/speech/`: a copy of acp-chat's `speech-worker.mjs` (given to `speech()` as
+    `worker`, which acp-chat forks on Electron as Node), and beside it, in
+    `node_modules/`, what it loads native code with: transcribe-cpp, koffi, and the prebuilt libraries for
+    the system and processor the package is for (`@transcribe-cpp/<system>`, `@koromix/koffi-<system>`).
+    Some 68 MB on Linux, most of it ggml's Vulkan library: the AppImage went from 120 to 139 MB.
 
-  Nothing comes from node_modules: `vp pack` bundles everything.
+  `vp pack` bundles everything else; dictation's packages can't be (native libraries). `tools/speech-modules.ts`
+  copies the worker and them, after `vp pack`, into `dist/speech/<platform>-<arch>/` for each system whose
+  packages pnpm installed, and `builder.yml` puts the one being built into the package. `pnpm desktop` from
+  the checkout uses this computer's.
 - **Doesn't hold**:
   - **The mushaf.** The King Fahd Complex's text and font are fetched on the first launch, checked against
     pinned checksums (`src/data.ts`), into the data folder. They aren't in the repository either.
@@ -21,19 +29,25 @@ The desktop app is Electron around hifz's own server (`shell/electron/`): the ma
     (`CLAUDE_CODE_EXECUTABLE`, `CODEX_PATH`), found on PATH and in the folders installers use (acp-chat's `adapter` option).
     opencode speaks ACP itself. The adapters and the tool servers run on Electron's own Node
     (`ELECTRON_RUN_AS_NODE`), so no Node is needed.
-  - **Dictation.** transcribe.cpp's native libraries (koffi) aren't packaged yet: it works from the source only.
+  - **Dictation's models** (1.6 GB) and **ffmpeg**: each user fetches the models into
+    `~/.local/share/acp-chat/models` and installs ffmpeg (README, "Dictation"). ffmpeg is looked for like the
+    agents' programs (acp-chat's `findProgram`), so one installed with Homebrew is found though a Mac app's
+    PATH lacks it.
   - **The classical library.** Each user fetches it (see the README) and names it in `config.json`.
 
 ## Building
 
 ```bash
-vp build && vp pack
+vp build && vp pack && node tools/speech-modules.ts
 npx electron-builder --config shell/electron/builder.yml --linux AppImage rpm deb --x64 --publish never
 ```
 
 Everything lands in `dist/packages/`: the AppImage, .rpm, .deb, and `latest-linux.yml` (what installed apps
 read to find a new version: the files' names, sizes and sha512).
 
+- On macOS, one machine builds both processors: install both's native packages and name them, or the
+  staging stops (`pnpm install --cpu=arm64 --cpu=x64`, then `node tools/speech-modules.ts darwin-arm64
+  darwin-x64`; CI does it).
 - `vp run appimage` builds the AppImage alone; `vp run install-app` also installs it for the current user.
 - `vp run dist` checks first that the .rpm can be built here: it needs `rpm-build` and `libxcrypt-compat`
   (`tools/dist-check.ts` gives the `dnf` line).
@@ -81,6 +95,15 @@ As of 0.1.0 (December 2026), on Fedora 45, only the Linux AppImage has been star
 - Claude and Codex answered through the bundled adapters, on the installed `claude` and `codex`;
 - the classical library's tools ran;
 - with no agent installed, the chat said what to install.
+
+Dictation, December 2026, the AppImage on Fedora 45 with acp-chat 0.2.1 (`HIFZ_USERDATA` scratch, the models
+in `~/.local/share/acp-chat/models`): the panel showed the microphone and the language choice; a recording (an
+English sentence, as webm/opus) came back word for word, picked as English (5.6 s, the model loading) and on
+Auto (2.8 s). The engine ran as one plain Node process (`ELECTRON_RUN_AS_NODE`, set by acp-chat), its libraries loaded
+from the package's `app.asar.unpacked/dist/speech/node_modules`, on Vulkan. Not tried: the microphone through
+the desktop window itself (its permission handler allows audio capture alone), and dictation on Windows and
+macOS, whose packages carry their own native libraries (macOS: `NSMicrophoneUsageDescription` in Info.plist,
+so macOS asks the first time).
 
 The .deb and .rpm, and the Windows and macOS packages, are built by CI and haven't been started by anyone yet.
 None is signed. On Windows, only a `claude.exe` / `codex.exe` is found: an npm-installed `codex.cmd` isn't,

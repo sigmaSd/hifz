@@ -45,6 +45,13 @@ export type HifzOptions = {
   tools: ToolCommand;
   /** Dictation, when the speech model is there. */
   speech: boolean;
+  /** The ffmpeg dictation decodes the recordings with: "ffmpeg", on PATH, unless given. */
+  ffmpeg?: string;
+  /**
+   * Dictation's engine, when acp-chat is bundled (the desktop app): a copy of its dist/speech-worker.mjs, on
+   * disk, with transcribe-cpp in a node_modules beside it (tools/speech-modules.ts).
+   */
+  speechWorker?: string;
   prepare?: SiteOptions["prepare"];
   desktop?: SiteOptions["desktop"];
   /** What happened (a config changed…): the terminal, or the desktop app's journal. */
@@ -95,6 +102,8 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
                 DICTATION_LANGUAGES.map((language) => [language, dictation]),
               ),
               ...(identify ? { identify } : {}),
+              ...(options.ffmpeg ? { ffmpeg: options.ffmpeg } : {}),
+              ...(options.speechWorker ? { worker: options.speechWorker } : {}),
               log,
             }),
             dictationLanguages: DICTATION_LANGUAGES,

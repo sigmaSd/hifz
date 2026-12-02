@@ -15,6 +15,7 @@ import { randomBytes } from "node:crypto";
 import { createWriteStream, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findProgram } from "@sigmasd/acp-chat";
 import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
 import { dataFolder } from "../../src/data.ts";
 import { RECITERS } from "../../src/recitation.ts";
@@ -30,7 +31,16 @@ const APP_DIR = fileURLToPath(new URL("../../", import.meta.url));
  * The bundled scripts other processes run (the tool servers, the agents' adapters): outside the package's
  * archive (builder.yml asarUnpack), where any process can read them.
  */
-const SCRIPTS = join(APP_DIR.replace(/app\.asar([\\/])/, "app.asar.unpacked$1"), "dist", "app");
+const UNPACKED = APP_DIR.replace(/app\.asar([\\/])/, "app.asar.unpacked$1");
+const SCRIPTS = join(UNPACKED, "dist", "app");
+/**
+ * Dictation's engine (acp-chat's speech-worker.mjs) and the native packages it loads, in node_modules beside
+ * it: the package carries its system's (builder.yml), the checkout has one folder per system
+ * (tools/speech-modules.ts). On disk, as the system loads the libraries.
+ */
+const SPEECH = app.isPackaged
+  ? join(UNPACKED, "dist", "speech")
+  : join(APP_DIR, "dist", "speech", `${process.platform}-${process.arch}`);
 const DEV = process.argv.includes("--dev");
 const NO_WINDOW = process.argv.includes("--no-window");
 const ICON = join(APP_DIR, "app", "icon.png");
@@ -115,9 +125,16 @@ async function main() {
   journal();
   Menu.setApplicationMenu(appMenu());
   const ses = session.defaultSession;
-  const allowed = new Set(["clipboard-sanitized-write"]);
-  ses.setPermissionRequestHandler((_wc, permission, done) => done(allowed.has(permission)));
-  ses.setPermissionCheckHandler((_wc, permission) => allowed.has(permission));
+  // copying, and the microphone for dictation (the panel asks for sound alone): nothing else
+  const allowed = (permission: string, media: string[] = []) =>
+    permission === "clipboard-sanitized-write" ||
+    (permission === "media" && media.length > 0 && media.every((type) => type === "audio"));
+  ses.setPermissionRequestHandler((_wc, permission, done, details) =>
+    done(allowed(permission, "mediaTypes" in details ? details.mediaTypes : [])),
+  );
+  ses.setPermissionCheckHandler((_wc, permission, _origin, details) =>
+    allowed(permission, details.mediaType ? [details.mediaType] : []),
+  );
 
   const userData = app.getPath("userData");
   const data = dataFolder(userData, join(APP_DIR, "data", "tanzil"));
@@ -150,8 +167,11 @@ async function main() {
         args: [join(SCRIPTS, `${script}.mjs`)],
         env: { ...AS_NODE, HIFZ_QURAN: data.quranFile },
       }),
-      // dictation's engine (transcribe.cpp) isn't in the package yet: from the checkout only
-      speech: false,
+      // dictation (transcribe.cpp), when the speech model is there: acp-chat forks its engine on Electron as
+      // Node, and it decodes recordings with the user's ffmpeg, found where installers put it
+      speech: true,
+      speechWorker: join(SPEECH, "speech-worker.mjs"),
+      ffmpeg: findProgram("ffmpeg") ?? undefined,
       async prepare(path) {
         const reciter = RECITERS.find((r) => path === `/recitations/${r.id}.json`);
         if (reciter && !(await data.timings(reciter))) console.error(`${reciter.id}: timings not fetched`);
