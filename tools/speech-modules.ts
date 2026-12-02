@@ -52,7 +52,8 @@ function natives(dir: string): Map<string, string> {
 }
 
 const acpChat = packageDir("@sigmasd/acp-chat", ROOT);
-const transcribe = acpChat && packageDir("transcribe-cpp", acpChat);
+// hifz's own dependency: acp-chat only names it as an optional peer (0.3.0)
+const transcribe = packageDir("transcribe-cpp", ROOT);
 const koffi = transcribe && packageDir("koffi", transcribe);
 if (!acpChat || !transcribe || !koffi) {
   console.error("speech-modules: transcribe-cpp or koffi isn't installed (pnpm install)");

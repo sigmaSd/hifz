@@ -205,11 +205,14 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@sigmasd/acp-chat':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.3.0
+        version: 0.3.0(transcribe-cpp@0.5.2)
       electron-updater:
         specifier: 6.8.11
         version: 6.8.11(supports-color@7.2.0)
+      transcribe-cpp:
+        specifier: ^0.5.2
+        version: 0.5.2
     devDependencies:
       '@types/node':
         specifier: ^24.19.4
@@ -995,9 +998,14 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@sigmasd/acp-chat@0.2.1':
-    resolution: {integrity: sha512-jBfXBfP7k4CJuueB2pZkHj3imFkfuXIQl1dtyeVkk5jna74H7ifIpN1LRr3RTuyCXrf9R2T7v0NyVwsRgX8u3w==}
+  '@sigmasd/acp-chat@0.3.0':
+    resolution: {integrity: sha512-ABxKD7y3cBL/Ge5+dtRGb/z1ANEIjmmjFWeb45o4uGVEA39H7J7WKj5qur2sEKgMXdc4wLLbHaGGodLib95y9g==}
     engines: {node: '>=24.11'}
+    peerDependencies:
+      transcribe-cpp: ^0.5.1
+    peerDependenciesMeta:
+      transcribe-cpp:
+        optional: true
 
   '@sindresorhus/is@4.6.0':
     resolution: {integrity: sha512-t09vSN3MdfsyCHoFcTRCH/iUtG7OJ0CsjzB8cjAmKc/va/kIgeDI/TxsigdncE/4be734m0cvIYwNaV4i2XqAw==}
@@ -3600,8 +3608,8 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@sigmasd/acp-chat@0.2.1':
-    dependencies:
+  '@sigmasd/acp-chat@0.3.0(transcribe-cpp@0.5.2)':
+    optionalDependencies:
       transcribe-cpp: 0.5.2
 
   '@sindresorhus/is@4.6.0': {}
