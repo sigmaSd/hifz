@@ -83,7 +83,10 @@ names as `"speech"`), and says so when it starts.
 ## The classical library (optional)
 
 With it, the companion reads tafsir, qira'at and hadith commentaries before explaining a verse, and cites
-them (title, author, volume, page): an offline copy of al-Maktaba al-Shamela, 8,589 books, through the
+them: each citation is a numbered link that opens the book at that page, the passage and the words quoted
+highlighted. The library is yours to read too: its button in the bar (a book) shows it in the mushaf's place,
+its shelves by category, books found by title or author, each read page by page as Shamela numbers them
+(turned like the mushaf, the next page on the left), with a search in the book. The library is an offline copy of al-Maktaba al-Shamela, 8,589 books, through the
 [Maktabati/shamela-bm25](https://huggingface.co/datasets/Maktabati/shamela-bm25) search index. It isn't part
 of hifz and is never committed: each user fetches it.
 

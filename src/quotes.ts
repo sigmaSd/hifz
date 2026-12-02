@@ -6,6 +6,7 @@
 // A passage is cut at verse numbers, ۝ and ﴿ ﴾, and each piece must be, in order:
 //   1. the verified text, letter for letter (after Unicode normalization; pause marks like ۚ don't count): ✓
 //   2. else what one of the answer's tools returned (a source's text), letter for letter or in usual spelling ✓
+//      (a passage of the classical library: the mark opens it, the quote highlighted: #src=<chunk>&q=<quote>)
 //   3. else the same words as a verse: written without marks, "≈ ref" (a phrase named, not the mushaf's
 //      text); with other letters or marks, ⚠ (it claims to be the text and isn't)
 // A piece that's none of these is "not found" if it looks like a quote (vocalized, or in ﴿ ﴾);
@@ -13,6 +14,7 @@
 
 import type { Verdict } from "acp-chat/element";
 import { normalizeArabic, type Quran } from "./quran.ts";
+import { chunkWith } from "./shamela.ts";
 
 /** Pause marks (\u06D6 \u06D7 \u06D8 \u06D9 \u06DA \u06DB \u06DC), \u06DE and \u06E9: signs for recitation, not part of the words. */
 const PAUSES = /[\u06D6-\u06DC\u06DE\u06E9]/g;
@@ -85,6 +87,19 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
     let unmarked = false;
     /** Some piece had a source's words with marks the model added. */
     let marksAdded = false;
+    /** The first piece found in a library passage: where the mark opens. */
+    let opens: string | undefined;
+    const fromSource = (piece: string) => {
+      fromTools = true;
+      if (opens) return;
+      for (const source of sources) {
+        const chunk = chunkWith(source, piece);
+        if (chunk !== null) {
+          opens = `#src=${chunk}&q=${encodeURIComponent(piece)}`;
+          return;
+        }
+      }
+    };
     for (const piece of pieces) {
       const hits = found(piece);
       if (hits.length > 0) {
@@ -92,7 +107,7 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
         continue;
       }
       if (sources.some((source) => within(exact(source), piece))) {
-        fromTools = true;
+        fromSource(piece);
         continue;
       }
       const letters = piece.match(LETTERS)?.length ?? 0;
@@ -117,7 +132,7 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
       // spelling, or with marks the model added (not from the source: say so)
       const skeleton = normalizeArabic(piece);
       if (sources.some((source) => within(normalizeArabic(exact(source)), skeleton))) {
-        fromTools = true;
+        fromSource(piece);
         if (vocalized) marksAdded = true;
         continue;
       }
@@ -132,14 +147,17 @@ export function quoteChecker(quran: Quran): (passage: string, sources: string[])
     }
     if (verified.length === 0) {
       if (!fromTools) return null;
-      return marksAdded
-        ? {
-            ok: true,
-            note: "marks added",
-            title:
-              "The words of what the tools returned, with marks the model added: the marks aren't from the source.",
-          }
-        : { ok: true, note: "source", title: "As the tools returned it." };
+      const read = opens ? " Open it to read it in the book." : "";
+      return {
+        ...(marksAdded
+          ? {
+              ok: true,
+              note: "marks added",
+              title: `The words of what the tools returned, with marks the model added: the marks aren't from the source.${read}`,
+            }
+          : { ok: true, note: "source", title: `As the tools returned it.${read}` }),
+        ...(opens ? { href: opens } : {}),
+      };
     }
     const first = refOf(verified[0][0]);
     return {

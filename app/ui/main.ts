@@ -2,7 +2,8 @@
 // text, then wires the bar (the place picker, the page arrows, test mode, study, language), the reader
 // (app/ui/reader.ts), the companion (acp-chat's <acp-chat> panel, served by app/serve.ts), the selected
 // verse's actions, the phone tabs and the address (#p=12 for a page, #v=2:255 or #v=2:255-257 for verses,
-// used by the verse links in the chat).
+// used by the verse links in the chat; #src=941116 for a passage of the classical library, with &q=<quote>
+// to highlight, used by the chat's citations and its "✓ source" marks: the Library, app/ui/library.ts).
 //
 // The companion's tools run on the server; the two that act on the reader (open_verse, set_test_mode) only
 // say what they did, and the page does it as each call finishes (the panel's "tool" events).
@@ -15,6 +16,7 @@ import { quoteChecker } from "../../src/quotes.ts";
 import { isArabic, num, startLanguage, switchLanguage, t } from "./i18n.ts";
 import { fillIcons } from "./icons.ts";
 import { PlacePicker } from "./picker.ts";
+import { Library } from "./library.ts";
 import { Player } from "./player.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
@@ -38,26 +40,49 @@ async function start() {
   splitter($("splitter"), document.querySelector<HTMLElement>(".split")!);
   // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
   const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
+  // The classical library's books, read in the mushaf's place (app/ui/library.ts)
+  const library = new Library($("library-pane"), $<HTMLButtonElement>("library-open"), {
+    opened: () => {
+      study.close();
+      chat.maximized = false; // it's on the mushaf's side
+      $("reader-pane").hidden = true;
+      showTab("reader-pane");
+    },
+    closed: () => ($("reader-pane").hidden = false),
+  });
+  // the Study drawer is over the mushaf: shown, the mushaf comes back
+  $("study-open").addEventListener("click", () => library.close());
 
   // The bar: the place (sura, page, juz) opens the picker; the arrows turn pages
   new PlacePicker(
     quran,
     $("picker"),
     $<HTMLButtonElement>("place"),
-    (page) => reader.goPage(page),
+    (page) => {
+      library.close();
+      reader.goPage(page);
+    },
     () => quran.page(reader.page)[0].sura,
   );
-  $("next").addEventListener("click", () => reader.goPage(reader.page + 1));
+  // the bar's arrows are the mushaf's: from the library, they bring it back
+  $("next").addEventListener("click", () => {
+    library.close();
+    reader.goPage(reader.page + 1);
+  });
   // Listening: a known reciter in Qalun, verse by verse (app/ui/player.ts)
   const player = new Player(quran, reader, $("player"), $<HTMLButtonElement>("listen"));
   reader.onChange(() => player.readerChanged());
-  $("prev").addEventListener("click", () => reader.goPage(reader.page - 1));
+  $("prev").addEventListener("click", () => {
+    library.close();
+    reader.goPage(reader.page - 1);
+  });
   const modeButtons = [...document.querySelectorAll<HTMLButtonElement>(".modes button")];
   for (const b of modeButtons) b.addEventListener("click", () => reader.setMode(b.dataset.mode as "show"));
   document.addEventListener("keydown", (e) => {
     // the first target: typing in the chat panel's box (inside its shadow DOM) shows here as the panel itself
     const target = e.composedPath()[0] as HTMLElement;
     if (target.closest?.("input, textarea, select")) return;
+    if (library.key(e)) return;
     if (e.key === "ArrowLeft") reader.goPage(reader.page + 1); // right-to-left book: the next page is on the left
     if (e.key === "ArrowRight") reader.goPage(reader.page - 1);
   });
@@ -116,6 +141,11 @@ async function start() {
       return r && quran.valid(r.sura, r.from) ? { href: `#v=${ref}`, title: t("openVerse", { ref }) } : null;
     },
   };
+  // [shamela/941116] in answers: numbered links to the passage, read in the source drawer
+  chat.cite = (ref) => {
+    const m = /^shamela\/(\d+)$/.exec(ref);
+    return m ? { href: `#src=${m[1]}`, title: t("openSource") } : null;
+  };
   // The chat goes on from one visit to the next: the latest saved one is opened again (the History has the rest).
   const about = { key: "hifz", label: t("appName") };
   chat.reopen(about.key).then((found) => {
@@ -136,8 +166,10 @@ async function start() {
     const action = readerAction(call.title, call.output);
     if (!action) return;
     followed.add(call.id);
-    if ("open" in action) reader.open(action.open.sura, action.open.from, action.open.to);
-    else reader.setMode(action.mode);
+    if ("open" in action) {
+      library.close(); // the verse is shown: the mushaf comes back
+      reader.open(action.open.sura, action.open.from, action.open.to);
+    } else reader.setMode(action.mode);
   });
 
   // asked in the page's language: the companion answers in it
@@ -160,19 +192,30 @@ async function start() {
   const showTab = (id: string) => {
     if (id === "reader-pane") chat.maximized = false; // the mushaf can't be shown while it's hidden
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
-    for (const p of document.querySelectorAll(".split > .pane")) p.classList.toggle("active", p.id === id);
+    // the library is in the mushaf's place, on its tab
+    for (const p of document.querySelectorAll(".split > .pane"))
+      p.classList.toggle("active", p.id === id || (id === "reader-pane" && p.id === "library-pane"));
   };
   for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "reader-pane"));
   showTab("reader-pane");
 
-  // Address: #p=12, #v=2:255-257
+  // Address: #p=12, #v=2:255-257, #src=941116&q=…; true when it moved the reader
   const route = () => {
+    const raw = new URLSearchParams(location.hash.slice(1));
+    const passage = raw.get("src") ?? "";
+    if (/^\d{1,12}$/.test(passage)) {
+      showTab("reader-pane");
+      void library.openPassage(Number(passage), raw.get("q") ?? "");
+      history.replaceState(null, "", location.pathname);
+      return false; // the reader stays where it was (at start: on the page it was left on)
+    }
     const h = decodeURIComponent(location.hash.slice(1));
     const p = h.match(/^p=(\d+)$/);
     const v = h.startsWith("v=") ? parseRef(h.slice(2)) : null;
     if (p) reader.goPage(Number(p[1]));
     else if (v && quran.valid(v.sura, v.from)) {
       const last = quran.data.suras[v.sura - 1].ayas;
+      library.close();
       reader.open(v.sura, v.from, Math.min(Math.max(v.to, v.from), last));
       showTab("reader-pane");
       // a verse opened from the chat: the mushaf comes back to show it

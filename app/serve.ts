@@ -11,6 +11,7 @@
 
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, watchFile, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { chatServer, claude, codex, opencode, speech, type ChatServer } from "acp-chat";
 import {
@@ -23,6 +24,7 @@ import {
 } from "../src/server/setup.ts";
 import { serve } from "../src/server/node-http.ts";
 import { site } from "../src/server/site.ts";
+import { libraryReader, type Library } from "../src/library.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 let port = 8787;
@@ -59,7 +61,10 @@ mkdirSync(work, { recursive: true });
 type Companion = {
   chat: ChatServer;
   library: string | undefined;
+  /** The library to read in the page (opened read-only here too): its books, and the passages cited. */
+  books: Library | null;
   speech: string | null;
+  close(): void;
 };
 
 function companion(): Companion {
@@ -95,7 +100,22 @@ function companion(): Companion {
       if (process.env.HIFZ_DEBUG) console.error(line);
     },
   });
-  return { chat, library: config.shamela, speech: dictation };
+  const databases = config.shamela
+    ? [
+        new DatabaseSync(`${config.shamela}/bm25_shamela.db`, { readOnly: true }),
+        new DatabaseSync(`${config.shamela}/meta.db`, { readOnly: true }),
+      ]
+    : [];
+  return {
+    chat,
+    library: config.shamela,
+    books: databases.length === 2 ? libraryReader(databases[0], databases[1]) : null,
+    speech: dictation,
+    close() {
+      chat.close();
+      for (const database of databases) database.close();
+    },
+  };
 }
 
 const describe = (c: Companion) =>
@@ -123,7 +143,7 @@ for (const [file, what] of [
       const fresh = companion();
       const old = current;
       current = fresh;
-      old.chat.close();
+      old.close();
       console.log(`${what} changed: the companion starts afresh. ${describe(fresh)}`);
     } catch (error) {
       console.error(`${what} changed, but the companion keeps its setup: ${(error as Error).message}`);
@@ -131,13 +151,19 @@ for (const [file, what] of [
   });
 }
 
-const handler = site({ folder: page, token, port, chat: (request) => current.chat.handle(request) });
+const handler = site({
+  folder: page,
+  token,
+  port,
+  chat: (request) => current.chat.handle(request),
+  library: () => current.books,
+});
 
 try {
   await serve(handler, "127.0.0.1", port);
 } catch (error) {
   console.error(`Can't listen on 127.0.0.1:${port}: ${(error as Error).message} (another --port?)`);
-  current.chat.close();
+  current.close();
   process.exit(1);
 }
 console.log(`Hifz: http://127.0.0.1:${port}/?token=${token}`);
@@ -146,7 +172,7 @@ console.log(describe(current));
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    current.chat.close();
+    current.close();
     process.exit(0);
   });
 }

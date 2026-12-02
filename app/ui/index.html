@@ -61,6 +61,16 @@
       >
         <span id="study-count" class="count" hidden></span>
       </button>
+      <button
+        id="library-open"
+        class="icon"
+        data-icon="book"
+        aria-pressed="false"
+        aria-controls="library-pane"
+        data-t-label="library"
+        data-t-title="library"
+        hidden
+      ></button>
       <button id="lang" class="icon lang" data-icon="language" data-t-title="language">
         <span id="lang-name"></span>
       </button>
@@ -92,6 +102,8 @@
           <button id="sel-close" class="icon" data-icon="close" data-t-label="clearSelection"></button>
         </div>
       </section>
+
+      <section id="library-pane" class="pane library" hidden data-t-label="library"></section>
 
       <div
         id="splitter"

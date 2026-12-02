@@ -470,8 +470,17 @@ button.icon[aria-expanded="true"] {
     grid-template-columns: minmax(0, 1fr);
   }
   .chat-max #reader-pane,
+  .chat-max #library-pane,
   .chat-max .splitter,
   .chat-max .study {
+    display: none !important;
+  }
+  /* the library maximised (its own button): the chat and the handle make way */
+  .library-max .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .library-max .splitter,
+  .library-max #chat-pane {
     display: none !important;
   }
 }
@@ -666,5 +675,208 @@ acp-chat {
     background: transparent;
     border-color: transparent;
     font-weight: 600;
+  }
+}
+
+/* The Library (app/ui/library.ts): the classical library's books, in the mushaf's place */
+.library {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  container-type: inline-size;
+}
+.library:focus {
+  outline: none;
+}
+.lib-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.lib-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.lib-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib-author {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 40px;
+}
+.lib-body .hint {
+  max-width: 44rem;
+  margin: 10px auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lib-find,
+.lib-search input,
+.lib-goto input,
+.lib-goto select {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.lib-find {
+  display: block;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto 12px;
+}
+/* the shelves beside the books; on a narrow pane, above them in a row that scrolls */
+.lib-shelf-view {
+  display: grid;
+  grid-template-columns: minmax(11rem, 16rem) minmax(0, 1fr);
+  gap: 16px;
+  max-width: 60rem;
+  margin: 0 auto;
+}
+.lib-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lib-shelf {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+  padding: 5px 9px;
+  font-size: 14px;
+}
+.lib-shelf[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.lib-count {
+  color: var(--muted);
+  font-size: 12px;
+}
+.lib-books h2 {
+  margin: 4px 0 8px;
+  font-size: 17px;
+}
+.lib-book {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 8px 12px;
+  text-align: start;
+}
+.lib-book .muted {
+  font-size: 13px;
+}
+@container (max-width: 560px) {
+  .lib-shelf-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lib-shelves {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .lib-shelf {
+    flex: none;
+    border-color: var(--line);
+    border-radius: 999px;
+  }
+}
+/* a page of a book */
+.lib-page {
+  max-width: 44rem;
+  margin: 8px auto 0;
+  padding: 20px 26px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 19px;
+  line-height: 2.05;
+  text-align: justify;
+  white-space: pre-line;
+  touch-action: pan-y;
+}
+.lib-cited {
+  background: color-mix(in srgb, var(--accent-soft) 75%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 3px;
+}
+.lib-page mark {
+  background: var(--mark);
+  color: inherit;
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.lib-pager,
+.lib-goto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 44rem;
+  margin: 10px auto;
+}
+.lib-where {
+  min-width: 12rem;
+  font-size: 14px;
+}
+.lib-goto input {
+  width: 7em;
+}
+.lib-search {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+.lib-search form {
+  display: flex;
+  gap: 8px;
+}
+.lib-search input {
+  flex: 1;
+}
+.lib-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  margin-bottom: 4px;
+  text-align: start;
+  font-size: 15px;
+}
+.lib-hit-place {
+  font-size: 12px;
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .lib-page {
+    padding: 14px 16px;
+    font-size: 18px;
   }
 }

@@ -34,6 +34,59 @@ export function citeOf(page: string | null): string {
   return /^\d+:\d+$/.test(page ?? "") ? `verse ${page}` : page || "?";
 }
 
+/**
+ * Passages overlap a little (a few words cut from the end of one start the next): what `later` adds after
+ * `earlier`, so the two read on without repeating.
+ */
+export function withoutOverlap(earlier: string, later: string): string {
+  for (let size = Math.min(earlier.length, later.length, 200); size >= 12; size--) {
+    if (earlier.endsWith(later.slice(0, size))) return later.slice(size);
+  }
+  return later;
+}
+
+/** Where `quote`'s words are in a passage's `text` (normalized alike), from `from` on: [start, end), or null. */
+export function findQuote(text: string, quote: string, from = 0): [number, number] | null {
+  const wanted = tokens(quote);
+  if (wanted.length === 0) return null;
+  const words = [...text.matchAll(/[\p{L}\p{N}_]+/gu)].map((m) => ({
+    word: normalizeShamela(m[0]),
+    start: m.index,
+    end: m.index + m[0].length,
+  }));
+  for (let i = 0; i + wanted.length <= words.length; i++) {
+    if (words[i].start < from) continue;
+    if (wanted.every((word, k) => words[i + k].word === word))
+      return [words[i].start, words[i + wanted.length - 1].end];
+  }
+  return null;
+}
+
+/**
+ * The passage of a tool's output (search or read: each passage under its "[chunk N]") that has `quote`'s words,
+ * or null.
+ */
+export function chunkWith(output: string, quote: string): number | null {
+  const parts = output.split(/\[chunk (\d+)\]/);
+  for (let i = 1; i + 1 < parts.length; i += 2) {
+    if (findQuote(parts[i + 1], quote)) return Number(parts[i]);
+  }
+  return null;
+}
+
+/** A query as FTS5 terms: "quoted phrases" whole, other words one by one, normalized like the index. */
+export function matchTerms(text: string): string[] {
+  const phrases = [...text.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const rest = text.replace(/"[^"]+"/g, " ");
+  return [
+    ...phrases
+      .map(tokens)
+      .filter((t) => t.length > 0)
+      .map((t) => `"${t.join(" ")}"`),
+    ...tokens(rest).map((t) => `"${t}"`),
+  ];
+}
+
 type Book = { title: string; author: string; category: string; chunks: number };
 type Hit = {
   rowid: number;
@@ -96,16 +149,7 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
           where += " AND book_id = ?";
           args.push(String(book));
         }
-        const text = String(query ?? "");
-        const phrases = [...text.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-        const rest = text.replace(/"[^"]+"/g, " ");
-        const parts = [
-          ...phrases
-            .map(tokens)
-            .filter((t) => t.length > 0)
-            .map((t) => `"${t.join(" ")}"`),
-          ...tokens(rest).map((t) => `"${t}"`),
-        ];
+        const parts = matchTerms(String(query ?? ""));
         if (parts.length === 0) return "Empty query.";
         let rows = find(parts.join(" AND "), where, args, limit);
         let mode = "all terms";

@@ -6,7 +6,14 @@ import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
-import { citeOf, normalizeShamela, shamelaTools } from "../src/shamela.ts";
+import {
+  chunkWith,
+  citeOf,
+  findQuote,
+  normalizeShamela,
+  shamelaTools,
+  withoutOverlap,
+} from "../src/shamela.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "hifz-shamela-"));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
@@ -89,4 +96,31 @@ test("shamela: books by title or author, and the categories", () => {
   expect(run("find_books", { query: "مؤلف", category: "التفسير" })).toContain("book_id=7");
   expect(run("find_books", { query: "لا يوجد" })).toBe("No matching books.");
   expect(run("list_categories", {})).toBe("التجويد والقراءات\nالتفسير");
+});
+
+test("shamela: a quote found in a passage however it's spelled, and in which passage of a tool's output", () => {
+  const text = "قال المفسر الصلاه الوسطي هي صلاه العصر في قول اكثر اهل العلم";
+  const [start, end] = findQuote(text, "الصَّلاة الوُسطى هي صلاة العصر")!;
+  expect(text.slice(start, end)).toBe("الصلاه الوسطي هي صلاه العصر");
+  // whole words only, in order
+  expect(findQuote(text, "صلاه الوسطي")).toBeNull();
+  expect(findQuote(text, "")).toBeNull();
+  // from a place on (the passage cited, among those shown): a later occurrence
+  const twice = "صلاه العصر ثم صلاه العصر";
+  expect(findQuote(twice, "صلاة العصر", 3)).toEqual([14, 24]);
+  expect(findQuote(twice, "صلاة العصر", 20)).toBeNull();
+  const output = run("read", { chunk_id: 12, before: 1, after: 1 });
+  expect(chunkWith(output, "صلاة الصبح")).toBe(12);
+  expect(chunkWith(output, "رواه الشيخان")).toBe(13);
+  expect(chunkWith(run("search", { query: "الصلاة الوسطى" }), "الوسطى هي صلاة العصر")).toBe(11);
+  expect(chunkWith(output, "لا يوجد هذا")).toBeNull();
+  expect(chunkWith("no chunks here", "صلاه")).toBeNull();
+});
+
+test("shamela: neighbouring passages read on without the words they share", () => {
+  const earlier = "واخرج عبد بن حميد عن ابن عمر قال الصلاه الوسطي صلاه العصر";
+  const later = "قال الصلاه الوسطي صلاه العصر واخرج ابن المنذر";
+  expect(withoutOverlap(earlier, later)).toBe(" واخرج ابن المنذر");
+  // too short a match to be an overlap: kept whole
+  expect(withoutOverlap("قال هو", "هو قال")).toBe("هو قال");
 });

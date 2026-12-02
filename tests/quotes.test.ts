@@ -122,6 +122,10 @@ test("quotes: a classical source's words count however they're spelled; marks th
     .replace("\u0627\u0644\u0635\u0644\u0627\u0647", "\u0627\u0644\u0635\u0644\u0627\u0629")
     .replace("\u0627\u0644\u0648\u0633\u0637\u064A", "\u0627\u0644\u0648\u0633\u0637\u0649");
   expect(check(usual, [source])).toMatchObject({ ok: true, note: "source" });
+  // the mark opens the passage it's from, the quote to highlight
+  expect(check(usual, [source])?.href).toBe(`#src=1&q=${encodeURIComponent(usual)}`);
+  // a source that isn't a library passage (no chunk): a mark without a link
+  expect(check(usual, [stored])).not.toHaveProperty("href");
   // with a mark added on every letter
   const marked = stored.replace(/([\u0621-\u064A])/g, "$1\u064E");
   expect(check(marked, [source])).toMatchObject({ ok: true, note: "marks added" });

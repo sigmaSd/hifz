@@ -366,3 +366,131 @@ msgstr ""
 msgctxt "remove"
 msgid "Remove"
 msgstr ""
+
+msgctxt "library"
+msgid "Library"
+msgstr ""
+
+msgctxt "backToMushaf"
+msgid "Back to the mushaf"
+msgstr ""
+
+#. A button: the library takes the whole width (the chat makes way)
+msgctxt "maximizeLibrary"
+msgid "Make the library bigger"
+msgstr ""
+
+msgctxt "restoreLibrary"
+msgid "Back to its size"
+msgstr ""
+
+msgctxt "findBook"
+msgid "Find a book or an author"
+msgstr ""
+
+msgctxt "recentBooks"
+msgid "Read recently"
+msgstr ""
+
+msgctxt "noRecentBooks"
+msgid "The books you open are kept here. Pick a shelf, or find a book by its title or author."
+msgstr ""
+
+msgctxt "booksFound"
+msgid "{n} book found"
+msgid_plural "{n} books found"
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "noBooks"
+msgid "No books found."
+msgstr ""
+
+msgctxt "allBooks"
+msgid "All books"
+msgstr ""
+
+#. The tooltip of a numbered citation in the companion's answer
+msgctxt "openSource"
+msgid "Read this passage in the book"
+msgstr ""
+
+#. Where a page is in a classical book: {volume} and {page} are numbers
+msgctxt "volumePage"
+msgid "Volume {volume}, page {page}"
+msgstr ""
+
+#. Where a page is in a classical book: {part} is a part of it named by the library (its introduction…)
+msgctxt "partPage"
+msgid "{part}, page {page}"
+msgstr ""
+
+msgctxt "pageOnly"
+msgid "Page {page}"
+msgstr ""
+
+msgctxt "goToPage"
+msgid "Go to a page"
+msgstr ""
+
+msgctxt "volume"
+msgid "Volume"
+msgstr ""
+
+#. In the list of a book's volumes
+msgctxt "volumeN"
+msgid "Volume {n}"
+msgstr ""
+
+#. The box for a page number, to go to it
+msgctxt "pageNumber"
+msgid "Page"
+msgstr ""
+
+msgctxt "go"
+msgid "Go"
+msgstr ""
+
+msgctxt "searchBook"
+msgid "Search in this book"
+msgstr ""
+
+msgctxt "search"
+msgid "Search"
+msgstr ""
+
+#. Search in a book: how many pages have the words
+msgctxt "pagesFound"
+msgid "{n} page"
+msgid_plural "{n} pages"
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "firstHundred"
+msgid "Only the first 100 pages are listed: more words find fewer."
+msgstr ""
+
+msgctxt "notInBook"
+msgid "Not found in this book."
+msgstr ""
+
+msgctxt "quoteMarked"
+msgid "Highlighted: the passage cited, and the words quoted."
+msgstr ""
+
+#. Under a page: al-Maktaba al-Shamela is the classical library (المكتبة الشاملة)
+msgctxt "sourceNote"
+msgid "From the copy of al-Maktaba al-Shamela on this computer, stored without vowel marks."
+msgstr ""
+
+msgctxt "noLibrary"
+msgid "The classical library isn't set up on this computer."
+msgstr ""
+
+msgctxt "notInLibrary"
+msgid "This isn't in the library here."
+msgstr ""
+
+msgctxt "libraryFailed"
+msgid "The library couldn't be read. Is the server running?"
+msgstr ""

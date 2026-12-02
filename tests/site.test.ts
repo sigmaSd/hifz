@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
+import type { Library } from "../src/library.ts";
 import { site } from "../src/server/site.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "hifz-site-"));
@@ -57,4 +58,35 @@ test("site: the page's files, with its headers, and nothing outside them", async
   expect((await get("/%2e%2e/secret.txt")).status).toBe(404);
   expect((await get("/..%2fsecret.txt")).status).toBe(404);
   expect((await get("/missing.js")).status).toBe(404);
+});
+
+test("site: the library's routes when it's set up, 503 when it isn't, behind the same guard", async () => {
+  let library: Library | null = {
+    shelves: () => [{ name: "التفسير", books: 1 }],
+    books: () => [],
+    book: (id) => (id === 7 ? { id, title: "كتاب", author: "مؤلف", category: "التفسير", pages: [] } : null),
+    page: () => null,
+    passage: () => null,
+    search: () => [],
+  };
+  const withLibrary = site({
+    folder: join(folder, "page"),
+    token,
+    port: 8787,
+    chat: async () => null,
+    library: () => library,
+  });
+  const read = (path: string, cookie = `hifz-token=${token}`) =>
+    withLibrary(new Request(`http://127.0.0.1:8787${path}`, { headers: { host: "127.0.0.1:8787", cookie } }));
+  const shelves = await read("/library/shelves");
+  expect(shelves.headers.get("content-type")).toBe("application/json");
+  expect(shelves.headers.get("content-security-policy")).toContain("default-src 'self'");
+  expect(await shelves.json()).toEqual([{ name: "التفسير", books: 1 }]);
+  expect((await read("/library/book/7")).status).toBe(200);
+  expect((await read("/library/book/8")).status).toBe(404);
+  expect((await read("/library/shelves", "")).status).toBe(403);
+  // the library taken out of local/config.json: not a missing book
+  library = null;
+  expect((await read("/library/shelves")).status).toBe(503);
+  expect((await get("/library/shelves")).status).toBe(503);
 });

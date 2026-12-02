@@ -9,11 +9,15 @@
 //   SameSite=Strict) that every later request needs. Other sites' pages never send it.
 // - Only this page's own posts: a request that changes something must come from the same origin (and the
 //   chat routes want JSON).
+//
+// /library/… reads the classical library (when it's set up), for the page's Library: src/server/library.ts.
 
 import { timingSafeEqual } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { AUDIO_ORIGINS } from "../recitation.ts";
+import type { Library } from "../library.ts";
+import { libraryRoute } from "./library.ts";
 
 export type SiteOptions = {
   /** The built page: app/ui/dist. */
@@ -22,6 +26,8 @@ export type SiteOptions = {
   port: number;
   /** The chat's routes: null when the request isn't one of them. */
   chat: (request: Request) => Promise<Response | null>;
+  /** The classical library, when it's set up now (it can come and go with local/config.json). */
+  library?: () => Library | null;
 };
 
 const COOKIE = "hifz-token";
@@ -79,6 +85,12 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
     const chat = await options.chat(request);
     if (chat) return chat;
     if (request.method !== "GET" && request.method !== "HEAD") return text(405, "Only GET here.");
+
+    const library = libraryRoute(url, options.library?.() ?? null);
+    if (library) {
+      for (const [name, value] of Object.entries(HEADERS)) library.headers.set(name, value);
+      return request.method === "HEAD" ? new Response(null, library) : library;
+    }
 
     let path: string;
     try {
