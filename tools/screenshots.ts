@@ -26,11 +26,22 @@ const CHAT_TOP = `(() => {
   const root = document.querySelector("acp-chat").shadowRoot;
   for (const el of root.querySelectorAll("*")) if (el.scrollHeight > el.clientHeight + 20) el.scrollTop = 0;
 })()`;
+/** The middle-prayer chat from the History, scrolled to its first "from the source" mark. */
+const SOURCE_MARKS = `(async () => {
+  const root = document.querySelector("acp-chat").shadowRoot;
+  root.querySelector(".history").click();
+  await new Promise((r) => setTimeout(r, 800));
+  const chat = [...root.querySelectorAll(".past li")].find((li) => li.textContent.includes("الوسطى"));
+  (chat.querySelector("button, a") ?? chat).click();
+  await new Promise((r) => setTimeout(r, 1500));
+  [...root.querySelectorAll("a.check")].find((a) => !a.textContent.trim().endsWith("✓"))?.scrollIntoView({ block: "center" });
+})()`;
 const SHOTS: Shot[] = [
+  // 0.1.1: the quote marks in Arabic, and the microphone in the desktop app
+  { name: "marks-light", path: VERSE, theme: "light", before: SOURCE_MARKS },
+  // 0.1.0's
   { name: "companion-light", path: VERSE, theme: "light", before: CHAT_TOP },
-  { name: "companion-dark", path: VERSE, theme: "dark", before: CHAT_TOP },
   { name: "library-dark", path: CITED, theme: "dark", before: CHAT_TOP },
-  { name: "library-light", path: CITED, theme: "light", before: CHAT_TOP },
   { name: "card", path: VERSE, theme: "dark", before: CHAT_TOP, width: 1100, height: 688 }, // the blog's 880×550, ×1.25
 ];
 const WIDTH = 1280,
@@ -66,7 +77,7 @@ async function main() {
     await win.loadURL(new URL(shot.path, origin).href);
     await sleep(2500); // the mushaf, the chat restored, fonts settled
     if (shot.before) {
-      await win.webContents.executeJavaScript(shot.before);
+      await win.webContents.executeJavaScript(shot.before); // awaited when it's a promise
       await sleep(1000);
     }
     const image = await win.webContents.capturePage();

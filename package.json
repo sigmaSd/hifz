@@ -1,6 +1,6 @@
 {
   "name": "hifz",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "A Quran reader for memorizing (hifz), with a study companion (Claude, Codex or opencode, on your own subscription) that can open, read and compare verses.",
   "homepage": "https://github.com/sigmaSd/hifz",
