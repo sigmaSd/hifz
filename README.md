@@ -27,7 +27,31 @@ other languages are `.po` files anyone can translate ([docs/translating.md](docs
 The companion is told never to quote the Quran from memory, gets every verse from the verified text through
 its tools, and its quotes are checked anyway. It can't hear you: a teacher still needs to check your recitation.
 
-## Run it
+## Download
+
+Hifz is a desktop app for Linux, Windows and macOS: get it from the
+[releases](https://github.com/sigmaSd/hifz/releases/latest).
+
+- **Linux**: the `.AppImage` (it updates itself), or the `.deb` / `.rpm`. The `.deb` and `.rpm` say when a
+  new version is out, and you download it.
+- **Windows**: `Hifz-<version>-setup.exe`. It isn't signed: when Windows warns, choose *More info → Run anyway*.
+- **macOS**: the `.dmg`. It isn't signed either: the first time, right-click the app and choose *Open*.
+
+The first launch downloads the mushaf (2.9 MB, checked against pinned checksums): the King Fahd Complex's
+text and font aren't in the installer, as they aren't in this repository.
+
+**The companion** runs on your own subscription, through the agent's own program on your computer. Install
+one and sign in once, as you would to use it in a terminal:
+[Claude Code](https://github.com/anthropics/claude-code) (`claude`),
+[Codex](https://github.com/openai/codex) (`codex`) or [opencode](https://opencode.ai) (`opencode`). Hifz
+brings the small adapters that connect them (no Node needed) and finds the program where its installer put
+it. Without one, the chat says what to install.
+
+Hifz's own files (the mushaf, your chats, `config.json`) are in its data folder: `~/.config/Hifz` on Linux,
+`%APPDATA%\Hifz` on Windows, `~/Library/Application Support/Hifz` on macOS. Your study progress is kept in
+the window, like a browser's.
+
+## Run it from the source
 
 Needs Node 24+, [Vite+](https://viteplus.dev) (`vp`), and Claude Code signed in (or Codex, or opencode on PATH).
 The first time, fetch the Qalun text and font (about 2.9 MB, checked against pinned checksums):
@@ -43,13 +67,16 @@ pnpm start      # builds, then serves on 127.0.0.1:8787
 
 Open the address it prints, once per browser: it ends with `?token=…`, which sets a cookie. After that
 `http://127.0.0.1:8787/` is enough. `pnpm serve` starts it again without building; `--port` picks another port.
+`pnpm desktop` runs the desktop app from the checkout instead; `vp run dist` builds its packages
+([docs/packaging.md](docs/packaging.md)).
 
 It keeps itself current: a change to `local/config.json` or to the Quran data starts the companion afresh
 (its agents and tools), and a change to the server's code restarts it.
 
 It runs on your computer only: the companion is an agent running here on your subscription, so the server
 listens on 127.0.0.1, answers only to its own address, and only to a browser that opened the printed address
-(src/server/site.ts). Its state is in `local/` (the token, the saved chats, the agents' empty working folder).
+(src/server/site.ts); in the desktop app, only to its own window. Its state is in `local/` (the token, the
+saved chats, the agents' empty working folder).
 
 ## Listening
 
@@ -57,14 +84,15 @@ listens on 127.0.0.1, answers only to its own address, and only to a browser tha
 al-Hudhaifi, or ad-Dokali Muhammad al-Alim), from the selected verse or the page's first, verse after verse.
 The verse being read is shown in the mushaf, the page turns as it goes, and it can repeat one verse or the
 page. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found with Qalun
-recordings timed in its own numbering) and are checked against the mushaf: `pnpm start` fetches them once
-(`pnpm recitations` again). The audio streams from mp3quran's CDN when played, which is the one outside
+recordings timed in its own numbering) and are checked against the mushaf: the desktop app fetches a reciter's the first time it plays them (`pnpm start`
+fetches all three once, `pnpm recitations` again). The audio streams from mp3quran's CDN when played, which is the one outside
 address the page may reach. mp3quran: "we allow any visitor or developer to copy any material or use any
 link".
 
 ## Dictation (optional)
 
-With a speech model, the chat has a microphone: speak a question in Arabic or English, and it's written into
+From the source for now (the desktop app doesn't carry the speech engine yet). With a speech model, the chat
+has a microphone: speak a question in Arabic or English, and it's written into
 the box for you to check and send. It runs on this computer (transcribe.cpp, the engine of the Handy app,
 through acp-chat): nothing leaves it, and nothing needs installing but the models.
 
@@ -98,7 +126,8 @@ cat ~/dev/shamela/bm25_shamela.db.zst.* | zstd -d -o ~/dev/shamela/bm25_shamela.
 node tools/build-shamela-meta.ts ~/dev/shamela
 ```
 
-Then name the folder in `local/config.json`, `{ "shamela": "/home/you/dev/shamela" }`, and start hifz again.
+Then name the folder in the config, `{ "shamela": "/home/you/dev/shamela" }`: `config.json` in the desktop
+app's data folder (above), or `local/config.json` from the source. The companion picks it up at once.
 Quotes from the books are checked against what the tools returned, like the Quran's.
 
 The books' rights are their own: the index's card says CC BY-SA 4.0, but it can't grant more than the
@@ -117,17 +146,21 @@ and doesn't redistribute it.
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
 | `src/study.ts` | The review schedule and the mistakes (the page keeps them, `app/ui/study.ts`) |
 | `src/shamela.ts`, `app/shamela-tools.ts` | The classical library's tools (search, read, find books, categories), when it's configured |
-| `src/server/setup.ts` | What the agent gets: instructions, tool servers (and the library's, from `local/config.json`) |
+| `src/server/setup.ts` | What the agent gets: instructions, tool servers (and the library's, from the config) |
+| `src/server/hifz.ts` | The server: the page, the companion's routes, the library's, behind `src/server/site.ts` |
+| `src/data.ts` | Fetches the mushaf (checksums), builds `quran.json`, fetches the recitations' timings |
+| `shell/electron/` | The desktop app: the window (our own title bar), the server in its main process, the agents' adapters run on the user's own `claude` / `codex` (`src/clis.ts` finds them), updates, packaging (`builder.yml`) |
 | `tools/eval.ts`, `eval/` | Test questions for the companion, and the script that scores its answers |
 | `app/chat-tools.ts` | Serves those tools to the agent (MCP), which starts it as its own process |
-| `app/serve.ts` | The local server: the page, and acp-chat's chat routes with the agents locked down to those tools |
+| `app/serve.ts` | The server from the checkout, in a browser: its state in `local/` |
 | `src/server/site.ts` | Who may use it: own address, token cookie, same-origin posts; the page's files |
 | `app/ui/` | The page: the reader, and acp-chat's `<acp-chat>` panel wired to it (`main.ts`) |
 
 The two tools that act on the reader, `open_verse` and `set_test_mode`, only check their input and say what
 they did; the page follows each finished call (the panel's `tool` events) and turns the page or hides the text.
 
-Checks: `vp lint`, `vp test`. The companion's answers: `node tools/eval.ts` asks it the questions of
+Checks: `vp lint`, `vp test`. Releases: [docs/packaging.md](docs/packaging.md), with hand-written notes in
+`docs/releases/`. The companion's answers: `node tools/eval.ts` asks it the questions of
 `eval/questions.json` (`--agent opencode --model opencode-go/deepseek-v4.1-flash` for another model) and scores
 the tools it called and the quotes it wrote; the answers go to `local/eval/`. The companion's lockdown is acp-chat's: check it after updating an agent with
 acp-chat's `node tools/probe.ts --root <this folder>`.

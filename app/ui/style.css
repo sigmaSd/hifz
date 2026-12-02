@@ -117,16 +117,27 @@ button.icon[aria-expanded="true"] {
   flex: 1;
 }
 
-/* The bar: the place (sura, page, juz) and its picker, the page arrows, the test modes, study, language */
+/* The bar: the place (sura, page, juz) and its picker, the page arrows, the test modes, study, language.
+   In the desktop app it's the window's title bar (shell/electron/windows.ts): dragged to move the window, the
+   window's buttons drawn over its right end in its colours (--panel, --text), so it keeps clear of them; and
+   chrome, not text: a drag or double-click there selects nothing. */
 .bar {
   position: relative;
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
   padding: 6px 12px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  user-select: none;
+  min-height: env(titlebar-area-height, auto);
+  padding-right: max(12px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px));
+}
+.bar :is(button, input, select, a, label, [role="group"]) {
+  -webkit-app-region: no-drag;
 }
 .place {
   display: inline-flex;
@@ -204,6 +215,48 @@ button.icon[aria-expanded="true"] {
 }
 .lang {
   font-size: 13px;
+}
+
+/* The desktop app's update, under the bar (app/ui/desktop.ts) */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+.notice span {
+  flex: 1;
+}
+button.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* No agent installed: what to install, above the chat (app/ui/agents.ts) */
+.agents-note {
+  flex: none;
+  margin: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.agents-note p {
+  margin: 4px 0;
+}
+.agents-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-weight: 600;
+}
+.agents-links a {
+  color: var(--accent);
 }
 
 /* The recitation player: a slim row under the bar */
@@ -630,6 +683,7 @@ acp-chat {
 @media (max-width: 760px) {
   .bar {
     padding: 4px 8px;
+    padding-right: max(8px, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px));
     gap: 4px 6px;
   }
   .modes button {

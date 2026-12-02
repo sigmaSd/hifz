@@ -1,5 +1,6 @@
-// What the companion's agent gets, for the local server (app/serve.ts) and the eval (tools/eval.ts): the
-// instructions and hifz's own Quran tools, plus the classical library when local/config.json names its folder:
+// What the companion's agent gets, for the server (src/server/hifz.ts) and the eval (tools/eval.ts): the
+// instructions and hifz's own Quran tools, plus the classical library when the config names its folder
+// (local/config.json in the checkout, config.json in the desktop app's data folder):
 //
 //   { "shamela": "/home/me/dev/shamela" }
 //
@@ -12,7 +13,7 @@ import { homedir } from "node:os";
 import type { Setup, ToolServer } from "@sigmasd/acp-chat";
 import { INSTRUCTIONS, SERVER, TOOL_NAMES } from "../companion.ts";
 
-/** local/config.json: the classical library's folder; a speech model other than the shared one. */
+/** The config: the classical library's folder; a speech model other than the shared one. */
 export type Config = { shamela?: string; speech?: string };
 
 /**
@@ -40,8 +41,7 @@ export const SHAMELA_INSTRUCTIONS = `Classical sources: you also have the shamel
 - Where scholars differ, give the views and who holds them.
 - If the shamela tools fail, say you can't consult the books right now, and answer more cautiously.`;
 
-export function loadConfig(root: string): Config {
-  const file = `${root}local/config.json`;
+export function loadConfig(file: string): Config {
   if (!existsSync(file)) return {};
   try {
     return JSON.parse(readFileSync(file, "utf8")) as Config;
@@ -50,27 +50,38 @@ export function loadConfig(root: string): Config {
   }
 }
 
+/**
+ * How the agent starts one of hifz's tool servers (MCP over stdio, a process of its own): Node on the script
+ * in the checkout (checkoutTools), Electron's own Node on the bundled one in the desktop app.
+ */
+export type ToolCommand = (script: "chat-tools" | "shamela-tools") => {
+  command: string;
+  args: string[];
+  env?: Record<string, string>;
+};
+
+/** The checkout's tool servers: app/chat-tools.ts and app/shamela-tools.ts, run by this Node. */
+export const checkoutTools =
+  (root: string): ToolCommand =>
+  (script) => ({ command: process.execPath, args: [`${root}app/${script}.ts`] });
+
 /** The library's folder holds both files it needs: else a message saying what's missing. */
 export function checkShamela(folder: string): string | null {
   const missing = ["bm25_shamela.db", "meta.db"].filter((file) => !existsSync(`${folder}/${file}`));
   return missing.length > 0 ? `${folder} has no ${missing.join(" or ")}` : null;
 }
 
-function shamelaServer(root: string, folder: string): ToolServer {
-  return {
-    name: "shamela",
-    command: process.execPath,
-    args: [`${root}app/shamela-tools.ts`],
-    env: { SHAMELA_DATA: folder },
-    tools: SHAMELA_TOOLS,
-  };
-}
-
-export function companionSetup(root: string, config: Config): Setup {
-  const toolServers: ToolServer[] = [
-    { name: SERVER, command: process.execPath, args: [`${root}app/chat-tools.ts`], tools: TOOL_NAMES },
-  ];
-  if (config.shamela) toolServers.push(shamelaServer(root, config.shamela));
+export function companionSetup(config: Config, tool: ToolCommand): Setup {
+  const toolServers: ToolServer[] = [{ name: SERVER, ...tool("chat-tools"), tools: TOOL_NAMES }];
+  if (config.shamela) {
+    const run = tool("shamela-tools");
+    toolServers.push({
+      name: "shamela",
+      ...run,
+      env: { ...run.env, SHAMELA_DATA: config.shamela },
+      tools: SHAMELA_TOOLS,
+    });
+  }
   return {
     instructions: config.shamela ? `${INSTRUCTIONS}\n\n${SHAMELA_INSTRUCTIONS}` : INSTRUCTIONS,
     toolServers,

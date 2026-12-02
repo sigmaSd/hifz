@@ -16,7 +16,6 @@ import {
 } from "../src/shamela.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "hifz-shamela-"));
-afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 // [rowid, book, page, text]
 const passages: [number, number, string, string][] = [
@@ -53,10 +52,16 @@ const books: Record<number, [string, string, string]> = {
       .run(Number(id), title, author, category, passages.filter((p) => p[1] === Number(id)).length);
   meta.close();
 }
-const tools = shamelaTools(
+const opened = [
   new DatabaseSync(join(folder, "bm25_shamela.db"), { readOnly: true }),
   new DatabaseSync(join(folder, "meta.db"), { readOnly: true }),
-);
+];
+const tools = shamelaTools(opened[0], opened[1]);
+// closed first: Windows can't delete an open file
+afterAll(() => {
+  for (const database of opened) database.close();
+  rmSync(folder, { recursive: true, force: true });
+});
 const run = (name: string, input: Record<string, unknown>) =>
   tools.find((t) => t.name === name)!.run(input) as string;
 

@@ -77,6 +77,8 @@
     </header>
 
     <div id="player" class="player" hidden></div>
+    <!-- the desktop app's updates (app/ui/desktop.ts) -->
+    <div id="notice" class="notice" role="status" hidden></div>
 
     <div id="picker" class="picker" role="dialog" data-t-label="choosePlace" hidden>
       <label class="picker-find">
@@ -116,6 +118,8 @@
         tabindex="0"
       ></div>
       <aside id="chat-pane" class="pane chat">
+        <!-- no agent installed: what to install (app/ui/agents.ts) -->
+        <div id="agents-note" class="agents-note" hidden></div>
         <acp-chat id="companion" endpoint="/chat/" maximizable></acp-chat>
       </aside>
     </main>

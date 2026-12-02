@@ -130,6 +130,15 @@ export const UI_SOURCE = {
   noLibrary: "The classical library isn't set up on this computer.",
   notInLibrary: "This isn't in the library here.",
   libraryFailed: "The library couldn't be read. Is the server running?",
+  // the companion without an agent (app/ui/agents.ts)
+  noAgent: "To talk with the companion, install one of these on this computer and sign in with your account:",
+  noAgentThen: "Then start hifz again.",
+  // the desktop app's updates (app/ui/desktop.ts)
+  updateReady: "Hifz {version} is ready.",
+  restartToUpdate: "Restart to update",
+  updateOut: "Hifz {version} is out.",
+  download: "Download",
+  later: "Later",
 } satisfies Record<string, Source>;
 
 /** Notes for translators (the "#." lines of the catalogs): what a {name} is, where a word appears. */
@@ -158,6 +167,12 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   sourceNote: "Under a page: al-Maktaba al-Shamela is the classical library (المكتبة الشاملة)",
   maximizeLibrary: "A button: the library takes the whole width (the chat makes way)",
   verseOf: "The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number",
+  noAgent:
+    "Above the chat when no agent is installed; followed by links: Claude Code, Codex, opencode (programs' names, not translated)",
+  updateReady: "The desktop app downloaded a new version: {version} is its number (0.2.0)",
+  updateOut:
+    "A new version of the desktop app is published (installed from a .rpm or .deb, it's downloaded by hand): {version} is its number",
+  later: "Closes the update's notice for now",
 };
 
 export type Key = keyof typeof UI_SOURCE;

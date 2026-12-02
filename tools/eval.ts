@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Agent, claude, codex, opencode } from "@sigmasd/acp-chat";
 import { TOOL_NAMES } from "../src/companion.ts";
-import { companionSetup, loadConfig, SHAMELA_TOOLS } from "../src/server/setup.ts";
+import { checkoutTools, companionSetup, loadConfig, SHAMELA_TOOLS } from "../src/server/setup.ts";
 import { passages, quoteChecker } from "../src/quotes.ts";
 import { Quran, type QuranData } from "../src/quran.ts";
 
@@ -54,7 +54,7 @@ const check = quoteChecker(quran);
 const { questions } = JSON.parse(readFileSync(`${root}eval/questions.json`, "utf8")) as {
   questions: Question[];
 };
-const config = loadConfig(root);
+const config = loadConfig(`${root}local/config.json`);
 const asked = (
   options.only.length > 0 ? questions.filter((q) => options.only.includes(q.id)) : questions
 ).filter((q) => q.needs !== "shamela" || config.shamela);
@@ -139,7 +139,7 @@ const spec = specs[options.agent as keyof typeof specs]({
 });
 const agent = await Agent.start(spec, {
   cwd: work,
-  setup: companionSetup(root, config),
+  setup: companionSetup(config, checkoutTools(root)),
 });
 console.log(`${agent.name}${options.model ? ` \u00B7 ${options.model}` : ""}: ${asked.length} questions\n`);
 

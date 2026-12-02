@@ -11,7 +11,6 @@ import { libraryReader, placeOf, type Library } from "../src/library.ts";
 import { libraryRoute } from "../src/server/library.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "hifz-library-"));
-afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 // [rowid, book, page, text], in the order they're stored (seq)
 const passages: [number, number, string, string][] = [
@@ -51,10 +50,16 @@ const books: Record<number, [string, string, string]> = {
     meta.prepare("INSERT INTO book VALUES (?,?,?,?,?)").run(Number(id), title, author, category, 0);
   meta.close();
 }
-const library = libraryReader(
+const opened = [
   new DatabaseSync(join(folder, "bm25_shamela.db"), { readOnly: true }),
   new DatabaseSync(join(folder, "meta.db"), { readOnly: true }),
-);
+];
+const library = libraryReader(opened[0], opened[1]);
+// closed first: Windows can't delete an open file
+afterAll(() => {
+  for (const database of opened) database.close();
+  rmSync(folder, { recursive: true, force: true });
+});
 
 test("library: where a page is, from the library's labels", () => {
   expect(placeOf("V01P728")).toEqual({ part: "V01", volume: 1, page: 728, label: "" });

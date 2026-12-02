@@ -494,3 +494,35 @@ msgstr ""
 msgctxt "libraryFailed"
 msgid "The library couldn't be read. Is the server running?"
 msgstr ""
+
+#. Above the chat when no agent is installed; followed by links: Claude Code, Codex, opencode (programs' names, not translated)
+msgctxt "noAgent"
+msgid "To talk with the companion, install one of these on this computer and sign in with your account:"
+msgstr ""
+
+msgctxt "noAgentThen"
+msgid "Then start hifz again."
+msgstr ""
+
+#. The desktop app downloaded a new version: {version} is its number (0.2.0)
+msgctxt "updateReady"
+msgid "Hifz {version} is ready."
+msgstr ""
+
+msgctxt "restartToUpdate"
+msgid "Restart to update"
+msgstr ""
+
+#. A new version of the desktop app is published (installed from a .rpm or .deb, it's downloaded by hand): {version} is its number
+msgctxt "updateOut"
+msgid "Hifz {version} is out."
+msgstr ""
+
+msgctxt "download"
+msgid "Download"
+msgstr ""
+
+#. Closes the update's notice for now
+msgctxt "later"
+msgid "Later"
+msgstr ""

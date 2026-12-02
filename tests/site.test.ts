@@ -90,3 +90,51 @@ test("site: the library's routes when it's set up, 503 when it isn't, behind the
   expect((await read("/library/shelves")).status).toBe(503);
   expect((await get("/library/shelves")).status).toBe(503);
 });
+
+test("site: the desktop app's data folder after the page, fetched on demand; its update routes", async () => {
+  const more = join(folder, "more");
+  mkdirSync(join(more, "quran"), { recursive: true });
+  writeFileSync(join(more, "quran", "quran.json"), "{}");
+  writeFileSync(join(folder, "page", "shared.txt"), "the page's");
+  writeFileSync(join(more, "shared.txt"), "the data's");
+  const asked: string[] = [];
+  const calls: string[] = [];
+  const desktop = site({
+    folder: join(folder, "page"),
+    more,
+    token,
+    port: 8787,
+    chat: async () => null,
+    async prepare(path) {
+      asked.push(path);
+      if (path === "/recitations/x.json") {
+        mkdirSync(join(more, "recitations"), { recursive: true });
+        writeFileSync(join(more, "recitations", "x.json"), "[1]");
+      }
+    },
+    desktop: {
+      version: "1.2.3",
+      update: () => ({ ready: "1.3.0" }),
+      install: () => calls.push("install"),
+      download: () => calls.push("download"),
+    },
+  });
+  const ask = (path: string, init: RequestInit = {}) =>
+    desktop(
+      new Request(`http://127.0.0.1:8787${path}`, {
+        ...init,
+        headers: { host: "127.0.0.1:8787", cookie: `hifz-token=${token}`, origin: "http://127.0.0.1:8787" },
+      }),
+    );
+  expect(await (await ask("/quran/quran.json")).text()).toBe("{}");
+  expect(await (await ask("/shared.txt")).text()).toBe("the page's");
+  expect(await (await ask("/recitations/x.json")).text()).toBe("[1]");
+  expect(asked).toContain("/recitations/x.json");
+  expect((await ask("/../secret.txt")).status).toBe(404);
+  expect(await (await ask("/desktop/update")).json()).toEqual({ version: "1.2.3", ready: "1.3.0" });
+  expect((await ask("/desktop/update/install", { method: "POST" })).status).toBe(204);
+  expect((await ask("/desktop/update/download", { method: "POST" })).status).toBe(204);
+  expect(calls).toEqual(["install", "download"]);
+  // in a browser, no such routes
+  expect((await get("/desktop/update")).status).toBe(404);
+});

@@ -1,6 +1,6 @@
 // The page: sets its language (app/ui/i18n.ts: Arabic unless the reader chose English), loads the Quran
 // text, then wires the bar (the place picker, the page arrows, test mode, study, language), the reader
-// (app/ui/reader.ts), the companion (acp-chat's <acp-chat> panel, served by app/serve.ts), the selected
+// (app/ui/reader.ts), the companion (acp-chat's <acp-chat> panel, served by src/server/hifz.ts), the selected
 // verse's actions, the phone tabs and the address (#p=12 for a page, #v=2:255 or #v=2:255-257 for verses,
 // used by the verse links in the chat; #src=941116 for a passage of the classical library, with &q=<quote>
 // to highlight, used by the chat's citations and its "✓ source" marks: the Library, app/ui/library.ts).
@@ -11,6 +11,8 @@
 import "@fontsource/amiri-quran/400.css";
 import type { AcpChat, ToolEvent } from "@sigmasd/acp-chat/element";
 import { readerAction } from "../../src/companion.ts";
+import { agentsNote } from "./agents.ts";
+import { desktopPage } from "./desktop.ts";
 import { parseRef, Quran, type QuranData } from "../../src/quran.ts";
 import { quoteChecker } from "../../src/quotes.ts";
 import { isArabic, num, startLanguage, switchLanguage, t } from "./i18n.ts";
@@ -32,6 +34,8 @@ async function start() {
   // the chat panel reads its hint and title when it's defined: in the page's language, so defined after
   $("companion").setAttribute("hint", t("chatHint"));
   $("companion").setAttribute("heading", t("companion"));
+  void desktopPage($("notice"));
+  void agentsNote($("agents-note"));
   await import("@sigmasd/acp-chat/element");
   const res = await fetch("/quran/quran.json");
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);

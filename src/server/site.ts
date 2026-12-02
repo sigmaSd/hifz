@@ -11,6 +11,7 @@
 //   chat routes want JSON).
 //
 // /library/… reads the classical library (when it's set up), for the page's Library: src/server/library.ts.
+// /desktop/… only in the desktop app: its version, and the update it found (shell/electron/updates.ts).
 
 import { timingSafeEqual } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
@@ -22,12 +23,29 @@ import { libraryRoute } from "./library.ts";
 export type SiteOptions = {
   /** The built page: app/ui/dist. */
   folder: string;
+  /** Another folder of the page's files, looked in after it (the desktop app's mushaf and timings). */
+  more?: string;
   token: string;
   port: number;
   /** The chat's routes: null when the request isn't one of them. */
   chat: (request: Request) => Promise<Response | null>;
   /** The classical library, when it's set up now (it can come and go with local/config.json). */
   library?: () => Library | null;
+  /** Before a file is looked for: fetch it if it's one that can be fetched (a recitation's timings). */
+  prepare?: (path: string) => Promise<void>;
+  /** The desktop app around the server. */
+  desktop?: Desktop;
+};
+
+/** What the desktop app tells the page, and does for it. */
+export type Desktop = {
+  version: string;
+  /** A new version: downloaded and ready (it installs on restart), or out (a .rpm/.deb: to download). */
+  update(): { ready?: string; out?: string };
+  /** Restart into the version downloaded. */
+  install(): void;
+  /** The releases page, in the system's browser. */
+  download(): void;
 };
 
 const COOKIE = "hifz-token";
@@ -54,7 +72,9 @@ const TYPES: Record<string, string> = {
 export function site(options: SiteOptions): (request: Request) => Promise<Response> {
   const hosts = new Set([`127.0.0.1:${options.port}`, `localhost:${options.port}`]);
   const expected = Buffer.from(options.token);
-  const root = normalize(options.folder + sep);
+  const roots = [options.folder, ...(options.more ? [options.more] : [])].map((folder) =>
+    normalize(folder + sep),
+  );
 
   return async (request) => {
     const url = new URL(request.url);
@@ -84,6 +104,16 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
 
     const chat = await options.chat(request);
     if (chat) return chat;
+
+    const desktop = options.desktop;
+    if (url.pathname.startsWith("/desktop/") && desktop) {
+      if (url.pathname === "/desktop/update" && request.method === "GET")
+        return Response.json({ version: desktop.version, ...desktop.update() }, { headers: HEADERS });
+      if (request.method === "POST" && url.pathname === "/desktop/update/install") desktop.install();
+      else if (request.method === "POST" && url.pathname === "/desktop/update/download") desktop.download();
+      else return text(404, "Nothing here.");
+      return new Response(null, { status: 204, headers: HEADERS });
+    }
     if (request.method !== "GET" && request.method !== "HEAD") return text(405, "Only GET here.");
 
     const library = libraryRoute(url, options.library?.() ?? null);
@@ -99,13 +129,11 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
       return text(400, "Bad address.");
     }
     if (path.endsWith("/")) path += "index.html";
-    const file = normalize(join(root, path));
-    if (!file.startsWith(root)) return text(404, "Nothing here.");
-    try {
-      if (!statSync(file).isFile()) return text(404, "Nothing here.");
-    } catch {
-      return text(404, "Nothing here.");
-    }
+    if (options.prepare) await options.prepare(path);
+    const file = roots
+      .map((root) => ({ root, file: normalize(join(root, path)) }))
+      .find(({ root, file }) => file.startsWith(root) && isFile(file))?.file;
+    if (!file) return text(404, "Nothing here.");
     const type = TYPES[extname(file)] ?? "application/octet-stream";
     return new Response(request.method === "HEAD" ? null : readFileSync(file), {
       headers: {
@@ -120,6 +148,14 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
   function same(token: string): boolean {
     const candidate = Buffer.from(token);
     return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  }
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
   }
 }
 

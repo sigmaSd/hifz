@@ -3,28 +3,40 @@
   "version": "0.1.0",
   "private": true,
   "description": "A Quran reader for memorizing (hifz), with a study companion (Claude, Codex or opencode, on your own subscription) that can open, read and compare verses.",
+  "homepage": "https://github.com/sigmaSd/hifz",
   "license": "GPL-3.0-or-later",
+  "author": "Bedis Nbiba",
   "type": "module",
+  "main": "dist/app/electron.mjs",
   "scripts": {
     "data": "node tools/build-data.ts",
     "start": "node tools/build-data.ts && node tools/fetch-recitations.ts --if-missing && vp build && node --watch-path=src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
     "serve": "node --watch-path=src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
     "ui": "node tools/build-data.ts && vp dev",
-    "recitations": "node tools/fetch-recitations.ts"
+    "recitations": "node tools/fetch-recitations.ts",
+    "desktop": "vp build && vp pack && electron . --dev",
+    "dist": "node tools/dist-check.ts && vp build && vp pack && electron-builder --config shell/electron/builder.yml",
+    "appimage": "vp build && vp pack && electron-builder --config shell/electron/builder.yml --linux AppImage",
+    "install-app": "vp run appimage && node tools/install.ts"
   },
   "dependencies": {
     "@agentclientprotocol/claude-agent-acp": "^0.113.0",
     "@agentclientprotocol/codex-acp": "^2.12.1",
     "@fontsource/amiri-quran": "^5.3.0",
-    "@sigmasd/acp-chat": "^0.1.1"
+    "@sigmasd/acp-chat": "^0.1.1",
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=24.11"
   },
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.23.0",
+  "desktopName": "hifz.desktop",
+  "productName": "Hifz"
 }

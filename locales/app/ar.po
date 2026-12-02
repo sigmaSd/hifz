@@ -514,3 +514,35 @@ msgstr "هذا غير موجود في المكتبة هنا."
 msgctxt "libraryFailed"
 msgid "The library couldn't be read. Is the server running?"
 msgstr "تعذّرت قراءة المكتبة. هل الخادم يعمل؟"
+
+#. Above the chat when no agent is installed; followed by links: Claude Code, Codex, opencode (programs' names, not translated)
+msgctxt "noAgent"
+msgid "To talk with the companion, install one of these on this computer and sign in with your account:"
+msgstr "للتحدث مع المرافق، ثبّت أحد هذه البرامج على هذا الحاسوب وسجّل الدخول بحسابك:"
+
+msgctxt "noAgentThen"
+msgid "Then start hifz again."
+msgstr "ثم أعد تشغيل حفظ."
+
+#. The desktop app downloaded a new version: {version} is its number (0.2.0)
+msgctxt "updateReady"
+msgid "Hifz {version} is ready."
+msgstr "حفظ {version} جاهز."
+
+msgctxt "restartToUpdate"
+msgid "Restart to update"
+msgstr "أعد التشغيل للتحديث"
+
+#. A new version of the desktop app is published (installed from a .rpm or .deb, it's downloaded by hand): {version} is its number
+msgctxt "updateOut"
+msgid "Hifz {version} is out."
+msgstr "صدر حفظ {version}."
+
+msgctxt "download"
+msgid "Download"
+msgstr "تنزيل"
+
+#. Closes the update's notice for now
+msgctxt "later"
+msgid "Later"
+msgstr "لاحقًا"

@@ -1,0 +1,188 @@
+// hifz's server, for the browser (app/serve.ts, from the checkout) and the desktop app (shell/electron/main.ts):
+// the page and the companion's routes on 127.0.0.1, behind the site's guard (src/server/site.ts). The companion
+// is Claude, Codex or opencode, run through acp-chat on the user's own subscriptions, limited to hifz's tools
+// (src/server/setup.ts), and every chat is saved as it goes (<data>/chats). With the classical library in the
+// config, it reads tafsir too, and the page's Library opens its books.
+//
+// The companion is made afresh whenever what it's made from changes (the config, the Quran data the tools
+// read): the agents are stopped and the next message starts new ones, so nothing runs on old settings or an
+// old text.
+
+import { existsSync, mkdirSync, unwatchFile, watchFile } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { DatabaseSync } from "node:sqlite";
+import { chatServer, speech, type AgentSpec, type ChatServer } from "@sigmasd/acp-chat";
+import { libraryReader, type Library } from "../library.ts";
+import { serve } from "./node-http.ts";
+import {
+  checkShamela,
+  companionSetup,
+  DICTATION_LANGUAGES,
+  loadConfig,
+  SPEECH_IDENTIFY_MODEL,
+  SPEECH_MODEL,
+  type ToolCommand,
+} from "./setup.ts";
+import { site, type SiteOptions } from "./site.ts";
+
+export type HifzOptions = {
+  /** The built page (app/ui/dist). */
+  page: string;
+  /** Where else the page's files are (the desktop app's data folder: the mushaf, the recitations' timings). */
+  more?: string;
+  /** hifz's own folder: the chats, the agents' empty working folder. */
+  data: string;
+  /** The config (the classical library, a speech model). */
+  configFile: string;
+  /** The Quran data the tools read: watched, so a new one starts the companion afresh. */
+  quranFile: string;
+  /** What the guard's cookie must carry. */
+  token: string;
+  /** 0: any free port. */
+  port: number;
+  /** The agents, looked for each time the companion is made. */
+  agents: () => AgentSpec[];
+  tools: ToolCommand;
+  /** Dictation, when the speech model is there. */
+  speech: boolean;
+  prepare?: SiteOptions["prepare"];
+  desktop?: SiteOptions["desktop"];
+  /** What happened (a config changed…): the terminal, or the desktop app's journal. */
+  say?: (line: string) => void;
+};
+
+export type Hifz = { port: number; describe(): string; close(): void };
+
+type Companion = {
+  chat: ChatServer;
+  library: string | undefined;
+  /** The library to read in the page (opened read-only here too): its books, and the passages cited. */
+  books: Library | null;
+  speech: string | null;
+  close(): void;
+};
+
+/** Starts the server: rejects when the config is wrong or the port taken. */
+export async function startHifz(options: HifzOptions): Promise<Hifz> {
+  const say = options.say ?? console.log;
+  // The agents' working folder: empty, so there's nothing there for them to read.
+  const work = `${options.data}/agent`;
+  mkdirSync(work, { recursive: true, mode: 0o700 });
+
+  function companion(): Companion {
+    const config = loadConfig(options.configFile);
+    const missing = config.shamela ? checkShamela(config.shamela) : null;
+    if (missing)
+      throw new Error(
+        `classical library: ${missing}. Fix ${options.configFile}, or remove "shamela" from it`,
+      );
+    // dictation (the panel's microphone), when the speech model is here: transcribe.cpp runs it on this
+    // computer, in Arabic or English: picked next to the microphone, or identified when it's Auto
+    const here = (file: string) => (existsSync(file) ? file : null);
+    const dictation = options.speech ? here(config.speech ?? SPEECH_MODEL) : null;
+    const identify = here(SPEECH_IDENTIFY_MODEL);
+    const log = (line: string) => {
+      if (process.env.HIFZ_DEBUG) console.error(line);
+    };
+    const chat = chatServer({
+      agents: options.agents(),
+      cwd: work,
+      setup: companionSetup(config, options.tools),
+      ...(dictation
+        ? {
+            transcribe: speech({
+              languageModels: Object.fromEntries(
+                DICTATION_LANGUAGES.map((language) => [language, dictation]),
+              ),
+              ...(identify ? { identify } : {}),
+              log,
+            }),
+            dictationLanguages: DICTATION_LANGUAGES,
+          }
+        : {}),
+      // every chat saved as it goes, to reopen and go on with (the History in the panel)
+      store: `${options.data}/chats`,
+      log,
+    });
+    const databases = config.shamela
+      ? [
+          new DatabaseSync(`${config.shamela}/bm25_shamela.db`, { readOnly: true }),
+          new DatabaseSync(`${config.shamela}/meta.db`, { readOnly: true }),
+        ]
+      : [];
+    return {
+      chat,
+      library: config.shamela,
+      books: databases.length === 2 ? libraryReader(databases[0], databases[1]) : null,
+      speech: dictation,
+      close() {
+        chat.close();
+        for (const database of databases) database.close();
+      },
+    };
+  }
+
+  const describe = (c: Companion) =>
+    [
+      c.library ? `Classical library: ${c.library}` : `No classical library (${options.configFile})`,
+      c.speech
+        ? `Dictation: ${c.speech}`
+        : options.speech
+          ? `No dictation (no speech model at ${SPEECH_MODEL})`
+          : "No dictation here",
+    ].join("\n");
+
+  let current = companion();
+  const watched = [
+    [options.configFile, "The config"],
+    [options.quranFile, "The Quran data"],
+  ] as const;
+  for (const [file, what] of watched) {
+    // polled: it notices a file that appears, is replaced or goes, as editors and the build do
+    watchFile(file, { interval: 1500 }, (now, before) => {
+      if (now.mtimeMs === before.mtimeMs && now.size === before.size) return;
+      try {
+        const fresh = companion();
+        const old = current;
+        current = fresh;
+        old.close();
+        say(`${what} changed: the companion starts afresh. ${describe(fresh)}`);
+      } catch (error) {
+        say(`${what} changed, but the companion keeps its setup: ${(error as Error).message}`);
+      }
+    });
+  }
+
+  // the guard needs the port, known once listening: the handler is made then
+  let handler: (request: Request) => Promise<Response> = async () => new Response(null, { status: 503 });
+  let server;
+  try {
+    server = await serve((request) => handler(request), "127.0.0.1", options.port);
+  } catch (error) {
+    current.close();
+    for (const [file] of watched) unwatchFile(file);
+    throw error;
+  }
+  const port = (server.address() as AddressInfo).port;
+  handler = site({
+    folder: options.page,
+    ...(options.more ? { more: options.more } : {}),
+    token: options.token,
+    port,
+    chat: (request) => current.chat.handle(request),
+    library: () => current.books,
+    ...(options.prepare ? { prepare: options.prepare } : {}),
+    ...(options.desktop ? { desktop: options.desktop } : {}),
+  });
+
+  return {
+    port,
+    describe: () => describe(current),
+    close() {
+      for (const [file] of watched) unwatchFile(file);
+      current.close();
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}

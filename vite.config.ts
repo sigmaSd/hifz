@@ -1,5 +1,8 @@
 // The whole toolchain, through Vite+ (`vp`):
-//   vp build   the page (app/ui/index.html and its scripts) → app/ui/dist/ (served by app/serve.ts)
+//   vp build   the page (app/ui/index.html and its scripts) → app/ui/dist/ (served by src/server/hifz.ts)
+//   vp pack    the desktop app's main process, and what it runs as processes of their own (the tool servers,
+//              the agents' adapters) → dist/app/, one file each with their dependencies in (the package
+//              carries no node_modules)
 //   vp dev     the page alone from its sources (no companion: that needs `pnpm start`)
 //   vp check   format (Oxfmt), lint (Oxlint) and type-check (TypeScript 7) — at commit (.vite-hooks/pre-commit)
 //   vp lint    lint and type-check, no formatting: while editing
@@ -21,6 +24,24 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     target: "es2023",
+  },
+
+  pack: {
+    entry: {
+      electron: "shell/electron/main.ts",
+      "chat-tools": "app/chat-tools.ts",
+      "shamela-tools": "app/shamela-tools.ts",
+      // the adapters, run on the user's own claude and codex (shell/electron/agents.ts)
+      "claude-agent-acp": "node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js",
+      "codex-acp": "node_modules/@agentclientprotocol/codex-acp/dist/index.js",
+    },
+    outDir: "dist/app",
+    format: "esm",
+    platform: "node",
+    target: "node24",
+    clean: true,
+    dts: false,
+    deps: { alwaysBundle: [/.*/], neverBundle: ["electron"], onlyBundle: false },
   },
 
   fmt: {
