@@ -9,7 +9,7 @@
 // say what they did, and the page does it as each call finishes (the panel's "tool" events).
 
 import "@fontsource/amiri-quran/400.css";
-import type { AcpChat, ToolEvent } from "acp-chat/element";
+import type { AcpChat, ToolEvent } from "@sigmasd/acp-chat/element";
 import { readerAction } from "../../src/companion.ts";
 import { parseRef, Quran, type QuranData } from "../../src/quran.ts";
 import { quoteChecker } from "../../src/quotes.ts";
@@ -32,7 +32,7 @@ async function start() {
   // the chat panel reads its hint and title when it's defined: in the page's language, so defined after
   $("companion").setAttribute("hint", t("chatHint"));
   $("companion").setAttribute("heading", t("companion"));
-  await import("acp-chat/element");
+  await import("@sigmasd/acp-chat/element");
   const res = await fetch("/quran/quran.json");
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
   const quran = new Quran((await res.json()) as QuranData);

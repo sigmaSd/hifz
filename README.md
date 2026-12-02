@@ -10,7 +10,7 @@ other languages are `.po` files anyone can translate ([docs/translating.md](docs
 - **Test modes**: *First word* shows only each verse's first word, *Hidden* hides everything; tap a verse to
   reveal it.
 - **Companion**: Claude, Codex or opencode, on your own subscription (no API key), through
-  acp-chat (`~/dev/acp-chat`, linked). Ask about the selected verse, its meaning word by word, verses that look like it
+  [acp-chat](https://sigmasd.github.io/acp-chat/). Ask about the selected verse, its meaning word by word, verses that look like it
   (mutashabihat) and how to tell them apart, or ask it to test you. It drives the reader itself: it opens
   verses, reads pages, searches, finds similar verses and switches the test modes. Verse references in its
   answers (2:255) open the verse in the mushaf, and each message tells it which page and verse you're on.

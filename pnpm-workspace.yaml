@@ -4,6 +4,8 @@
 minimumReleaseAge: 4320
 allowBuilds:
   esbuild: false # ships its binary as a per-platform optional package; the install script only checks it
+  # dictation's FFI library (acp-chat → transcribe-cpp): its native part comes as a prebuilt per-platform package
+  koffi: false
 
 # Vite+ bundles Vite and Vitest: packages asking for them get those same copies (vp toolchain lists them)
 overrides:
@@ -19,6 +21,7 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
 minimumReleaseAgeExclude:
+  - "@sigmasd/acp-chat" # our own, released with hifz in mind
   - vite-plus
   - "@voidzero-dev/*"
   - oxlint

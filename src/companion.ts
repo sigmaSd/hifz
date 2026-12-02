@@ -5,7 +5,7 @@
 // Two tools act on the reader beside the chat: open_verse and set_test_mode. They only check their input and
 // say what they did; the page sees each call (acp-chat's "tool" event) and does it (app/ui/main.ts, `follow`).
 
-import type { Tool } from "acp-chat/tools";
+import type { Tool } from "@sigmasd/acp-chat/tools";
 import type { Quran, Verse } from "./quran.ts";
 
 /** The tool server's name: the agent sees the tools as hifz's (mcp__hifz__open_verse…). */

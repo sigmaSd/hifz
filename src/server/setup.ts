@@ -9,7 +9,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import type { Setup, ToolServer } from "acp-chat";
+import type { Setup, ToolServer } from "@sigmasd/acp-chat";
 import { INSTRUCTIONS, SERVER, TOOL_NAMES } from "../companion.ts";
 
 /** local/config.json: the classical library's folder; a speech model other than the shared one. */

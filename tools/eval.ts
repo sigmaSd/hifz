@@ -13,7 +13,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Agent, claude, codex, opencode } from "acp-chat";
+import { Agent, claude, codex, opencode } from "@sigmasd/acp-chat";
 import { TOOL_NAMES } from "../src/companion.ts";
 import { companionSetup, loadConfig, SHAMELA_TOOLS } from "../src/server/setup.ts";
 import { passages, quoteChecker } from "../src/quotes.ts";

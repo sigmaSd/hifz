@@ -12,7 +12,7 @@
 // A piece that's none of these is "not found" if it looks like a quote (vocalized, or in ﴿ ﴾);
 // unvocalized prose gets no verdict, and neither does anything under three words.
 
-import type { Verdict } from "acp-chat/element";
+import type { Verdict } from "@sigmasd/acp-chat/element";
 import { normalizeArabic, type Quran } from "./quran.ts";
 import { chunkWith } from "./shamela.ts";
 

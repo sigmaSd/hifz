@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, watchFile, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { chatServer, claude, codex, opencode, speech, type ChatServer } from "acp-chat";
+import { chatServer, claude, codex, opencode, speech, type ChatServer } from "@sigmasd/acp-chat";
 import {
   checkShamela,
   companionSetup,

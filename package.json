@@ -7,8 +7,8 @@
   "type": "module",
   "scripts": {
     "data": "node tools/build-data.ts",
-    "start": "node tools/build-data.ts && node tools/fetch-recitations.ts --if-missing && vp build && node --watch-path=src --watch-path=node_modules/acp-chat/src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
-    "serve": "node --watch-path=src --watch-path=node_modules/acp-chat/src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
+    "start": "node tools/build-data.ts && node tools/fetch-recitations.ts --if-missing && vp build && node --watch-path=src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
+    "serve": "node --watch-path=src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
     "ui": "node tools/build-data.ts && vp dev",
     "recitations": "node tools/fetch-recitations.ts"
   },
@@ -16,7 +16,7 @@
     "@agentclientprotocol/claude-agent-acp": "^0.113.0",
     "@agentclientprotocol/codex-acp": "^2.12.1",
     "@fontsource/amiri-quran": "^5.3.0",
-    "acp-chat": "link:/home/sigma/dev/acp-chat"
+    "@sigmasd/acp-chat": "^0.1.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

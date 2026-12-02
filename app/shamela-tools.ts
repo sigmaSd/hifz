@@ -2,7 +2,7 @@
 // script itself when local/config.json names the library's folder (src/server/setup.ts). Read-only.
 
 import { DatabaseSync } from "node:sqlite";
-import { serveTools } from "acp-chat/tools";
+import { serveTools } from "@sigmasd/acp-chat/tools";
 import { shamelaTools } from "../src/shamela.ts";
 
 const folder = process.env.SHAMELA_DATA;

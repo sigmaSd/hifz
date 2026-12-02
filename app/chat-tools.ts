@@ -2,7 +2,7 @@
 // (app/serve.ts names it). They read the verified text built by tools/build-data.ts, and nothing else.
 
 import { readFileSync } from "node:fs";
-import { serveTools } from "acp-chat/tools";
+import { serveTools } from "@sigmasd/acp-chat/tools";
 import { SERVER, tools } from "../src/companion.ts";
 import { Quran, type QuranData } from "../src/quran.ts";
 
