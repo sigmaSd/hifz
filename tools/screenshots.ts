@@ -41,7 +41,17 @@ const SET_UP_DICTATION = `(async () => {
   const root = document.querySelector("acp-chat").shadowRoot;
   root.querySelector(".mic").click();
 })()`;
+/** The Library's button with no library on the computer: its setup page. */
+const LIBRARY_SETUP = `(async () => {
+  document.getElementById("library-open").click();
+  await new Promise((r) => setTimeout(r, 800));
+  // the test's own folder: a plausible one instead
+  const where = document.querySelector(".lib-setup-where code");
+  if (where) where.textContent = "/home/alex/Shamela";
+})()`;
 const SHOTS: Shot[] = [
+  // 0.1.3: the library set up from the app (run without "shamela" in the config)
+  { name: "library-setup-light", path: VERSE, theme: "light", before: LIBRARY_SETUP },
   // 0.1.2: dictation set up from the microphone (run with HOME on a folder without the models)
   { name: "setup-light", path: VERSE, theme: "light", before: SET_UP_DICTATION },
   // 0.1.1: the quote marks in Arabic, and the microphone in the desktop app

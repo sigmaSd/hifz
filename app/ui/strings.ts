@@ -130,6 +130,25 @@ export const UI_SOURCE = {
   noLibrary: "The classical library isn't set up on this computer.",
   notInLibrary: "This isn't in the library here.",
   libraryFailed: "The library couldn't be read. Is the server running?",
+  // the library's setup, when it isn't on this computer (app/ui/library.ts)
+  setupIntro:
+    "The classical library: 8,589 books of tafsir, hadith and their commentaries, qira'at and Arabic, to read here and for the companion to cite.",
+  setupFrom: "It's al-Maktaba al-Shamela, downloaded from the dataset",
+  setupSize: "A {download} download, {disk} on this computer once set up ({need} free needed meanwhile).",
+  setupFolder: "It goes in:",
+  chooseFolder: "Choose another folder",
+  setupFree: "{free} free there.",
+  setupRights:
+    "The books' rights are their publishers': hifz doesn't include them, you download them for your own use.",
+  downloadLibrary: "Download",
+  stopDownload: "Stop",
+  setupDownloading: "Downloading… {percent}% ({done} of {total})",
+  setupUnpacking: "Unpacking… {percent}%",
+  setupIndexing: "Indexing the books… {percent}%",
+  setupKeepOpen: "Keep hifz open; stopped, it goes on from where it was next time.",
+  setupFailed: "It stopped: {error}",
+  tryAgain: "Try again",
+  libraryReady: "The library is ready.",
   // the marks beside the Arabic quoted in the companion's answers (src/quotes.ts): a short note, and its tooltip
   quoteExactTitle: "letter for letter as in the verified text (Qalun 'an Nafi').",
   quoteNoMarks: "no marks",
@@ -183,6 +202,11 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   updateOut:
     "A new version of the desktop app is published (installed from a .rpm or .deb, it's downloaded by hand): {version} is its number",
   later: "Closes the update's notice for now",
+  setupFrom: "Followed by the dataset's name, a link (Maktabati/shamela-bm25)",
+  setupSize: "{download}, {disk} and {need} are sizes, like 6.4 GB",
+  setupFolder: "Followed by a folder's path",
+  setupFree: "{free} is a size: the free space on the folder's disk",
+  setupKeepOpen: "Under the download's progress",
   quoteExactTitle:
     "The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); Qalun 'an Nafi' is the mushaf's riwaya",
   quoteNoMarks: "Beside a verse quoted without its vowel marks (after ✓)",

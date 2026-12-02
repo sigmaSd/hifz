@@ -912,3 +912,43 @@ acp-chat {
     font-size: 18px;
   }
 }
+
+/* The library's setup, when it isn't on this computer (app/ui/library.ts showSetup) */
+.lib-setup {
+  max-width: 34rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  line-height: 1.7;
+}
+.lib-setup-intro {
+  font-size: 1.05rem;
+}
+.lib-setup-small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.lib-setup-where code {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.lib-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 1rem 0;
+}
+.lib-setup .primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.lib-setup-bar {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.lib-setup-error {
+  color: var(--danger);
+}
+.lib-setup a {
+  color: var(--accent);
+}

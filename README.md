@@ -126,6 +126,14 @@ its shelves by category, books found by title or author, each read page by page 
 [Maktabati/shamela-bm25](https://huggingface.co/datasets/Maktabati/shamela-bm25) search index. It isn't part
 of hifz and is never committed: each user fetches it.
 
+Without it, the book button opens the library's setup: what it is, how big (6.9 GB to download, 25 GB once
+set up, 32 GB free needed meanwhile), and where it goes (`~/Shamela`, or a folder you choose in the desktop
+app). **Download** fetches the dataset's parts from a pinned revision, each checked against its sha256 and
+resumed where it stopped, unpacks them, builds the lookup table, and names the folder in the config: the
+shelves appear, and the companion reads the books (src/library-setup.ts).
+
+Or by hand, into a folder of your own:
+
 ```bash
 # the index: 6.4 GB to download, 23 GB unpacked
 huggingface-cli download Maktabati/shamela-bm25 --repo-type dataset --local-dir ~/dev/shamela
@@ -140,7 +148,7 @@ Quotes from the books are checked against what the tools returned, like the Qura
 
 The books' rights are their own: the index's card says CC BY-SA 4.0, but it can't grant more than the
 editions it was made from, and many are modern printed editions. So hifz uses the library where you have it,
-and doesn't redistribute it.
+and doesn't redistribute it: the setup downloads it from the dataset when you ask, for your own use.
 
 ## How it works
 

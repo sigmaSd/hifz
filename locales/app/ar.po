@@ -515,6 +515,75 @@ msgctxt "libraryFailed"
 msgid "The library couldn't be read. Is the server running?"
 msgstr "تعذّرت قراءة المكتبة. هل الخادم يعمل؟"
 
+msgctxt "setupIntro"
+msgid "The classical library: 8,589 books of tafsir, hadith and their commentaries, qira'at and Arabic, to read here and for the companion to cite."
+msgstr "المكتبة التراثية: 8589 كتابًا في التفسير والحديث وشروحه والقراءات والعربية، تقرؤها هنا ويستشهد بها المساعد."
+
+#. Followed by the dataset's name, a link (Maktabati/shamela-bm25)
+msgctxt "setupFrom"
+msgid "It's al-Maktaba al-Shamela, downloaded from the dataset"
+msgstr "هي المكتبة الشاملة، تُنزَّل من مجموعة البيانات"
+
+#. {download}, {disk} and {need} are sizes, like 6.4 GB
+msgctxt "setupSize"
+msgid "A {download} download, {disk} on this computer once set up ({need} free needed meanwhile)."
+msgstr "تنزيل بحجم {download}، و{disk} على هذا الحاسوب بعد الإعداد (ويلزم {need} فارغة أثناءه)."
+
+#. Followed by a folder's path
+msgctxt "setupFolder"
+msgid "It goes in:"
+msgstr "تُحفظ في:"
+
+msgctxt "chooseFolder"
+msgid "Choose another folder"
+msgstr "اختر مجلدًا آخر"
+
+#. {free} is a size: the free space on the folder's disk
+msgctxt "setupFree"
+msgid "{free} free there."
+msgstr "المساحة الفارغة هناك: {free}."
+
+msgctxt "setupRights"
+msgid "The books' rights are their publishers': hifz doesn't include them, you download them for your own use."
+msgstr "حقوق الكتب لناشريها: لا يتضمنها حفظ، بل تنزّلها أنت لاستعمالك الخاص."
+
+msgctxt "downloadLibrary"
+msgid "Download"
+msgstr "تنزيل"
+
+msgctxt "stopDownload"
+msgid "Stop"
+msgstr "إيقاف"
+
+msgctxt "setupDownloading"
+msgid "Downloading… {percent}% ({done} of {total})"
+msgstr "جار التنزيل… {percent}٪ ({done} من {total})"
+
+msgctxt "setupUnpacking"
+msgid "Unpacking… {percent}%"
+msgstr "جار فك الضغط… {percent}٪"
+
+msgctxt "setupIndexing"
+msgid "Indexing the books… {percent}%"
+msgstr "جار فهرسة الكتب… {percent}٪"
+
+#. Under the download's progress
+msgctxt "setupKeepOpen"
+msgid "Keep hifz open; stopped, it goes on from where it was next time."
+msgstr "أبقِ حفظ مفتوحًا؛ وإن توقف، يُستأنف من حيث وصل في المرة القادمة."
+
+msgctxt "setupFailed"
+msgid "It stopped: {error}"
+msgstr "توقف: {error}"
+
+msgctxt "tryAgain"
+msgid "Try again"
+msgstr "أعد المحاولة"
+
+msgctxt "libraryReady"
+msgid "The library is ready."
+msgstr "المكتبة جاهزة."
+
 #. The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); Qalun 'an Nafi' is the mushaf's riwaya
 msgctxt "quoteExactTitle"
 msgid "letter for letter as in the verified text (Qalun 'an Nafi')."

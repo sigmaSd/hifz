@@ -11,6 +11,7 @@
 //   chat routes want JSON).
 //
 // /library/… reads the classical library (when it's set up), for the page's Library: src/server/library.ts.
+// /library/setup… sets the library up from the page (src/library-setup.ts).
 // /desktop/… only in the desktop app: its version, and the update it found (shell/electron/updates.ts).
 
 import { timingSafeEqual } from "node:crypto";
@@ -18,7 +19,10 @@ import { readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { AUDIO_ORIGINS } from "../recitation.ts";
 import type { Library } from "../library.ts";
+import type { librarySetup } from "../library-setup.ts";
 import { libraryRoute } from "./library.ts";
+
+type Setup = ReturnType<typeof librarySetup>;
 
 export type SiteOptions = {
   /** The built page: app/ui/dist. */
@@ -31,6 +35,8 @@ export type SiteOptions = {
   chat: (request: Request) => Promise<Response | null>;
   /** The classical library, when it's set up now (it can come and go with local/config.json). */
   library?: () => Library | null;
+  /** The classical library's setup from the page, where it isn't set up (src/library-setup.ts). */
+  setup?: Setup;
   /** Before a file is looked for: fetch it if it's one that can be fetched (a recitation's timings). */
   prepare?: (path: string) => Promise<void>;
   /** The desktop app around the server. */
@@ -46,6 +52,8 @@ export type Desktop = {
   install(): void;
   /** The releases page, in the system's browser. */
   download(): void;
+  /** A folder, picked by the user in the system's dialog (null: cancelled). */
+  chooseFolder?: () => Promise<string | null>;
 };
 
 const COOKIE = "hifz-token";
@@ -104,6 +112,27 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
 
     const chat = await options.chat(request);
     if (chat) return chat;
+
+    // the classical library's setup (src/library-setup.ts): its state, start, stop, another folder
+    const setup = options.setup;
+    if (url.pathname.startsWith("/library/setup") && setup) {
+      if (url.pathname === "/library/setup" && request.method === "GET")
+        return Response.json(
+          { ...setup.state(), canChoose: Boolean(options.desktop?.chooseFolder) },
+          { headers: HEADERS },
+        );
+      if (request.method !== "POST") return text(405, "POST here.");
+      if (url.pathname === "/library/setup/start") setup.start();
+      else if (url.pathname === "/library/setup/stop") setup.stop();
+      else if (url.pathname === "/library/setup/choose" && options.desktop?.chooseFolder) {
+        const folder = await options.desktop.chooseFolder();
+        if (folder) setup.choose(folder);
+      } else return text(404, "Nothing here.");
+      return Response.json(
+        { ...setup.state(), canChoose: Boolean(options.desktop?.chooseFolder) },
+        { headers: HEADERS },
+      );
+    }
 
     const desktop = options.desktop;
     if (url.pathname.startsWith("/desktop/") && desktop) {

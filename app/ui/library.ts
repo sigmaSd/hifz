@@ -6,8 +6,12 @@
 // (#src=941116&q=…, src/quotes.ts) opens its book at its page, the passage and the quoted words highlighted.
 // It can be made bigger, like the chat. Everything comes from the local server (src/server/library.ts); the
 // book and page you were on, and your recent books, are kept in the browser. Built with text only.
+//
+// Without a library on this computer, its button opens the setup instead (src/library-setup.ts): what it is
+// and how big, where it goes, then the download, unpacking and indexing as they go; then the shelves.
 
 import type { Book, BookInfo, Hit, Page, Place, Shelf } from "../../src/library.ts";
+import type { SetupState } from "../../src/library-setup.ts";
 import { findQuote } from "../../src/shamela.ts";
 import { num, t, type Key } from "./i18n.ts";
 import { icon, type IconName } from "./icons.ts";
@@ -59,6 +63,22 @@ async function get<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** A size in bytes, in the page's language: "6.4 GB". */
+function size(bytes: number): string {
+  const big = bytes >= 1e9;
+  try {
+    return new Intl.NumberFormat(document.documentElement.lang || undefined, {
+      style: "unit",
+      unit: big ? "gigabyte" : "megabyte",
+      maximumFractionDigits: big ? 1 : 0,
+    }).format(bytes / (big ? 1e9 : 1e6));
+  } catch {
+    return `${Math.round(bytes / 1e6)} MB`;
+  }
+}
+
+type Setup = SetupState & { canChoose: boolean };
+
 /** Where a page is, in the page's language: "Volume 1, page 728", "Page 45", "Introduction, page 3". */
 export function placeName(place: Place): string {
   if (place.page === null) return place.label;
@@ -102,13 +122,128 @@ export class Library {
     pane.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !(event.target as HTMLElement).closest("input")) this.close();
     });
-    // the library's button shows only when there's a library
+    // the library's button: its books, or (none on this computer) its setup
     get<Shelf[]>("/library/shelves")
       .then((shelves) => {
         this.#shelves = shelves;
         toggle.hidden = false;
       })
-      .catch(() => {});
+      .catch(async (error: unknown) => {
+        if (!(error instanceof Unavailable) || error.key !== "noLibrary") return;
+        const setup = await fetch("/library/setup").catch(() => null);
+        if (!setup?.ok) return;
+        this.#missing = true;
+        toggle.hidden = false;
+      });
+  }
+
+  /** No library on this computer: the button sets it up. */
+  #missing = false;
+  #watching: ReturnType<typeof setInterval> | undefined;
+
+  /** The setup: what it is, where it goes, the download as it goes. */
+  async showSetup(state?: Setup) {
+    this.#show();
+    const asked = ++this.#asked;
+    try {
+      state ??= (await (await fetch("/library/setup")).json()) as Setup;
+    } catch (error) {
+      return this.#failed(error);
+    }
+    if (asked !== this.#asked) return;
+    const post = async (what: string) => {
+      const response = await fetch(`/library/setup/${what}`, { method: "POST" });
+      if (response.ok) void this.showSetup((await response.json()) as Setup);
+    };
+    const body: HTMLElement[] = [];
+    const intro = make("p", "lib-setup-intro", t("setupIntro"));
+    const from = make("p", "lib-setup-small");
+    const link = make("a", "", "Maktabati/shamela-bm25");
+    link.href = state.page;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.dir = "ltr";
+    from.append(t("setupFrom"), " ", link);
+    body.push(intro, from);
+    const running = state.step === "download" || state.step === "unpack" || state.step === "lookup";
+    if (running) {
+      const percent = state.total ? Math.floor(((state.done ?? 0) / state.total) * 100) : 0;
+      const line =
+        state.step === "download"
+          ? t("setupDownloading", {
+              percent: num(percent),
+              done: size(state.done ?? 0),
+              total: size(state.total ?? 0),
+            })
+          : t(state.step === "unpack" ? "setupUnpacking" : "setupIndexing", { percent: num(percent) });
+      const bar = make("progress", "lib-setup-bar");
+      bar.max = state.total || 1;
+      bar.value = state.done ?? 0;
+      body.push(make("p", "lib-setup-step", line), bar, make("p", "lib-setup-small", t("setupKeepOpen")));
+      body.push(button(t("stopDownload"), () => void post("stop"), "lib-setup-stop"));
+      this.#watch();
+    } else if (state.step === "done") {
+      body.push(make("p", "lib-setup-step", t("libraryReady")));
+      this.#ready();
+    } else {
+      const where = make("p", "lib-setup-where");
+      const path = make("code", "", state.folder);
+      path.dir = "ltr";
+      where.append(t("setupFolder"), " ", path);
+      body.push(
+        make(
+          "p",
+          "",
+          t("setupSize", { download: size(state.download), disk: size(state.size), need: size(state.need) }),
+        ),
+        where,
+      );
+      if (state.free !== null)
+        body.push(make("p", "lib-setup-small", t("setupFree", { free: size(state.free) })));
+      if (state.error) body.push(make("p", "lib-setup-error", t("setupFailed", { error: state.error })));
+      const actions = make("div", "lib-setup-actions");
+      actions.append(
+        button(t(state.error ? "tryAgain" : "downloadLibrary"), () => void post("start"), "primary"),
+      );
+      if (state.canChoose) actions.append(button(t("chooseFolder"), () => void post("choose")));
+      body.push(actions, make("p", "lib-setup-small", t("setupRights")));
+    }
+    this.#draw([make("div", "lib-setup", "")].map((box) => (box.append(...body), box)));
+  }
+
+  /** While it's set up: the page redrawn each second, until it's done or stopped. */
+  #watch() {
+    if (this.#watching) return;
+    this.#watching = setInterval(() => {
+      if (!this.isOpen || !this.#missing) return;
+      void fetch("/library/setup")
+        .then((response) => response.json() as Promise<Setup>)
+        .then((state) => {
+          const running = state.step === "download" || state.step === "unpack" || state.step === "lookup";
+          if (!running) {
+            clearInterval(this.#watching);
+            this.#watching = undefined;
+          }
+          if (this.#missing && this.isOpen && !this.#book) void this.showSetup(state);
+        })
+        .catch(() => {});
+    }, 1000);
+  }
+
+  /** Set up: the server opens it once the config names it (in a second or two); then its shelves. */
+  #ready() {
+    let tries = 0;
+    const look = () =>
+      get<Shelf[]>("/library/shelves")
+        .then((shelves) => {
+          this.#shelves = shelves;
+          this.#missing = false;
+          if (this.isOpen) void this.showShelves();
+        })
+        .catch(() => {
+          if (++tries < 20) setTimeout(look, 1000);
+        });
+    setTimeout(look, 1000);
   }
 
   get isOpen() {
@@ -118,7 +253,8 @@ export class Library {
   /** Opens where you were: the book and page you left, else the shelves. */
   open() {
     this.#show();
-    if (this.#book) this.#drawBook();
+    if (this.#missing) void this.showSetup();
+    else if (this.#book) this.#drawBook();
     else if (this.#saved.book !== undefined) void this.openBook(this.#saved.book, this.#saved.page ?? 0);
     else void this.showShelves();
   }
@@ -263,6 +399,8 @@ export class Library {
 
   #failed(error: unknown) {
     const key = error instanceof Unavailable ? error.key : "libraryFailed";
+    // a citation or a book asked for, with no library here: its setup
+    if (key === "noLibrary" && this.#missing) return void this.showSetup();
     if (!(error instanceof Unavailable)) console.error(error);
     this.#draw([make("p", "hint", t(key))]);
   }

@@ -495,6 +495,75 @@ msgctxt "libraryFailed"
 msgid "The library couldn't be read. Is the server running?"
 msgstr ""
 
+msgctxt "setupIntro"
+msgid "The classical library: 8,589 books of tafsir, hadith and their commentaries, qira'at and Arabic, to read here and for the companion to cite."
+msgstr ""
+
+#. Followed by the dataset's name, a link (Maktabati/shamela-bm25)
+msgctxt "setupFrom"
+msgid "It's al-Maktaba al-Shamela, downloaded from the dataset"
+msgstr ""
+
+#. {download}, {disk} and {need} are sizes, like 6.4 GB
+msgctxt "setupSize"
+msgid "A {download} download, {disk} on this computer once set up ({need} free needed meanwhile)."
+msgstr ""
+
+#. Followed by a folder's path
+msgctxt "setupFolder"
+msgid "It goes in:"
+msgstr ""
+
+msgctxt "chooseFolder"
+msgid "Choose another folder"
+msgstr ""
+
+#. {free} is a size: the free space on the folder's disk
+msgctxt "setupFree"
+msgid "{free} free there."
+msgstr ""
+
+msgctxt "setupRights"
+msgid "The books' rights are their publishers': hifz doesn't include them, you download them for your own use."
+msgstr ""
+
+msgctxt "downloadLibrary"
+msgid "Download"
+msgstr ""
+
+msgctxt "stopDownload"
+msgid "Stop"
+msgstr ""
+
+msgctxt "setupDownloading"
+msgid "Downloading… {percent}% ({done} of {total})"
+msgstr ""
+
+msgctxt "setupUnpacking"
+msgid "Unpacking… {percent}%"
+msgstr ""
+
+msgctxt "setupIndexing"
+msgid "Indexing the books… {percent}%"
+msgstr ""
+
+#. Under the download's progress
+msgctxt "setupKeepOpen"
+msgid "Keep hifz open; stopped, it goes on from where it was next time."
+msgstr ""
+
+msgctxt "setupFailed"
+msgid "It stopped: {error}"
+msgstr ""
+
+msgctxt "tryAgain"
+msgid "Try again"
+msgstr ""
+
+msgctxt "libraryReady"
+msgid "The library is ready."
+msgstr ""
+
 #. The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); Qalun 'an Nafi' is the mushaf's riwaya
 msgctxt "quoteExactTitle"
 msgid "letter for letter as in the verified text (Qalun 'an Nafi')."

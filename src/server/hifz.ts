@@ -8,8 +8,12 @@
 // read): the agents are stopped and the next message starts new ones, so nothing runs on old settings or an
 // old text.
 
+import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, unwatchFile, watchFile } from "node:fs";
 import type { AddressInfo } from "node:net";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { librarySetup, withLibrary } from "../library-setup.ts";
 import { DatabaseSync } from "node:sqlite";
 import { chatServer, speech, type AgentSpec, type ChatServer } from "@sigmasd/acp-chat";
 import { libraryReader, type Library } from "../library.ts";
@@ -166,6 +170,15 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     });
   }
 
+  // the classical library set up from the page, where it isn't: into the config's folder if it names one,
+  // else ~/Shamela (the desktop app lets the user pick another); the server opens it once it's named
+  const setup = librarySetup({
+    folder: loadConfig(options.configFile).shamela ?? join(homedir(), "Shamela"),
+    lookup: (folder, progress, signal) => lookup(options.tools("shamela-meta"), folder, progress, signal),
+    configure: (folder) => withLibrary(options.configFile, folder),
+    log: say,
+  });
+
   // the guard needs the port, known once listening: the handler is made then
   let handler: (request: Request) => Promise<Response> = async () => new Response(null, { status: 503 });
   let server;
@@ -184,6 +197,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     port,
     chat: (request) => current.chat.handle(request),
     library: () => current.books,
+    setup,
     ...(options.prepare ? { prepare: options.prepare } : {}),
     ...(options.desktop ? { desktop: options.desktop } : {}),
   });
@@ -198,4 +212,41 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       server.close();
     },
   };
+}
+
+/** The library's lookup table, built by app/shamela-meta.ts in a process of its own: its progress as it goes. */
+function lookup(
+  run: ReturnType<ToolCommand>,
+  folder: string,
+  progress: (done: number, total: number) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(run.command, [...run.args, folder], {
+      env: { ...process.env, ...run.env },
+      stdio: ["ignore", "pipe", "pipe"],
+      signal,
+    });
+    let rest = "";
+    let problem = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      const lines = (rest + chunk).split("\n");
+      rest = lines.pop() ?? "";
+      for (const line of lines) {
+        try {
+          const report = JSON.parse(line) as { done?: number; total?: number };
+          if (report.done !== undefined && report.total) progress(report.done, report.total);
+        } catch {
+          // not a report
+        }
+      }
+    });
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk: string) => (problem = (problem + chunk).slice(-2000)));
+    child.once("error", reject);
+    child.once("close", (code) =>
+      code === 0 ? resolve() : reject(new Error(`the lookup table: ${problem.trim() || `exit ${code}`}`)),
+    );
+  });
 }

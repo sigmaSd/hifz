@@ -68,10 +68,11 @@ export function loadConfig(file: string): Config {
 }
 
 /**
- * How the agent starts one of hifz's tool servers (MCP over stdio, a process of its own): Node on the script
- * in the checkout (checkoutTools), Electron's own Node on the bundled one in the desktop app.
+ * How hifz starts one of its scripts as a process of its own: the agent's tool servers (MCP over stdio), and
+ * the library's lookup builder (app/shamela-meta.ts). Node on the script in the checkout (checkoutTools),
+ * Electron's own Node on the bundled one in the desktop app.
  */
-export type ToolCommand = (script: "chat-tools" | "shamela-tools") => {
+export type ToolCommand = (script: "chat-tools" | "shamela-tools" | "shamela-meta") => {
   command: string;
   args: string[];
   env?: Record<string, string>;

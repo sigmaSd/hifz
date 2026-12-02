@@ -181,6 +181,19 @@ async function main() {
         update: () => update,
         install: installNow,
         download: () => void shell.openExternal(DOWNLOADS),
+        // the classical library's folder, when it's set up from the app: 30 GB, so on a disk of the user's
+        // choice
+        async chooseFolder() {
+          const settings: Electron.OpenDialogOptions = {
+            title: "Shamela",
+            defaultPath: app.getPath("home"),
+            properties: ["openDirectory", "createDirectory"],
+          };
+          const picked = mainWindow
+            ? await dialog.showOpenDialog(mainWindow, settings)
+            : await dialog.showOpenDialog(settings);
+          return picked.canceled ? null : (picked.filePaths[0] ?? null);
+        },
       },
       say: console.log,
     });
