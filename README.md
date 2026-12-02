@@ -91,13 +91,14 @@ link".
 
 ## Dictation (optional)
 
-In the desktop app and from the source. With a speech model, the chat has a microphone: speak a question in
-Arabic or English, and it's written into the box for you to check and send. It runs on this computer
-(transcribe.cpp, the engine of the Handy app, through acp-chat; the desktop app carries it): nothing leaves
-it. What it needs is the models, and ffmpeg, which turns the recording into what the engine reads
-(`sudo dnf install ffmpeg`, `sudo apt install ffmpeg`, `brew install ffmpeg`, `winget install ffmpeg`).
-The models go in the same folder on every system (on Windows, `.local\share\acp-chat\models` in your user
-folder):
+In the desktop app and from the source, the chat has a microphone: speak a question in Arabic or English, and
+it's written into the box for you to check and send. It runs on this computer (transcribe.cpp, the engine of
+the Handy app, through acp-chat; the desktop app carries it): nothing leaves it.
+
+It needs two models, 1.58 GB together. The first time, the microphone offers to download them (it says how
+big, shows the progress, and checks each file against its known sha256), into the same folder on every system:
+`~/.local/share/acp-chat/models` (on Windows, `.local\share\acp-chat\models` in your user folder), shared
+with acp-chat's other apps. Or download them yourself:
 
 ```bash
 mkdir -p ~/.local/share/acp-chat/models && cd ~/.local/share/acp-chat/models
@@ -105,12 +106,15 @@ curl -LO https://huggingface.co/handy-computer/cohere-transcribe-arabic-07-2026-
 curl -LO https://huggingface.co/handy-computer/lang-id-voxlingua107-ecapa-gguf/resolve/main/lang-id-voxlingua107-ecapa-Q8_0.gguf             # 27 MB
 ```
 
+It also needs ffmpeg, which turns the recording into what the engine reads (`sudo dnf install ffmpeg`,
+`sudo apt install ffmpeg`, `brew install ffmpeg`, `winget install ffmpeg`).
+
 The first is Cohere Transcribe Arabic: about a second for a sentence on an iGPU, and fewer errors than Whisper
 in both languages (11% and 1.3% of words, against 15.5% and 2%, in transcribe.cpp's catalog), but it must be
 told which. Next to the microphone: **Auto**, where the second (a 27 MB language identifier) tells, or
-**العربية** / **English**. hifz turns dictation on when the first is there (or the model its config names as
-`"speech"`: `local/config.json`, or `config.json` in the desktop app's data folder), and says so when it starts
-(the desktop app, in `journal.log` there).
+**العربية** / **English**. A model of your own instead: name it as `"speech"` in the config
+(`local/config.json`, or `config.json` in the desktop app's data folder); hifz then uses it when it's there,
+and doesn't offer the download.
 
 ## The classical library (optional)
 

@@ -26,6 +26,23 @@ export const SPEECH_MODEL = `${homedir()}/.local/share/acp-chat/models/cohere-tr
 /** Tells Arabic from English for Auto (VoxLingua107, 27 MB). Without it, Auto means Arabic. */
 export const SPEECH_IDENTIFY_MODEL = `${homedir()}/.local/share/acp-chat/models/lang-id-voxlingua107-ecapa-Q8_0.gguf`;
 
+/**
+ * Where the two models come from, when they aren't on this computer: the chat's microphone offers to fetch
+ * them (acp-chat checks each against its sha256, Hugging Face's own for the file).
+ */
+export const SPEECH_SOURCES = {
+  [SPEECH_MODEL]: {
+    url: "https://huggingface.co/handy-computer/cohere-transcribe-arabic-07-2026-gguf/resolve/main/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf",
+    sha256: "4671080cd10ffc6166e1e1b36216f9b51e1455f170d55c59cff7b81332ad4621",
+    bytes: 1_558_162_848,
+  },
+  [SPEECH_IDENTIFY_MODEL]: {
+    url: "https://huggingface.co/handy-computer/lang-id-voxlingua107-ecapa-gguf/resolve/main/lang-id-voxlingua107-ecapa-Q8_0.gguf",
+    sha256: "063e6cb0af3d53085fc7d68356dfde5ecee2ffa7bc79855f7e4ff930081bfe3a",
+    bytes: 26_693_632,
+  },
+};
+
 /** The languages offered to pick for dictation, beside Auto. */
 export const DICTATION_LANGUAGES = ["ar", "en"];
 

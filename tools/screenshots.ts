@@ -36,7 +36,14 @@ const SOURCE_MARKS = `(async () => {
   await new Promise((r) => setTimeout(r, 1500));
   [...root.querySelectorAll("a.check")].find((a) => !a.textContent.trim().endsWith("✓"))?.scrollIntoView({ block: "center" });
 })()`;
+/** The microphone pressed with no speech model on the computer: its download offered. */
+const SET_UP_DICTATION = `(async () => {
+  const root = document.querySelector("acp-chat").shadowRoot;
+  root.querySelector(".mic").click();
+})()`;
 const SHOTS: Shot[] = [
+  // 0.1.2: dictation set up from the microphone (run with HOME on a folder without the models)
+  { name: "setup-light", path: VERSE, theme: "light", before: SET_UP_DICTATION },
   // 0.1.1: the quote marks in Arabic, and the microphone in the desktop app
   { name: "marks-light", path: VERSE, theme: "light", before: SOURCE_MARKS },
   // 0.1.0's

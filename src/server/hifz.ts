@@ -21,6 +21,7 @@ import {
   loadConfig,
   SPEECH_IDENTIFY_MODEL,
   SPEECH_MODEL,
+  SPEECH_SOURCES,
   type ToolCommand,
 } from "./setup.ts";
 import { site, type SiteOptions } from "./site.ts";
@@ -83,11 +84,13 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       throw new Error(
         `classical library: ${missing}. Fix ${options.configFile}, or remove "shamela" from it`,
       );
-    // dictation (the panel's microphone), when the speech model is here: transcribe.cpp runs it on this
-    // computer, in Arabic or English: picked next to the microphone, or identified when it's Auto
+    // dictation (the panel's microphone): transcribe.cpp runs it on this computer, in Arabic or English, picked
+    // next to the microphone or identified when it's Auto. The shared models, when they aren't here yet, are
+    // offered for download by the microphone itself; a model of the config's own only when it's there.
     const here = (file: string) => (existsSync(file) ? file : null);
-    const dictation = options.speech ? here(config.speech ?? SPEECH_MODEL) : null;
-    const identify = here(SPEECH_IDENTIFY_MODEL);
+    const own = config.speech !== undefined;
+    const dictation = !options.speech ? null : own ? here(config.speech!) : SPEECH_MODEL;
+    const identify = own ? here(SPEECH_IDENTIFY_MODEL) : SPEECH_IDENTIFY_MODEL;
     const log = (line: string) => {
       if (process.env.HIFZ_DEBUG) console.error(line);
     };
@@ -104,6 +107,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
               ...(identify ? { identify } : {}),
               ...(options.ffmpeg ? { ffmpeg: options.ffmpeg } : {}),
               ...(options.speechWorker ? { worker: options.speechWorker } : {}),
+              ...(own ? {} : { sources: SPEECH_SOURCES }),
               log,
             }),
             dictationLanguages: DICTATION_LANGUAGES,
@@ -135,7 +139,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     [
       c.library ? `Classical library: ${c.library}` : `No classical library (${options.configFile})`,
       c.speech
-        ? `Dictation: ${c.speech}`
+        ? `Dictation: ${c.speech}${existsSync(c.speech) ? "" : " (not downloaded yet: the microphone offers it)"}`
         : options.speech
           ? `No dictation (no speech model at ${SPEECH_MODEL})`
           : "No dictation here",
