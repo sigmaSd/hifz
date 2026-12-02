@@ -7,18 +7,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
 import {
+  COMMON,
+  RANKED,
   chunkWith,
   citeOf,
   findQuote,
   normalizeShamela,
+  searchSteps,
   shamelaTools,
   withoutOverlap,
 } from "../src/shamela.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "hifz-shamela-"));
 
-// [rowid, book, page, text]
+// [rowid, book, page, text]; book 9's passages aren't consecutive (a real book's are), around book 7's
 const passages: [number, number, string, string][] = [
+  [10, 9, "V02P044", "باب الامالة عند القراء"],
   [11, 7, "V01P010", "قال المفسر الصلاه الوسطي هي صلاه العصر في قول اكثر اهل العلم"],
   [12, 7, "V01P011", "وقال اخرون هي صلاه الصبح وقيل غير ذلك"],
   [13, 7, "V01P012", "والقول الاول اصح لحديث رواه الشيخان"],
@@ -73,16 +77,60 @@ test("shamela: queries are normalized like the index (marks, alif forms, ta marb
 
 test("shamela: search finds passages by words in any spelling, with their book, page and chunk id", () => {
   const found = run("search", { query: "الصلاة الوسطى" });
-  expect(found).toMatch(/^1 results \(all terms/);
+  expect(found).toMatch(/^1 results \(all words near each other: 1; all words: 0; any word: 0\):/);
   expect(found).toContain("[chunk 11] تفسير مثال — مؤلف اول (vol 1, p 10) · التفسير · book_id=7");
   expect(found).toContain("«الصلاه» «الوسطي»");
   // all words first, then any of them
-  expect(run("search", { query: "صلاه القراء" })).toContain("then any term");
+  expect(run("search", { query: "صلاه القراء" })).toMatch(/^4 results \(.*all words: 0; any word: 4\)/);
   // a quoted phrase is exact; filters narrow
   expect(run("search", { query: '"صلاه الصبح"' })).toContain("[chunk 12]");
   expect(run("search", { query: "صلاه", category: "التجويد والقراءات" })).toMatch(/^No results/);
   expect(run("search", { query: "القراء", book_id: 9 })).toContain("[chunk 21]");
+  expect(run("search", { query: "القراء", book_id: 9 })).toContain("[chunk 10]");
+  expect(run("search", { query: "صلاه", category: "التفسير" })).toMatch(/^2 results/);
+  expect(run("search", { query: "صلاه", book_id: 9 })).toMatch(/^No results/);
   expect(run("search", { query: "؟ !" })).toBe("Empty query.");
+});
+
+test("shamela: no passage has all the words: those with most of them first, then those with any", () => {
+  const found = run("search", { query: "الوسطى العصر الشيخان" });
+  expect(found).toMatch(/^2 results \(.*all words: 0; 2 of the 3 words: 1; any word: 1\)/);
+  expect(found.indexOf("[chunk 11]")).toBeLessThan(found.indexOf("[chunk 13]"));
+});
+
+test("shamela: a search's steps, closest first; very common words out of 'k of n' and 'any word'", () => {
+  const words = (...ns: number[]) => ns.map((n, i) => ({ part: `"w${i}"`, n }));
+  expect(searchSteps(words(5)).map((s) => s.label)).toEqual(["the query"]);
+  const steps = searchSteps(words(10, 20, 30, 40));
+  expect(steps.map((s) => s.label)).toEqual([
+    "all words near each other",
+    "all words",
+    "3 of the 4 words",
+    "2 of the 4 words",
+    "any word",
+  ]);
+  expect(steps[0].match).toBe('NEAR("w0" "w1" "w2" "w3", 10)');
+  // each word in as many of the groups, so BM25 ranks them as the plain OR of the words
+  for (const step of steps.slice(2, 4))
+    expect(new Set(["w0", "w1", "w2", "w3"].map((w) => step.match.split(w).length)).size).toBe(1);
+  // a word in most passages: in "all words" only; "any word" takes the rarest, as many as are ranked
+  const common = searchSteps(words(COMMON + 1, 10, RANKED - 5, 20));
+  expect(common.map((s) => s.label)).toEqual([
+    "all words near each other",
+    "all words",
+    'all words besides "w0"',
+    '2 of the 3 words besides "w0"',
+    'any of "w1" "w3"',
+  ]);
+  expect(common[1].match).toBe('"w0" AND "w1" AND "w2" AND "w3"');
+  expect(common[2].match).toBe('("w1" AND "w2" AND "w3")');
+  // too many groups: on to "any word"
+  expect(searchSteps(words(1, 2, 3, 4, 5, 6, 7)).map((s) => s.label)).toEqual([
+    "all words near each other",
+    "all words",
+    "6 of the 7 words",
+    "any word",
+  ]);
 });
 
 test("shamela: read gives the passage with its neighbours in the same book", () => {
@@ -96,7 +144,7 @@ test("shamela: read gives the passage with its neighbours in the same book", () 
 
 test("shamela: books by title or author, and the categories", () => {
   expect(run("find_books", { query: "القراءات" })).toBe(
-    "book_id=9 · كتاب القراءات — مؤلف ثان · التجويد والقراءات · 1 chunks",
+    "book_id=9 · كتاب القراءات — مؤلف ثان · التجويد والقراءات · 2 chunks",
   );
   expect(run("find_books", { query: "مؤلف", category: "التفسير" })).toContain("book_id=7");
   expect(run("find_books", { query: "لا يوجد" })).toBe("No matching books.");
