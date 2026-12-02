@@ -40,7 +40,7 @@ const books: Record<number, [string, string, string]> = {
     "INSERT INTO chunks(rowid, text_norm, point_id, book_id, title, author, page, category_ar) VALUES (?,?,?,?,?,?,?,?)",
   );
   for (const [rowid, book, page, text] of passages)
-    add.run(rowid, text, `p${rowid}`, String(book), ...books[book].slice(0, 2), page, books[book][2]);
+    add.run(rowid, text, `p${rowid}`, book, ...books[book].slice(0, 2), page, books[book][2]);
   fts.close();
   const meta = new DatabaseSync(join(folder, "meta.db"));
   meta.exec(`CREATE TABLE chunk(rowid INTEGER PRIMARY KEY, book_id INT, page TEXT, seq INT);

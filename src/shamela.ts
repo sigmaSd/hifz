@@ -169,7 +169,7 @@ type Hit = {
  * books too, so FTS5 only walks that range and never reads a passage to check its category. `check` is the
  * filter on the passages themselves, for an index where they aren't consecutive.
  */
-type Range = { lo: number; hi: number; check: string; args: string[] };
+type Range = { lo: number; hi: number; check: string; args: (string | number)[] };
 
 const integer = (description: string) => ({ type: "integer" as const, description });
 const clamp = (value: unknown, min: number, max: number, fallback: number) =>
@@ -205,7 +205,7 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
         r.lo === null || r.hi === null
           ? { lo: 1, hi: 0, check: "", args: [] }
           : { lo: r.lo, hi: r.hi, check: r.n === r.hi - r.lo + 1 ? "" : check, args: [] };
-      if (range.check) range.args = [String(value)];
+      if (range.check) range.args = [value];
       spans.set(key, range);
     }
     return range;
@@ -229,7 +229,8 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
           " AND category_ar = ?",
         ),
       );
-    if (typeof book === "number") narrow(span(`b${book}`, "WHERE c.book_id = ?", book, " AND book_id = ?"));
+    if (typeof book === "number")
+      narrow(span(`b${book}`, "WHERE c.book_id = ?", book, " AND book_id = CAST(? AS INTEGER)"));
     return range;
   };
 
