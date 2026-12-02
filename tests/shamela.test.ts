@@ -99,22 +99,28 @@ test("shamela: no passage has all the words: those with most of them first, then
 });
 
 test("shamela: a search's steps, closest first; very common words out of 'k of n' and 'any word'", () => {
-  const words = (...ns: number[]) => ns.map((n, i) => ({ part: `"w${i}"`, n }));
-  expect(searchSteps(words(5)).map((s) => s.label)).toEqual(["the query"]);
-  const steps = searchSteps(words(10, 20, 30, 40));
-  expect(steps.map((s) => s.label)).toEqual([
+  // the words "w0", "w1"..., each in that many passages
+  const steps = (...ns: number[]) => [
+    ...searchSteps(
+      ns.map((_, i) => `"w${i}"`),
+      (part) => ns[Number(/\d+/.exec(part)![0])],
+    ),
+  ];
+  expect(steps(5).map((s) => s.label)).toEqual(["the query"]);
+  const all = steps(10, 20, 30, 40);
+  expect(all.map((s) => s.label)).toEqual([
     "all words near each other",
     "all words",
     "3 of the 4 words",
     "2 of the 4 words",
     "any word",
   ]);
-  expect(steps[0].match).toBe('NEAR("w0" "w1" "w2" "w3", 10)');
+  expect(all[0].match).toBe('NEAR("w0" "w1" "w2" "w3", 10)');
   // each word in as many of the groups, so BM25 ranks them as the plain OR of the words
-  for (const step of steps.slice(2, 4))
+  for (const step of all.slice(2, 4))
     expect(new Set(["w0", "w1", "w2", "w3"].map((w) => step.match.split(w).length)).size).toBe(1);
   // a word in most passages: in "all words" only; "any word" takes the rarest, as many as are ranked
-  const common = searchSteps(words(COMMON + 1, 10, RANKED - 5, 20));
+  const common = steps(COMMON + 1, 10, RANKED - 5, 20);
   expect(common.map((s) => s.label)).toEqual([
     "all words near each other",
     "all words",
@@ -125,12 +131,20 @@ test("shamela: a search's steps, closest first; very common words out of 'k of n
   expect(common[1].match).toBe('"w0" AND "w1" AND "w2" AND "w3"');
   expect(common[2].match).toBe('("w1" AND "w2" AND "w3")');
   // too many groups: on to "any word"
-  expect(searchSteps(words(1, 2, 3, 4, 5, 6, 7)).map((s) => s.label)).toEqual([
+  expect(steps(1, 2, 3, 4, 5, 6, 7).map((s) => s.label)).toEqual([
     "all words near each other",
     "all words",
     "6 of the 7 words",
     "any word",
   ]);
+  // how common the words are is only asked past "all words"
+  const asked: string[] = [];
+  const lazy = searchSteps(['"a"', '"b"'], (part) => (asked.push(part), 1));
+  lazy.next();
+  lazy.next();
+  expect(asked).toEqual([]);
+  lazy.next();
+  expect(asked).toEqual(['"a"', '"b"']);
 });
 
 test("shamela: read gives the passage with its neighbours in the same book", () => {

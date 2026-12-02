@@ -111,18 +111,22 @@ const binomial = (n: number, k: number): number => (k === 0 ? 1 : (binomial(n - 
 
 /**
  * A search's steps, the closest matches first, each an FTS5 query: the words near each other, all of them, all
- * but one, all but two... and last, any of them. `words`: the query's FTS5 terms, each with the number of
- * passages it is in. BM25 weighs each word alike in "k of n" (every word is in as many of its ORed groups), so
- * that step ranks its passages as the plain OR of the words would; "any word" takes the rarest words, as many
- * as RANKED passages hold (the others would only be ranked below them).
+ * but one, all but two... and last, any of them. `parts`: the query's FTS5 terms; `passages`: how many passages
+ * one is in, asked only past "all words". BM25 weighs each word alike in "k of n" (every word is in as many of
+ * its ORed groups), so that step ranks its passages as the plain OR of the words would; "any word" takes the
+ * rarest words, as many as RANKED passages hold (the others would only be ranked below them).
  */
-export function searchSteps(words: { part: string; n: number }[]): { label: string; match: string }[] {
-  const parts = words.map((w) => w.part);
-  if (parts.length === 1) return [{ label: "the query", match: parts[0] }];
-  const steps = [
-    { label: "all words near each other", match: `NEAR(${parts.join(" ")}, 10)` },
-    { label: "all words", match: parts.join(" AND ") },
-  ];
+export function* searchSteps(
+  parts: string[],
+  passages: (part: string) => number,
+): Generator<{ label: string; match: string }> {
+  if (parts.length === 1) {
+    yield { label: "the query", match: parts[0] };
+    return;
+  }
+  yield { label: "all words near each other", match: `NEAR(${parts.join(" ")}, 10)` };
+  yield { label: "all words", match: parts.join(" AND ") };
+  const words = parts.map((part) => ({ part, n: passages(part) }));
   const rare = words.filter((w) => w.n <= COMMON).map((w) => w.part);
   const common = words.filter((w) => w.n > COMMON).map((w) => w.part);
   const besides = common.length > 0 ? ` besides ${common.join(" ")}` : "";
@@ -131,24 +135,23 @@ export function searchSteps(words: { part: string; n: number }[]): { label: stri
     k >= 2 && binomial(rare.length, k) <= COMBINATIONS;
     k--
   )
-    steps.push({
+    yield {
       label: k === rare.length ? `all words${besides}` : `${k} of the ${rare.length} words${besides}`,
       match: combinations(rare, k)
         .map((c) => `(${c.join(" AND ")})`)
         .join(" OR "),
-    });
+    };
   const any: string[] = [];
-  let passages = 0;
-  for (const w of [...words].sort((a, b) => a.n - b.n)) {
-    if (any.length > 0 && passages + w.n > RANKED) break;
+  let total = 0;
+  for (const w of words.toSorted((a, b) => a.n - b.n)) {
+    if (any.length > 0 && total + w.n > RANKED) break;
     any.push(w.part);
-    passages += w.n;
+    total += w.n;
   }
-  steps.push({
+  yield {
     label: any.length === parts.length ? "any word" : `any of ${any.join(" ")}`,
     match: any.join(" OR "),
-  });
-  return steps;
+  };
 }
 
 type Book = { title: string; author: string; category: string; chunks: number };
@@ -297,12 +300,12 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
                 : ` ranked among the first ${RANKED} passages with them: add rarer words or a filter`),
           );
         };
-        // how many passages each word is in (up to COMMON), when there are steps after "all words"
-        const words = parts.map((part) => ({
-          part,
-          n: parts.length > 1 ? count(part, range, COMMON + 1).n : 0,
-        }));
-        for (const { label, match } of searchSteps(words)) if (found.length < limit) step(label, match);
+        // how many passages a word is in, up to COMMON + 1
+        const passages = (part: string) => count(part, range, COMMON + 1).n;
+        for (const { label, match } of searchSteps(parts, passages)) {
+          if (found.length >= limit) break;
+          step(label, match);
+        }
         if (found.length === 0)
           return "No results. Try other wordings or synonyms, fewer words, or no filters.";
         // the snippets mark every word of the query
