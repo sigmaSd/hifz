@@ -37,6 +37,7 @@ export const UI_SOURCE = {
   loading: "Loading the Quran…",
   loadFailed: "The Quran text could not be loaded. Reload the page.",
   suraHead: "Surah {name}",
+  suraNumber: "Sura {n}",
   versesCount: { one: "{n} verse", other: "{n} verses" },
   meccan: "Meccan",
   medinan: "Medinan",
@@ -103,6 +104,8 @@ export const UI_SOURCE = {
 
 /** Notes for translators (the "#." lines of the catalogs): what a {name} is, where a word appears. */
 export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
+  suraNumber:
+    "Under a sura's name at its start in the mushaf: its number in the mushaf's order (23 for Al-Mu'minun)",
   appName: "The app's name, in the browser tab",
   pageJuz: "Under the sura's name in the bar: the mushaf page shown and its juz",
   modeShow: "A test mode: the whole text shown",

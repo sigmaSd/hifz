@@ -136,6 +136,11 @@ msgctxt "suraHead"
 msgid "Surah {name}"
 msgstr "سورة {name}"
 
+#. Under a sura's name at its start in the mushaf: its number in the mushaf's order (23 for Al-Mu'minun)
+msgctxt "suraNumber"
+msgid "Sura {n}"
+msgstr "السورة {n}"
+
 msgctxt "versesCount"
 msgid "{n} verse"
 msgid_plural "{n} verses"

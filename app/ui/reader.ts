@@ -136,9 +136,9 @@ export class MushafReader {
         head.textContent = `سورة ${info.name}`;
         const small = document.createElement("small");
         small.dir = isArabic() ? "rtl" : "ltr";
-        // in Arabic: ٢٩ · ٦٩ آية · مكية; in English the name too, transliterated and translated
+        // in Arabic: السورة ٢٩ · ٦٩ آية · مكية; in English the name too, transliterated and translated
         small.textContent = [
-          num(v.sura),
+          t("suraNumber", { n: v.sura }).replace(/\d+/g, (d) => num(Number(d))),
           ...(isArabic() ? [] : [`${info.tname} · ${info.ename}`]),
           t("versesCount", { n: info.ayas }).replace(/\d+/g, (d) => num(Number(d))),
           t(info.type === "Meccan" ? "meccan" : "medinan"),
