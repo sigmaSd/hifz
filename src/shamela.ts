@@ -87,6 +87,73 @@ export function matchTerms(text: string): string[] {
   ];
 }
 
+/**
+ * Passages ranked at most in one step of a search (BM25 costs 5 µs a passage with the index in memory, 50 µs
+ * with it on disk, as the 23 GB of it mostly are): a step with more matches ranks only its first ones, in the
+ * library's order, and says so.
+ */
+export const RANKED = 50_000;
+/**
+ * A word in more passages than this (a sixth of them, like بن, قال, الله) doesn't count in the steps "k of the
+ * n words": they'd match far too much, and BM25 would read its passages once for each group it's in.
+ */
+export const COMMON = 2_000_000;
+/** A step "k of the n words" is an OR of every k words; past this many, the search goes on to "any word". */
+const COMBINATIONS = 20;
+
+function combinations<T>(items: T[], k: number): T[][] {
+  if (k === 0) return [[]];
+  if (items.length < k) return [];
+  const [first, ...rest] = items;
+  return [...combinations(rest, k - 1).map((c) => [first, ...c]), ...combinations(rest, k)];
+}
+const binomial = (n: number, k: number): number => (k === 0 ? 1 : (binomial(n - 1, k - 1) * n) / k);
+
+/**
+ * A search's steps, the closest matches first, each an FTS5 query: the words near each other, all of them, all
+ * but one, all but two... and last, any of them. `parts`: the query's FTS5 terms; `passages`: how many passages
+ * one is in, asked only past "all words". BM25 weighs each word alike in "k of n" (every word is in as many of
+ * its ORed groups), so that step ranks its passages as the plain OR of the words would; "any word" takes the
+ * rarest words, as many as RANKED passages hold (the others would only be ranked below them).
+ */
+export function* searchSteps(
+  parts: string[],
+  passages: (part: string) => number,
+): Generator<{ label: string; match: string }> {
+  if (parts.length === 1) {
+    yield { label: "the query", match: parts[0] };
+    return;
+  }
+  yield { label: "all words near each other", match: `NEAR(${parts.join(" ")}, 10)` };
+  yield { label: "all words", match: parts.join(" AND ") };
+  const words = parts.map((part) => ({ part, n: passages(part) }));
+  const rare = words.filter((w) => w.n <= COMMON).map((w) => w.part);
+  const common = words.filter((w) => w.n > COMMON).map((w) => w.part);
+  const besides = common.length > 0 ? ` besides ${common.join(" ")}` : "";
+  for (
+    let k = Math.min(rare.length, parts.length - 1);
+    k >= 2 && binomial(rare.length, k) <= COMBINATIONS;
+    k--
+  )
+    yield {
+      label: k === rare.length ? `all words${besides}` : `${k} of the ${rare.length} words${besides}`,
+      match: combinations(rare, k)
+        .map((c) => `(${c.join(" AND ")})`)
+        .join(" OR "),
+    };
+  const any: string[] = [];
+  let total = 0;
+  for (const w of words.toSorted((a, b) => a.n - b.n)) {
+    if (any.length > 0 && total + w.n > RANKED) break;
+    any.push(w.part);
+    total += w.n;
+  }
+  yield {
+    label: any.length === parts.length ? "any word" : `any of ${any.join(" ")}`,
+    match: any.join(" OR "),
+  };
+}
+
 type Book = { title: string; author: string; category: string; chunks: number };
 type Hit = {
   rowid: number;
@@ -97,6 +164,12 @@ type Hit = {
   category_ar: string;
   snip: string;
 };
+/**
+ * The passages a filter keeps, as a rowid range: every book's passages are consecutive, and every category's
+ * books too, so FTS5 only walks that range and never reads a passage to check its category. `check` is the
+ * filter on the passages themselves, for an index where they aren't consecutive.
+ */
+type Range = { lo: number; hi: number; check: string; args: (string | number)[] };
 
 const integer = (description: string) => ({ type: "integer" as const, description });
 const clamp = (value: unknown, min: number, max: number, fallback: number) =>
@@ -111,14 +184,80 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
   }
   const categories = [...new Set([...books.values()].map((b) => b.category).filter(Boolean))].sort();
 
-  const find = (match: string, where: string, args: (string | number)[], limit: number) =>
-    fts
-      .prepare(
-        `SELECT rowid, book_id, title, author, page, category_ar,
-                snippet(chunks, 0, '«', '»', ' … ', 48) AS snip
-         FROM chunks WHERE chunks MATCH ? ${where} ORDER BY bm25(chunks) LIMIT ?`,
-      )
-      .all(match, ...args, limit) as Hit[];
+  const statements = new Map<string, ReturnType<DatabaseSync["prepare"]>>();
+  const sql = (db: DatabaseSync, text: string) => {
+    const key = (db === fts ? "fts:" : "meta:") + text;
+    let statement = statements.get(key);
+    if (!statement) statements.set(key, (statement = db.prepare(text)));
+    return statement;
+  };
+
+  // the rowids of a category's or a book's passages: [lo, hi], and whether they are all of that range
+  const spans = new Map<string, Range>();
+  const span = (key: string, where: string, value: string | number, check: string): Range => {
+    let range = spans.get(key);
+    if (!range) {
+      const r = sql(
+        meta,
+        `SELECT min(c.rowid) AS lo, max(c.rowid) AS hi, count(*) AS n FROM chunk c ${where}`,
+      ).get(value) as { lo: number | null; hi: number | null; n: number };
+      range =
+        r.lo === null || r.hi === null
+          ? { lo: 1, hi: 0, check: "", args: [] }
+          : { lo: r.lo, hi: r.hi, check: r.n === r.hi - r.lo + 1 ? "" : check, args: [] };
+      if (range.check) range.args = [value];
+      spans.set(key, range);
+    }
+    return range;
+  };
+  const rangeOf = (category: unknown, book: unknown): Range => {
+    let range: Range = { lo: 0, hi: Number.MAX_SAFE_INTEGER, check: "", args: [] };
+    const narrow = (other: Range) => {
+      range = {
+        lo: Math.max(range.lo, other.lo),
+        hi: Math.min(range.hi, other.hi),
+        check: range.check + other.check,
+        args: [...range.args, ...other.args],
+      };
+    };
+    if (typeof category === "string" && category)
+      narrow(
+        span(
+          `c${category}`,
+          "JOIN book b USING (book_id) WHERE b.category = ?",
+          category,
+          " AND category_ar = ?",
+        ),
+      );
+    if (typeof book === "number")
+      narrow(span(`b${book}`, "WHERE c.book_id = ?", book, " AND book_id = CAST(? AS INTEGER)"));
+    return range;
+  };
+
+  // as integers: FTS5 ignores a rowid constraint on a real, which is how node:sqlite binds a number
+  const within = (range: Range) => `rowid BETWEEN CAST(? AS INTEGER) AND CAST(? AS INTEGER)${range.check}`;
+  /** How many passages match, up to `most`, and the last of them (in rowid order). */
+  const count = (match: string, range: Range, most: number) =>
+    sql(
+      fts,
+      `SELECT count(*) AS n, max(rowid) AS last FROM
+         (SELECT rowid FROM chunks WHERE chunks MATCH ? AND ${within(range)} LIMIT ?)`,
+    ).get(match, range.lo, range.hi, ...range.args, most) as { n: number; last: number | null };
+  // ranked without the passages' text (SQLite would read every candidate's): only the results need it
+  const ranked = (match: string, range: Range, limit: number) =>
+    (
+      sql(
+        fts,
+        `SELECT rowid FROM chunks WHERE chunks MATCH ? AND ${within(range)} ORDER BY bm25(chunks) LIMIT ?`,
+      ).all(match, range.lo, range.hi, ...range.args, limit) as { rowid: number }[]
+    ).map((r) => r.rowid);
+  const hit = (match: string, rowid: number) =>
+    sql(
+      fts,
+      `SELECT rowid, book_id, title, author, page, category_ar,
+              snippet(chunks, 0, '«', '»', ' … ', 48) AS snip
+       FROM chunks WHERE chunks MATCH ? AND rowid = CAST(? AS INTEGER)`,
+    ).get(match, rowid) as Hit;
   const chunkAt = meta.prepare("SELECT book_id, seq FROM chunk WHERE rowid = ?");
   const around = meta.prepare(
     "SELECT rowid FROM chunk WHERE book_id = ? AND seq BETWEEN ? AND ? ORDER BY seq",
@@ -139,33 +278,42 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
       optional: ["category", "book_id", "limit"],
       run: ({ query, category, book_id: book, limit: wanted }) => {
         const limit = clamp(wanted, 1, 20, 8);
-        let where = "";
-        const args: (string | number)[] = [];
-        if (typeof category === "string" && category) {
-          where += " AND category_ar = ?";
-          args.push(category);
-        }
-        if (typeof book === "number") {
-          where += " AND book_id = ?";
-          args.push(String(book));
-        }
         const parts = matchTerms(String(query ?? ""));
         if (parts.length === 0) return "Empty query.";
-        let rows = find(parts.join(" AND "), where, args, limit);
-        let mode = "all terms";
-        if (rows.length < limit && parts.length > 1) {
-          // widen: any of the terms
-          const seen = new Set(rows.map((r) => r.rowid));
-          rows = [
-            ...rows,
-            ...find(parts.join(" OR "), where, args, limit).filter((r) => !seen.has(r.rowid)),
-          ].slice(0, limit);
-          mode = "all terms, then any term";
+        const range = rangeOf(category, book);
+        const found: number[] = [];
+        const notes: string[] = [];
+        // a step's best passages after those found so far; only the first RANKED of a very common step's
+        const step = (label: string, match: string) => {
+          const { n, last } = count(match, range, RANKED);
+          const before = found.length;
+          if (n > 0)
+            for (const rowid of ranked(
+              match,
+              { ...range, hi: n < RANKED ? range.hi : last! },
+              limit + before,
+            ))
+              if (found.length < limit && !found.includes(rowid)) found.push(rowid);
+          notes.push(
+            `${label}: ${found.length - before}` +
+              (n < RANKED
+                ? ""
+                : ` ranked among the first ${RANKED} passages with them: add rarer words or a filter`),
+          );
+        };
+        // how many passages a word is in, up to COMMON + 1
+        const passages = (part: string) => count(part, range, COMMON + 1).n;
+        for (const { label, match } of searchSteps(parts, passages)) {
+          if (found.length >= limit) break;
+          step(label, match);
         }
-        if (rows.length === 0)
+        if (found.length === 0)
           return "No results. Try other wordings or synonyms, fewer words, or no filters.";
+        // the snippets mark every word of the query
+        const all = parts.join(" OR ");
+        const rows = found.map((rowid) => hit(all, rowid));
         return [
-          `${rows.length} results (${mode}):`,
+          `${rows.length} results (${notes.join("; ")}):`,
           ...rows.map(
             (r) =>
               `\n[chunk ${r.rowid}] ${r.title} — ${r.author} (${citeOf(r.page)}) · ${r.category_ar} · book_id=${r.book_id}\n${r.snip}`,
