@@ -11,7 +11,6 @@
 import "@fontsource/amiri-quran/400.css";
 import type { AcpChat, ToolEvent } from "@sigmasd/acp-chat/element";
 import { readerAction } from "../../src/companion.ts";
-import { agentsNote } from "./agents.ts";
 import { desktopPage } from "./desktop.ts";
 import { parseRef, Quran, type QuranData } from "../../src/quran.ts";
 import { quoteChecker } from "../../src/quotes.ts";
@@ -35,7 +34,6 @@ async function start() {
   $("companion").setAttribute("hint", t("chatHint"));
   $("companion").setAttribute("heading", t("companion"));
   void desktopPage($("notice"));
-  void agentsNote($("agents-note"));
   await import("@sigmasd/acp-chat/element");
   const res = await fetch("/quran/quran.json");
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);

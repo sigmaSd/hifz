@@ -550,15 +550,6 @@ msgctxt "quoteOpenBook"
 msgid "Open it to read it in the book."
 msgstr ""
 
-#. Above the chat when no agent is installed; followed by links: Claude Code, Codex, opencode (programs' names, not translated)
-msgctxt "noAgent"
-msgid "To talk with the companion, install one of these on this computer and sign in with your account:"
-msgstr ""
-
-msgctxt "noAgentThen"
-msgid "Then start hifz again."
-msgstr ""
-
 #. The desktop app downloaded a new version: {version} is its number (0.2.0)
 msgctxt "updateReady"
 msgid "Hifz {version} is ready."

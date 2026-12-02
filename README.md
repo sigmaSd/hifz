@@ -149,7 +149,7 @@ and doesn't redistribute it.
 | `src/server/setup.ts` | What the agent gets: instructions, tool servers (and the library's, from the config) |
 | `src/server/hifz.ts` | The server: the page, the companion's routes, the library's, behind `src/server/site.ts` |
 | `src/data.ts` | Fetches the mushaf (checksums), builds `quran.json`, fetches the recitations' timings |
-| `shell/electron/` | The desktop app: the window (our own title bar), the server in its main process, the agents' adapters run on the user's own `claude` / `codex` (`src/clis.ts` finds them), updates, packaging (`builder.yml`) |
+| `shell/electron/` | The desktop app: the window (our own title bar), the server in its main process, the agents' adapters run on the user's own `claude` / `codex` (acp-chat's `adapter` option), updates, packaging (`builder.yml`) |
 | `tools/eval.ts`, `eval/` | Test questions for the companion, and the script that scores its answers |
 | `app/chat-tools.ts` | Serves those tools to the agent (MCP), which starts it as its own process |
 | `app/serve.ts` | The server from the checkout, in a browser: its state in `local/` |

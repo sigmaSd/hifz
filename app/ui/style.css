@@ -237,28 +237,6 @@ button.primary {
   border-color: var(--accent);
 }
 
-/* No agent installed: what to install, above the chat (app/ui/agents.ts) */
-.agents-note {
-  flex: none;
-  margin: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--accent-soft);
-}
-.agents-note p {
-  margin: 4px 0;
-}
-.agents-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  font-weight: 600;
-}
-.agents-links a {
-  color: var(--accent);
-}
-
 /* The recitation player: a slim row under the bar */
 .player {
   display: flex;

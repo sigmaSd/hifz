@@ -18,7 +18,7 @@ The desktop app is Electron around hifz's own server (`shell/electron/`): the ma
   - **The recitations' timings.** The first time the player needs a reciter, it fetches that reciter's timings
     from mp3quran.net, checked against the mushaf.
   - **Claude Code, Codex and opencode.** The adapters run on the person's own `claude` or `codex`
-    (`CLAUDE_CODE_EXECUTABLE`, `CODEX_PATH`), found on PATH and in the folders installers use (`src/clis.ts`).
+    (`CLAUDE_CODE_EXECUTABLE`, `CODEX_PATH`), found on PATH and in the folders installers use (acp-chat's `adapter` option).
     opencode speaks ACP itself. The adapters and the tool servers run on Electron's own Node
     (`ELECTRON_RUN_AS_NODE`), so no Node is needed.
   - **Dictation.** transcribe.cpp's native libraries (koffi) aren't packaged yet: it works from the source only.
