@@ -2,7 +2,7 @@
 // shown), light and/or dark, at 2× for sharp text. hifz runs on sample data (a scratch data folder, started
 // with --dev --no-window: HIFZ_USERDATA=<folder> electron . --dev --no-window), and this opens its page with
 // the printed link.
-//   electron tools/screenshots.ts '<link with ?token=…>' [out-dir]
+//   electron tools/screenshots.ts '<link with ?token=…>' [out-dir] [readme]
 // Only the page is captured, not the window's buttons around it. Edit SHOTS for the release at hand.
 // No top-level await before app is ready: Electron's ESM entry would hang (app.whenReady().then(main)).
 
@@ -49,7 +49,42 @@ const LIBRARY_SETUP = `(async () => {
   const where = document.querySelector(".lib-setup-where code");
   if (where) where.textContent = "/home/alex/Shamela";
 })()`;
-const SHOTS: Shot[] = [
+/** The middle-prayer chat opened from the History, from its start, then `then` (more of the page's script). */
+const withChat = (then = "") => `(async () => {
+  const root = document.querySelector("acp-chat").shadowRoot;
+  root.querySelector(".history").click();
+  await new Promise((r) => setTimeout(r, 800));
+  const chat = [...root.querySelectorAll(".past li")].find((li) => li.textContent.includes("الوسطى"));
+  (chat.querySelector("button, a") ?? chat).click();
+  await new Promise((r) => setTimeout(r, 1500));
+  for (const el of root.querySelectorAll("*")) if (el.scrollHeight > el.clientHeight + 20) el.scrollTop = 0;
+  ${then}
+})()`;
+
+/** The README's (docs/screenshots/): `electron tools/screenshots.ts '<link>' docs/screenshots readme`. */
+const README_SHOTS: Shot[] = [
+  { name: "companion", path: VERSE, theme: "light", before: withChat() },
+  {
+    name: "test",
+    path: "/#p=50",
+    theme: "light",
+    before: withChat(`document.querySelector('.modes [data-mode="first_word"]').click();`),
+  },
+  {
+    name: "study",
+    path: VERSE,
+    theme: "light",
+    before: withChat(`document.getElementById("study-open").click();`),
+  },
+  {
+    name: "listen",
+    path: "/#p=2",
+    theme: "light",
+    before: withChat(`document.getElementById("listen").click();`),
+  },
+  { name: "library", path: CITED, theme: "dark", before: withChat() },
+];
+const RELEASE_SHOTS: Shot[] = [
   // 0.1.3: the library set up from the app (run without "shamela" in the config)
   { name: "library-setup-light", path: VERSE, theme: "light", before: LIBRARY_SETUP },
   // 0.1.2: dictation set up from the microphone (run with HOME on a folder without the models)
@@ -65,9 +100,10 @@ const WIDTH = 1280,
   HEIGHT = 800,
   ZOOM = 2; // the page laid out at WIDTH×HEIGHT CSS px, captured at ZOOM×
 
-const [link, out = "docs/releases/images"] = process.argv.slice(2);
+const [link, out = "docs/releases/images", set = "release"] = process.argv.slice(2);
+const SHOTS = set === "readme" ? README_SHOTS : RELEASE_SHOTS;
 if (!link?.includes("?token=")) {
-  console.error("usage: electron tools/screenshots.ts '<link printed by --dev>' [out-dir]");
+  console.error("usage: electron tools/screenshots.ts '<link printed by --dev>' [out-dir] [readme]");
   process.exit(2);
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
