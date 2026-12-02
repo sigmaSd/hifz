@@ -14,9 +14,9 @@
     "serve": "node --watch-path=src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
     "ui": "node tools/build-data.ts && vp dev",
     "recitations": "node tools/fetch-recitations.ts",
-    "desktop": "vp build && vp pack && electron . --dev",
-    "dist": "node tools/dist-check.ts && vp build && vp pack && electron-builder --config shell/electron/builder.yml",
-    "appimage": "vp build && vp pack && electron-builder --config shell/electron/builder.yml --linux AppImage",
+    "desktop": "vp build && vp pack && node tools/speech-modules.ts && electron . --dev",
+    "dist": "node tools/dist-check.ts && vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml",
+    "appimage": "vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml --linux AppImage",
     "install-app": "vp run appimage && node tools/install.ts"
   },
   "dependencies": {

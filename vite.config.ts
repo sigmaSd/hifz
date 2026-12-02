@@ -2,7 +2,7 @@
 //   vp build   the page (app/ui/index.html and its scripts) → app/ui/dist/ (served by src/server/hifz.ts)
 //   vp pack    the desktop app's main process, and what it runs as processes of their own (the tool servers,
 //              the agents' adapters) → dist/app/, one file each with their dependencies in (the package
-//              carries no node_modules)
+//              carries no node_modules but dictation's: tools/speech-modules.ts)
 //   vp dev     the page alone from its sources (no companion: that needs `pnpm start`)
 //   vp check   format (Oxfmt), lint (Oxlint) and type-check (TypeScript 7) — at commit (.vite-hooks/pre-commit)
 //   vp lint    lint and type-check, no formatting: while editing

@@ -35,4 +35,5 @@ jobs:
       - if: runner.os == 'Linux'
         run: pnpm exec vp check
       - run: pnpm exec vp test
-      - run: pnpm exec vp build && pnpm exec vp pack
+      # and dictation's native packages for the package (dist/speech/: tools/speech-modules.ts)
+      - run: pnpm exec vp build && pnpm exec vp pack && node tools/speech-modules.ts

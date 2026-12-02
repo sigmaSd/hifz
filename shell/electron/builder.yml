@@ -1,8 +1,10 @@
 # Packaging hifz (`vp run dist`, after `vp build` and `vp pack`): electron-builder, into dist/packages/.
 # The package holds Electron, the bundled main process and what it starts (dist/app/: the tool servers and the
 # agents' adapters, unpacked from the archive so other processes can run them), the built page, the icon and
-# Tanzil's sura names (CC BY 3.0) — no node_modules: everything is bundled. Not the mushaf: the King Fahd
-# Complex's text and font are fetched on the first launch (src/data.ts), as they aren't in the repository.
+# Tanzil's sura names (CC BY 3.0). All bundled, but for dictation's engine and its native packages
+# (dist/speech/: acp-chat's speech-worker.mjs, transcribe-cpp, koffi and the system's prebuilt libraries;
+# tools/speech-modules.ts). Not the mushaf: the King Fahd Complex's text and font are fetched on the first
+# launch (src/data.ts), as they aren't in the repository.
 # Linux packages are built on Linux; Windows and macOS ones on those systems (or in CI, one runner each:
 # .github/workflows/release.yml).
 
@@ -23,10 +25,20 @@ files:
   - data/tanzil/quran-simple-clean.txt
   - package.json
   - "!**/node_modules/**"
+  # dictation's engine (acp-chat's speech-worker.mjs) and, in node_modules beside it, its native packages: the
+  # ones for the system and processor being built for (${platform} is darwin, linux or win32, as Node says).
+  # node_modules as a set of its own: inside another, the line above leaves it out.
+  - from: dist/speech/${platform}-${arch}
+    to: dist/speech
+  - from: dist/speech/${platform}-${arch}/node_modules
+    to: dist/speech/node_modules
 asar: true
-# run by other processes (Electron as Node: shell/electron/agents.ts, src/server/setup.ts), so on disk
+# run by other processes (Electron as Node: shell/electron/agents.ts, src/server/setup.ts, dictation's engine),
+# and native libraries (loaded by the system), so on disk
 asarUnpack:
   - dist/app/**
+  # matched against where files come from (dist/speech/<system>/), not where they go (dist/speech/)
+  - dist/speech/**
 
 linux:
   target: [AppImage, deb, rpm]
@@ -74,6 +86,9 @@ mac:
   # with an ad-hoc signature rejects Electron's own frameworks (electron-builder's docs).
   identity: "-"
   hardenedRuntime: false
+  # dictation: macOS asks the user, saying this, the first time the microphone is used
+  extendInfo:
+    NSMicrophoneUsageDescription: Hifz writes down what you dictate to the companion, on this Mac.
 
 # Where updates come from (shell/electron/updates.ts): the GitHub releases of sigmaSd/hifz. The package
 # carries app-update.yml, and each release latest-linux.yml (latest.yml, latest-mac.yml) next to the files.
