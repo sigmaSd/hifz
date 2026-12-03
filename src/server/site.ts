@@ -122,7 +122,7 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
           { headers: HEADERS },
         );
       if (request.method !== "POST") return text(405, "POST here.");
-      if (url.pathname === "/library/setup/start") setup.start();
+      if (url.pathname === "/library/setup/start") setup.start(url.searchParams.get("original") === "1");
       else if (url.pathname === "/library/setup/stop") setup.stop();
       else if (url.pathname === "/library/setup/choose" && options.desktop?.chooseFolder) {
         const folder = await options.desktop.chooseFolder();

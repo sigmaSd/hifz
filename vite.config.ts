@@ -34,6 +34,8 @@ export default defineConfig({
       "shamela-tools": "app/shamela-tools.ts",
       // the library's lookup table, built when it's set up from the app (src/library-setup.ts)
       "shamela-meta": "app/shamela-meta.ts",
+      // the library's original text, fetched when asked (src/library-original.ts)
+      "shamela-original": "app/shamela-original.ts",
       // the adapters, run on the user's own claude and codex (shell/electron/agents.ts)
       "claude-agent-acp": "node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js",
       "codex-acp": "node_modules/@agentclientprotocol/codex-acp/dist/index.js",

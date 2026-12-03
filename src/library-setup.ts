@@ -29,6 +29,7 @@ import { dirname, join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createZstdDecompress } from "node:zlib";
+import { SHAMELA_ORIGINAL } from "./library-original.ts";
 
 /** The dataset: where its parts are, each one's suffix, sha256 and size; what they unpack to. */
 export type Dataset = {
@@ -66,7 +67,7 @@ export const SHAMELA = {
   page: "https://huggingface.co/datasets/Maktabati/shamela-bm25",
 } satisfies Dataset;
 
-export type SetupStep = "idle" | "download" | "unpack" | "lookup" | "done" | "failed";
+export type SetupStep = "idle" | "download" | "unpack" | "lookup" | "original" | "done" | "failed";
 
 /** How the setup stands, for the page. */
 export type SetupState = {
@@ -83,6 +84,11 @@ export type SetupState = {
   page: string;
   download: number;
   size: number;
+  /**
+   * The books' own spelling (src/library-original.ts): whether it's here, which part of its step is under
+   * way, and its download, size on disk and page.
+   */
+  original: { here: boolean; phase?: "prepare" | "download"; download: number; size: number; page: string };
 };
 
 export type SetupOptions = {
@@ -90,6 +96,15 @@ export type SetupOptions = {
   folder: string;
   /** Builds meta.db in a process of its own, reporting how far (src/shamela-meta.ts). */
   lookup(folder: string, progress: (done: number, total: number) => void, signal: AbortSignal): Promise<void>;
+  /**
+   * Fetches the books' own spelling in a process of its own, reporting how far (src/library-original.ts);
+   * without it, it isn't offered.
+   */
+  original?: (
+    folder: string,
+    progress: (report: { phase: "prepare" | "download"; done: number; total: number }) => void,
+    signal: AbortSignal,
+  ) => Promise<void>;
   /** Names the library's folder in the config (the server then opens it). */
   configure(folder: string): void;
   dataset?: Dataset;
@@ -120,6 +135,13 @@ export function librarySetup(options: SetupOptions) {
   let progress: { done: number; total: number } | null = null;
   let error: string | undefined;
   let running: AbortController | null = null;
+  let phase: "prepare" | "download" | undefined;
+  /** The books' own spelling asked for with this run. */
+  let withOriginal = false;
+  const hasOriginal = (at: string) => existsSync(join(at, "original.db"));
+  /** It, as the remaining steps need on disk: the database, and the ids' table while it's built. */
+  // the ids' table is 1.3 GB (measured)
+  const originalNeed = (at: string) => (hasOriginal(at) ? 0 : SHAMELA_ORIGINAL.size + 1_500_000_000);
 
   const ready = (at: string) => existsSync(join(at, DATABASE)) && existsSync(join(at, "meta.db"));
   /** What the steps still to do will need on disk (the parts go once unpacked). */
@@ -160,7 +182,23 @@ export function librarySetup(options: SetupOptions) {
       const going = progress;
       await options.lookup(folder, (done, total) => Object.assign(going, { done, total }), signal);
     }
+    // the library opens now, while its own spelling comes
     options.configure(folder);
+    if (withOriginal && options.original && !hasOriginal(folder)) {
+      step = "original";
+      progress = { done: 0, total: 1 };
+      const going = progress;
+      await options.original(
+        folder,
+        (report) => {
+          phase = report.phase;
+          Object.assign(going, { done: report.done, total: report.total });
+        },
+        signal,
+      );
+      phase = undefined;
+      options.configure(folder); // again: the server opens original.db
+    }
     step = "done";
     progress = null;
   }
@@ -177,6 +215,13 @@ export function librarySetup(options: SetupOptions) {
         page: dataset.page,
         download,
         size: dataset.database + dataset.lookup,
+        original: {
+          here: hasOriginal(folder),
+          ...(phase ? { phase } : {}),
+          download: SHAMELA_ORIGINAL.download,
+          size: SHAMELA_ORIGINAL.size,
+          page: SHAMELA_ORIGINAL.page,
+        },
       };
     },
     /** Another folder, before it starts. */
@@ -186,16 +231,20 @@ export function librarySetup(options: SetupOptions) {
       step = "idle";
       error = undefined;
     },
-    /** Starts (or goes on with) the setup, unless it's under way. */
-    start(): void {
+    /**
+     * Starts (or goes on with) the setup, unless it's under way: with `original`, the books' own spelling too
+     * (alone, when the library is already here).
+     */
+    start(original = false): void {
       if (running) return;
-      if (ready(folder)) {
+      withOriginal = original && Boolean(options.original);
+      if (ready(folder) && (!withOriginal || hasOriginal(folder))) {
         options.configure(folder);
         step = "done";
         return;
       }
       const free = freeSpace(folder);
-      const needed = need(folder);
+      const needed = need(folder) + (withOriginal ? originalNeed(folder) : 0);
       if (free !== null && free < needed) {
         step = "failed";
         error = `not enough space: ${Math.ceil(needed / 1e9)} GB needed, ${Math.floor(free / 1e9)} GB free`;
@@ -206,7 +255,8 @@ export function librarySetup(options: SetupOptions) {
       running = controller;
       void run(controller.signal)
         .catch((failure: Error) => {
-          step = controller.signal.aborted ? "idle" : "failed";
+          step = controller.signal.aborted ? (ready(folder) ? "done" : "idle") : "failed";
+          phase = undefined;
           if (!controller.signal.aborted) error = failure.message;
           progress = null;
           options.log?.(`library setup: ${failure.message}`);

@@ -72,7 +72,7 @@ export function loadConfig(file: string): Config {
  * the library's lookup builder (app/shamela-meta.ts). Node on the script in the checkout (checkoutTools),
  * Electron's own Node on the bundled one in the desktop app.
  */
-export type ToolCommand = (script: "chat-tools" | "shamela-tools" | "shamela-meta") => {
+export type ToolCommand = (script: "chat-tools" | "shamela-tools" | "shamela-meta" | "shamela-original") => {
   command: string;
   args: string[];
   env?: Record<string, string>;

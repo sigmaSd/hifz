@@ -952,3 +952,18 @@ acp-chat {
 .lib-setup a {
   color: var(--accent);
 }
+.lib-setup-choice {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 1rem 0 0;
+}
+.lib-get-original {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}

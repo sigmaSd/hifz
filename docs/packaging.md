@@ -34,8 +34,8 @@ The desktop app is Electron around hifz's own server (`shell/electron/`): the ma
     agents' programs (acp-chat's `findProgram`), so one installed with Homebrew is found though a Mac app's
     PATH lacks it.
   - **The classical library.** Each user fetches it: the Library's setup page downloads it from the dataset
-    when asked (src/library-setup.ts, its lookup table built by the bundled `shamela-meta.mjs`), or by hand
-    (README).
+    when asked (src/library-setup.ts, its lookup table built by the bundled `shamela-meta.mjs`, the books' own
+    spelling fetched by `shamela-original.mjs`), or by hand (docs/development.md).
 
 ## Building
 

@@ -39,7 +39,8 @@ export function citeOf(page: string | null): string {
  * `earlier`, so the two read on without repeating.
  */
 export function withoutOverlap(earlier: string, later: string): string {
-  for (let size = Math.min(earlier.length, later.length, 200); size >= 12; size--) {
+  // up to 600 characters: the books' own spelling, with its vowel marks, runs about twice the index's
+  for (let size = Math.min(earlier.length, later.length, 600); size >= 12; size--) {
     if (earlier.endsWith(later.slice(0, size))) return later.slice(size);
   }
   return later;
@@ -49,7 +50,8 @@ export function withoutOverlap(earlier: string, later: string): string {
 export function findQuote(text: string, quote: string, from = 0): [number, number] | null {
   const wanted = tokens(quote);
   if (wanted.length === 0) return null;
-  const words = [...text.matchAll(/[\p{L}\p{N}_]+/gu)].map((m) => ({
+  // marks belong to their word (إِلَى in the books' own spelling)
+  const words = [...text.matchAll(/[\p{L}\p{M}\p{N}_]+/gu)].map((m) => ({
     word: normalizeShamela(m[0]),
     start: m.index,
     end: m.index + m[0].length,

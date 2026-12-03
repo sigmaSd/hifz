@@ -84,6 +84,16 @@ app). **Download** fetches the dataset's parts from a pinned revision, each chec
 resumed where it stopped, unpacks them, builds the lookup table, and names the folder in the config: the
 shelves appear, and the companion reads the books (src/library-setup.ts).
 
+**The books' own spelling.** The index keeps only a normalized copy, for searching: no vowel marks, ى written
+ي, the hamzas left out, ة as ه (الي for إلى). The same passages, as the books write them, are in
+[Maktabati/shamela-vectors](https://huggingface.co/datasets/Maktabati/shamela-vectors): the setup offers them
+as an option (ticked for a new library, a link under every page for one that's already there). Of that
+dataset's 96 Parquet files only two columns are fetched, each passage's id and text (5.7 GB of 43: the rest is
+embedding vectors), with HTTP ranges (hyparquet). Each passage is matched to the local one with the same id and
+kept only when their letters agree, then stored zstd-compressed in `original.db` beside the index, about 9 GB
+(src/library-original.ts, in a process of its own: app/shamela-original.ts). A page shows the books' own
+spelling when all its passages have it; search and the companion keep the index's text.
+
 Or by hand, into a folder of your own:
 
 ```bash

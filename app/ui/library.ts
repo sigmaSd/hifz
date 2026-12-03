@@ -139,6 +139,8 @@ export class Library {
 
   /** No library on this computer: the button sets it up. */
   #missing = false;
+  /** The setup is what's shown (its progress redrawn as it goes). */
+  #inSetup = false;
   #watching: ReturnType<typeof setInterval> | undefined;
 
   /** The setup: what it is, where it goes, the download as it goes. */
@@ -151,21 +153,32 @@ export class Library {
       return this.#failed(error);
     }
     if (asked !== this.#asked) return;
+    this.#inSetup = true;
     const post = async (what: string) => {
       const response = await fetch(`/library/setup/${what}`, { method: "POST" });
       if (response.ok) void this.showSetup((await response.json()) as Setup);
     };
+    const link = (name: string, href: string) => {
+      const a = make("a", "", name);
+      a.href = href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.dir = "ltr";
+      return a;
+    };
     const body: HTMLElement[] = [];
-    const intro = make("p", "lib-setup-intro", t("setupIntro"));
+    // the library here already: this is the offer of its books' own spelling
+    const spelling = !this.#missing;
     const from = make("p", "lib-setup-small");
-    const link = make("a", "", "Maktabati/shamela-bm25");
-    link.href = state.page;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.dir = "ltr";
-    from.append(t("setupFrom"), " ", link);
-    body.push(intro, from);
-    const running = state.step === "download" || state.step === "unpack" || state.step === "lookup";
+    if (spelling) {
+      body.push(make("p", "lib-setup-intro", t("originalIntro")));
+      from.append(t("originalFrom"), " ", link("Maktabati/shamela-vectors", state.original.page));
+    } else {
+      body.push(make("p", "lib-setup-intro", t("setupIntro")));
+      from.append(t("setupFrom"), " ", link("Maktabati/shamela-bm25", state.page));
+    }
+    body.push(from);
+    const running = ["download", "unpack", "lookup", "original"].includes(state.step);
     if (running) {
       const percent = state.total ? Math.floor(((state.done ?? 0) / state.total) * 100) : 0;
       const line =
@@ -175,16 +188,41 @@ export class Library {
               done: size(state.done ?? 0),
               total: size(state.total ?? 0),
             })
-          : t(state.step === "unpack" ? "setupUnpacking" : "setupIndexing", { percent: num(percent) });
+          : state.step === "original"
+            ? state.original.phase === "download"
+              ? t("originalFiles", { done: num(state.done ?? 0), total: num(state.total ?? 0) })
+              : t("originalPreparing", { percent: num(percent) })
+            : t(state.step === "unpack" ? "setupUnpacking" : "setupIndexing", { percent: num(percent) });
       const bar = make("progress", "lib-setup-bar");
       bar.max = state.total || 1;
       bar.value = state.done ?? 0;
       body.push(make("p", "lib-setup-step", line), bar, make("p", "lib-setup-small", t("setupKeepOpen")));
       body.push(button(t("stopDownload"), () => void post("stop"), "lib-setup-stop"));
       this.#watch();
-    } else if (state.step === "done") {
-      body.push(make("p", "lib-setup-step", t("libraryReady")));
+    } else if (state.step === "done" && (!spelling || state.original.here)) {
+      body.push(make("p", "lib-setup-step", t(spelling ? "originalReady" : "libraryReady")));
       this.#ready();
+    } else if (spelling) {
+      body.push(
+        make(
+          "p",
+          "",
+          t("originalSize", { download: size(state.original.download), disk: size(state.original.size) }),
+        ),
+      );
+      if (state.free !== null)
+        body.push(make("p", "lib-setup-small", t("setupFree", { free: size(state.free) })));
+      if (state.error) body.push(make("p", "lib-setup-error", t("setupFailed", { error: state.error })));
+      const actions = make("div", "lib-setup-actions");
+      actions.append(
+        button(
+          t(state.error ? "tryAgain" : "downloadLibrary"),
+          () => void post("start?original=1"),
+          "primary",
+        ),
+        button(t("backToBooks"), () => void this.showShelves()),
+      );
+      body.push(actions, make("p", "lib-setup-small", t("setupRights")));
     } else {
       const where = make("p", "lib-setup-where");
       const path = make("code", "", state.folder);
@@ -201,12 +239,26 @@ export class Library {
       if (state.free !== null)
         body.push(make("p", "lib-setup-small", t("setupFree", { free: size(state.free) })));
       if (state.error) body.push(make("p", "lib-setup-error", t("setupFailed", { error: state.error })));
+      // the books' own spelling too, asked for here (ticked: most will want it)
+      const choice = make("label", "lib-setup-choice");
+      const tick = make("input");
+      tick.type = "checkbox";
+      tick.checked = true;
+      choice.append(
+        tick,
+        " ",
+        t("originalChoice", { download: size(state.original.download), disk: size(state.original.size) }),
+      );
       const actions = make("div", "lib-setup-actions");
       actions.append(
-        button(t(state.error ? "tryAgain" : "downloadLibrary"), () => void post("start"), "primary"),
+        button(
+          t(state.error ? "tryAgain" : "downloadLibrary"),
+          () => void post(tick.checked ? "start?original=1" : "start"),
+          "primary",
+        ),
       );
       if (state.canChoose) actions.append(button(t("chooseFolder"), () => void post("choose")));
-      body.push(actions, make("p", "lib-setup-small", t("setupRights")));
+      body.push(choice, actions, make("p", "lib-setup-small", t("setupRights")));
     }
     this.#draw([make("div", "lib-setup", "")].map((box) => (box.append(...body), box)));
   }
@@ -215,16 +267,16 @@ export class Library {
   #watch() {
     if (this.#watching) return;
     this.#watching = setInterval(() => {
-      if (!this.isOpen || !this.#missing) return;
+      if (!this.isOpen || !this.#inSetup) return;
       void fetch("/library/setup")
         .then((response) => response.json() as Promise<Setup>)
         .then((state) => {
-          const running = state.step === "download" || state.step === "unpack" || state.step === "lookup";
+          const running = ["download", "unpack", "lookup", "original"].includes(state.step);
           if (!running) {
             clearInterval(this.#watching);
             this.#watching = undefined;
           }
-          if (this.#missing && this.isOpen && !this.#book) void this.showSetup(state);
+          if (this.isOpen && this.#inSetup) void this.showSetup(state);
         })
         .catch(() => {});
     }, 1000);
@@ -233,17 +285,22 @@ export class Library {
   /** Set up: the server opens it once the config names it (in a second or two); then its shelves. */
   #ready() {
     let tries = 0;
+    const spelling = !this.#missing;
     const look = () =>
       get<Shelf[]>("/library/shelves")
         .then((shelves) => {
           this.#shelves = shelves;
           this.#missing = false;
-          if (this.isOpen) void this.showShelves();
+          if (!this.isOpen || !this.#inSetup) return;
+          // back to the page being read (now in the books' own spelling), else the shelves
+          if (this.#book) void this.openBook(this.#book.id, this.#page?.index ?? 0);
+          else void this.showShelves();
         })
         .catch(() => {
           if (++tries < 20) setTimeout(look, 1000);
         });
-    setTimeout(look, 1000);
+    // the server reopens the library once the config is written again (it looks every 1.5 s)
+    setTimeout(look, spelling ? 3000 : 1000);
   }
 
   get isOpen() {
@@ -293,6 +350,7 @@ export class Library {
 
   async openBook(id: number, page = 0, highlight: Highlight = {}) {
     this.#show();
+    this.#inSetup = false;
     const asked = ++this.#asked;
     try {
       if (this.#book?.id !== id) {
@@ -326,6 +384,7 @@ export class Library {
 
   async showShelves(shelf: string | null = this.#shelf, query = this.#query) {
     this.#show();
+    this.#inSetup = false;
     this.#book = null;
     this.#page = null;
     this.#shelf = shelf;
@@ -500,7 +559,7 @@ export class Library {
         text,
         this.#pager(book, page),
         ...(marked ? [make("p", "hint", t("quoteMarked"))] : []),
-        make("p", "hint", t("sourceNote")),
+        page.original ? make("p", "hint", t("sourceNoteOriginal")) : this.#normalizedNote(),
       ],
       title,
       tools,
@@ -509,6 +568,16 @@ export class Library {
     if (mark) mark.scrollIntoView({ block: "center" });
     else body.scrollTop = 0;
     this.#pane.focus({ preventScroll: true });
+  }
+
+  /** Under a page in the index's spelling: what it is, and the offer of the books' own. */
+  #normalizedNote(): HTMLElement {
+    const note = make("p", "hint", t("sourceNote"));
+    note.append(
+      " ",
+      button(t("getOriginal"), () => void this.showSetup(), "lib-get-original"),
+    );
+    return note;
   }
 
   /** The page's text, the cited passage tinted and the quoted words marked. */

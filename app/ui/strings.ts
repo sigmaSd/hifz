@@ -149,6 +149,19 @@ export const UI_SOURCE = {
   setupFailed: "It stopped: {error}",
   tryAgain: "Try again",
   libraryReady: "The library is ready.",
+  // the books' own spelling (src/library-original.ts)
+  originalChoice:
+    "Also the books' own spelling, with ى, the hamzas and the vowel marks ({download} more to download, {disk} on this computer)",
+  originalIntro:
+    "The library's text is stored for searching: no vowel marks, ى written ي, the hamzas left out (الي for إلى). The books' own spelling can be added, and the pages then show it.",
+  originalFrom: "It comes from the same passages in the dataset",
+  originalSize: "A {download} download, {disk} on this computer.",
+  originalPreparing: "Getting ready… {percent}%",
+  originalFiles: "Fetching the books' own spelling… file {done} of {total}",
+  originalReady: "The books' own spelling is here.",
+  backToBooks: "Back to the books",
+  getOriginal: "Show the books' own spelling",
+  sourceNoteOriginal: "From the copy of al-Maktaba al-Shamela on this computer, in the books' own spelling.",
   // the marks beside the Arabic quoted in the companion's answers (src/quotes.ts): a short note, and its tooltip
   quoteExactTitle: "letter for letter as in the verified text (Qalun 'an Nafi').",
   quoteNoMarks: "no marks",
@@ -207,6 +220,10 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   setupFolder: "Followed by a folder's path",
   setupFree: "{free} is a size: the free space on the folder's disk",
   setupKeepOpen: "Under the download's progress",
+  originalChoice: "A checkbox on the library's setup; {download} and {disk} are sizes",
+  originalFrom: "Followed by the dataset's name, a link (Maktabati/shamela-vectors)",
+  originalFiles: "{done} and {total} are numbers of files (96 in all)",
+  getOriginal: "A button under a library page in the index's spelling: it offers the books' own",
   quoteExactTitle:
     "The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); Qalun 'an Nafi' is the mushaf's riwaya",
   quoteNoMarks: "Beside a verse quoted without its vowel marks (after ✓)",

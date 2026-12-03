@@ -125,12 +125,16 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       ? [
           new DatabaseSync(`${config.shamela}/bm25_shamela.db`, { readOnly: true }),
           new DatabaseSync(`${config.shamela}/meta.db`, { readOnly: true }),
+          // the books' own spelling, when it was fetched (src/library-original.ts)
+          ...(existsSync(`${config.shamela}/original.db`)
+            ? [new DatabaseSync(`${config.shamela}/original.db`, { readOnly: true })]
+            : []),
         ]
       : [];
     return {
       chat,
       library: config.shamela,
-      books: databases.length === 2 ? libraryReader(databases[0], databases[1]) : null,
+      books: databases.length >= 2 ? libraryReader(databases[0], databases[1], databases[2] ?? null) : null,
       speech: dictation,
       close() {
         chat.close();
@@ -174,7 +178,16 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
   // else ~/Shamela (the desktop app lets the user pick another); the server opens it once it's named
   const setup = librarySetup({
     folder: loadConfig(options.configFile).shamela ?? join(homedir(), "Shamela"),
-    lookup: (folder, progress, signal) => lookup(options.tools("shamela-meta"), folder, progress, signal),
+    lookup: (folder, progress, signal) =>
+      step(
+        options.tools("shamela-meta"),
+        "the lookup table",
+        folder,
+        (r) => progress(r.done, r.total),
+        signal,
+      ),
+    original: (folder, progress, signal) =>
+      step(options.tools("shamela-original"), "the original text", folder, progress, signal),
     configure: (folder) => withLibrary(options.configFile, folder),
     log: say,
   });
@@ -214,11 +227,15 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
   };
 }
 
-/** The library's lookup table, built by app/shamela-meta.ts in a process of its own: its progress as it goes. */
-function lookup(
+/**
+ * One of the library's setup steps, run by its script in a process of its own (app/shamela-meta.ts,
+ * app/shamela-original.ts): each JSON line it prints with a `total` is a report of how far it is.
+ */
+function step<Report extends { done: number; total: number }>(
   run: ReturnType<ToolCommand>,
+  what: string,
   folder: string,
-  progress: (done: number, total: number) => void,
+  report: (line: Report) => void,
   signal: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -235,8 +252,8 @@ function lookup(
       rest = lines.pop() ?? "";
       for (const line of lines) {
         try {
-          const report = JSON.parse(line) as { done?: number; total?: number };
-          if (report.done !== undefined && report.total) progress(report.done, report.total);
+          const parsed = JSON.parse(line) as Report;
+          if (parsed.done !== undefined && parsed.total) report(parsed);
         } catch {
           // not a report
         }
@@ -246,7 +263,7 @@ function lookup(
     child.stderr.on("data", (chunk: string) => (problem = (problem + chunk).slice(-2000)));
     child.once("error", reject);
     child.once("close", (code) =>
-      code === 0 ? resolve() : reject(new Error(`the lookup table: ${problem.trim() || `exit ${code}`}`)),
+      code === 0 ? resolve() : reject(new Error(`${what}: ${problem.trim() || `exit ${code}`}`)),
     );
   });
 }

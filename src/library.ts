@@ -6,6 +6,7 @@
 // words they share. The text is as the index stores it: no vowel marks, ة as ه, ى as ي.
 
 import type { DatabaseSync } from "node:sqlite";
+import { originalReader } from "./library-original.ts";
 import { normalizeShamela, withoutOverlap } from "./shamela.ts";
 
 export type BookInfo = { id: number; title: string; author: string; category: string };
@@ -15,6 +16,8 @@ export type Place = { volume: number | null; page: number | null; label: string 
 export type Book = BookInfo & { pages: Place[] };
 export type Page = {
   book: number;
+  /** The books' own spelling (src/library-original.ts), else the index's normalized text. */
+  original: boolean;
   /** Its index in the book's pages. */
   index: number;
   place: Place;
@@ -66,8 +69,16 @@ type Index = {
   pageOf: Map<number, number>;
 };
 
-/** `fts`: bm25_shamela.db; `meta`: meta.db. Both opened read-only. */
-export function libraryReader(fts: DatabaseSync, meta: DatabaseSync): Library {
+/**
+ * `fts`: bm25_shamela.db; `meta`: meta.db; `original`: original.db when the original text was fetched. All
+ * opened read-only.
+ */
+export function libraryReader(
+  fts: DatabaseSync,
+  meta: DatabaseSync,
+  original: DatabaseSync | null = null,
+): Library {
+  const originalOf = original ? originalReader(original) : () => null;
   const infos = new Map<number, BookInfo & { plain: string }>();
   for (const row of meta.prepare("SELECT book_id, title, author, category FROM book ORDER BY title").all()) {
     const r = row as { book_id: number; title: string; author: string; category: string };
@@ -167,20 +178,25 @@ export function libraryReader(fts: DatabaseSync, meta: DatabaseSync): Library {
       const built = index(book);
       const page = built?.pages[n];
       if (!built || !page) return null;
+      // the books' own spelling when the page's passages (and the one before) all have it; else the index's
+      const previous = n > 0 ? built.pages[n - 1].passages.at(-1)! : null;
+      const originals = [...(previous === null ? [] : [previous]), ...page.passages].map(originalOf);
+      const spelled = originals.every((text) => text !== null);
+      const shown = (id: number) => (spelled ? originalOf(id)! : text(id));
       // read on from the passage before it (the last of the page before), without the words they share
-      let before = n > 0 ? text(built.pages[n - 1].passages.at(-1)!) : "";
+      let before = previous === null ? "" : shown(previous);
       let joined = "";
       const passages: Page["passages"] = [];
       for (const id of page.passages) {
-        const whole = text(id);
-        const shown = before ? withoutOverlap(before, whole) : whole;
+        const whole = shown(id);
+        const rest = before ? withoutOverlap(before, whole) : whole;
         // no words shared: a space between them, so the last word of one and the first of the next stay apart
-        if (joined && shown === whole) joined += " ";
-        passages.push({ id, start: joined.length, end: joined.length + shown.length });
-        joined += shown;
+        if (joined && rest === whole) joined += " ";
+        passages.push({ id, start: joined.length, end: joined.length + rest.length });
+        joined += rest;
         before = whole;
       }
-      return { book, index: n, place: page.place, text: joined, passages };
+      return { book, index: n, original: spelled, place: page.place, text: joined, passages };
     },
     passage(id) {
       const row = bookOfChunk.get(id) as { book_id: number } | undefined;
