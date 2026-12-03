@@ -1,6 +1,6 @@
 {
   "name": "hifz",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "A Quran reader for memorizing (hifz), with a study companion (Claude, Codex or opencode, on your own subscription) that can open, read and compare verses.",
   "homepage": "https://github.com/sigmaSd/hifz",
@@ -17,7 +17,8 @@
     "desktop": "vp build && vp pack && node tools/speech-modules.ts && electron . --dev",
     "dist": "node tools/dist-check.ts && vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml",
     "appimage": "vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml --linux AppImage",
-    "install-app": "vp run appimage && node tools/install.ts"
+    "install-app": "vp run appimage && node tools/install.ts",
+    "install-dev": "node tools/install-dev.ts"
   },
   "dependencies": {
     "@agentclientprotocol/claude-agent-acp": "^0.113.0",
@@ -25,6 +26,7 @@
     "@fontsource/amiri-quran": "^5.3.0",
     "@sigmasd/acp-chat": "^0.4.0",
     "electron-updater": "6.8.11",
+    "hyparquet": "^1.33.2",
     "transcribe-cpp": "^0.5.2"
   },
   "devDependencies": {
