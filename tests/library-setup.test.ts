@@ -74,11 +74,12 @@ beforeAll(async () => {
     lookup: 100_000,
     page: "https://example.org/dataset",
   };
-});
+}, 60_000); // a slow Windows runner took over 10 s to make the made-up library
 afterAll(() => {
+  server.closeAllConnections();
   server.close();
   rmSync(folder, { recursive: true, force: true });
-});
+}, 60_000);
 
 const settled = async (setup: ReturnType<typeof librarySetup>) => {
   for (let n = 0; n < 500; n++) {
