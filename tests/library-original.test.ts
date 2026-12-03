@@ -3,7 +3,7 @@
 // left out), a stopped run going on from the files done, and the Library's pages shown in it when a page has
 // it whole. The text is made-up commentary, not scripture.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -111,4 +111,31 @@ test("original: matched by id and letters, a stopped run going on from the files
   // page 3: "e" didn't agree, so not kept either
   expect(reader.page(3, 2)!.original).toBe(false);
   for (const database of opened) database.close(); // Windows can't delete an open file
+});
+
+test("original: a download half done by hifz 0.1.4 (passages stored in place by rowid) is finished, nothing lost", async () => {
+  const half = join(folder, "half");
+  mkdirSync(half);
+  for (const file of ["bm25_shamela.db", "meta.db"]) copyFileSync(join(folder, file), join(half, file));
+  // the old layout: original(rowid, text), the first file done
+  const old = new DatabaseSync(join(half, "original.db.tmp"));
+  old.exec(`CREATE TABLE original(rowid INTEGER PRIMARY KEY, text BLOB);
+    CREATE TABLE done(file TEXT PRIMARY KEY, kept INT)`);
+  const { zstdCompressSync } = await import("node:zlib");
+  for (const n of [0, 1, 2])
+    old
+      .prepare("INSERT INTO original VALUES (?, ?)")
+      .run(n + 1, zstdCompressSync(Buffer.from(passages[n][3])));
+  old.prepare("INSERT INTO done VALUES (?, ?)").run("one.parquet", 3);
+  old.close();
+  const asked: string[] = [];
+  await buildOriginal(half, async (file) => (asked.push(file), files[file]), Object.keys(files));
+  expect(asked).toEqual(["two.parquet"]);
+  const opened = ["bm25_shamela.db", "meta.db", "original.db"].map(
+    (file) => new DatabaseSync(join(half, file), { readOnly: true }),
+  );
+  const reader = libraryReader(opened[0], opened[1], opened[2]);
+  expect(reader.page(3, 0)!.text).toBe(`${passages[0][3]} ${passages[1][3]}`);
+  expect(opened[2].prepare("SELECT count(*) AS n FROM passage").get()).toEqual({ n: 4 });
+  for (const database of opened) database.close();
 });

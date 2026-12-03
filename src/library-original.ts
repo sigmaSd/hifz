@@ -13,7 +13,11 @@
 //
 //   original-ids.db   while it runs: each local passage's id, rowid and fingerprint (one scan of the index)
 //   original.db.tmp   the passages fetched so far, and the files done
-//   original.db       the end: original(rowid, text)
+//   original.db       the end: passage(local, text), indexed by the local rowid
+//
+// Each file's passages are appended (they belong to books all over the index: written in place by rowid, each
+// file touched pages all over a growing database, and its journal grew to hundreds of MB a file); the index
+// is built once, at the end.
 
 import { createHash } from "node:crypto";
 import { existsSync, renameSync, rmSync } from "node:fs";
@@ -42,7 +46,7 @@ export function fingerprint(text: string): string {
 
 /** The original text of a local passage, when it's been fetched. */
 export function originalReader(db: DatabaseSync): (rowid: number) => string | null {
-  const get = db.prepare("SELECT text FROM original WHERE rowid = ?");
+  const get = db.prepare("SELECT text FROM passage WHERE local = ? LIMIT 1");
   return (rowid) => {
     const row = get.get(rowid) as { text: Uint8Array } | undefined;
     return row ? zstdDecompressSync(row.text).toString("utf8") : null;
@@ -61,13 +65,14 @@ export async function buildOriginal(
   const ids = prepareIds(folder, progress);
   const temporary = join(folder, "original.db.tmp");
   const out = new DatabaseSync(temporary);
-  out.exec(`CREATE TABLE IF NOT EXISTS original(rowid INTEGER PRIMARY KEY, text BLOB);
+  out.exec(`PRAGMA synchronous = NORMAL;
+    CREATE TABLE IF NOT EXISTS passage(local INTEGER, text BLOB);
     CREATE TABLE IF NOT EXISTS done(file TEXT PRIMARY KEY, kept INT)`);
   const doneFiles = new Set(
     (out.prepare("SELECT file FROM done").all() as { file: string }[]).map((row) => row.file),
   );
   const candidates = ids.prepare("SELECT rowid_local AS rowid, print FROM point WHERE uuid = ?");
-  const insert = out.prepare("INSERT OR REPLACE INTO original VALUES (?, ?)");
+  const insert = out.prepare("INSERT INTO passage VALUES (?, ?)");
   const finished = out.prepare("INSERT OR REPLACE INTO done VALUES (?, ?)");
   let kept = 0;
   // the next file is fetched while one is matched (the matching is synchronous: the fetch goes on meanwhile)
@@ -103,6 +108,11 @@ export async function buildOriginal(
       kept += here;
     }
     progress({ phase: "download", done: files.length, total: files.length });
+    // passages stored by an earlier version (hifz 0.1.4, in place by rowid): moved over, appended
+    if (out.prepare("SELECT 1 FROM sqlite_master WHERE name = 'original'").get())
+      out.exec("INSERT INTO passage SELECT rowid, text FROM original; DROP TABLE original");
+    // the index, once: a sort of small keys
+    out.exec("CREATE INDEX IF NOT EXISTS passage_local ON passage(local)");
   } finally {
     // closed however it ends: Windows can't rename (or delete) an open file, and a stopped run goes on later
     out.close();
