@@ -79,6 +79,22 @@ function size(bytes: number): string {
 
 type Setup = SetupState & { canChoose: boolean };
 
+const isRunning = (state: SetupState) => ["download", "unpack", "lookup", "original"].includes(state.step);
+const percentOf = (state: SetupState) =>
+  state.total ? Math.floor(((state.done ?? 0) / state.total) * 100) : 0;
+
+/** What the setup is doing, in a line: "Downloading… 34% (2.3 GB of 6.9 GB)". */
+function stepLine(state: SetupState): string {
+  const percent = num(percentOf(state));
+  if (state.step === "download")
+    return t("setupDownloading", { percent, done: size(state.done ?? 0), total: size(state.total ?? 0) });
+  if (state.step === "original")
+    return state.original.phase === "download"
+      ? t("originalFiles", { done: num(state.done ?? 0), total: num(state.total ?? 0) })
+      : t("originalPreparing", { percent });
+  return t(state.step === "unpack" ? "setupUnpacking" : "setupIndexing", { percent });
+}
+
 /** Where a page is, in the page's language: "Volume 1, page 728", "Page 45", "Introduction, page 3". */
 export function placeName(place: Place): string {
   if (place.page === null) return place.label;
@@ -107,10 +123,21 @@ export class Library {
   /** Each view asked for counts: an older one answering late is dropped. */
   #asked = 0;
 
-  constructor(pane: HTMLElement, toggle: HTMLButtonElement, hooks: LibraryHooks) {
+  #indicator: HTMLButtonElement | null;
+
+  constructor(
+    pane: HTMLElement,
+    toggle: HTMLButtonElement,
+    hooks: LibraryHooks,
+    indicator: HTMLButtonElement | null = null,
+  ) {
     this.#pane = pane;
     this.#toggle = toggle;
     this.#hooks = hooks;
+    this.#indicator = indicator;
+    // a setup under way (started before this page was loaded): followed in the bar
+    indicator?.addEventListener("click", () => void this.showSetup());
+    this.#track();
     pane.tabIndex = -1;
     try {
       const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as Saved | null;
@@ -141,7 +168,6 @@ export class Library {
   #missing = false;
   /** The setup is what's shown (its progress redrawn as it goes). */
   #inSetup = false;
-  #watching: ReturnType<typeof setInterval> | undefined;
 
   /** The setup: what it is, where it goes, the download as it goes. */
   async showSetup(state?: Setup) {
@@ -178,27 +204,15 @@ export class Library {
       from.append(t("setupFrom"), " ", link("Maktabati/shamela-bm25", state.page));
     }
     body.push(from);
-    const running = ["download", "unpack", "lookup", "original"].includes(state.step);
+    const running = isRunning(state);
     if (running) {
-      const percent = state.total ? Math.floor(((state.done ?? 0) / state.total) * 100) : 0;
-      const line =
-        state.step === "download"
-          ? t("setupDownloading", {
-              percent: num(percent),
-              done: size(state.done ?? 0),
-              total: size(state.total ?? 0),
-            })
-          : state.step === "original"
-            ? state.original.phase === "download"
-              ? t("originalFiles", { done: num(state.done ?? 0), total: num(state.total ?? 0) })
-              : t("originalPreparing", { percent: num(percent) })
-            : t(state.step === "unpack" ? "setupUnpacking" : "setupIndexing", { percent: num(percent) });
+      const line = stepLine(state);
       const bar = make("progress", "lib-setup-bar");
       bar.max = state.total || 1;
       bar.value = state.done ?? 0;
       body.push(make("p", "lib-setup-step", line), bar, make("p", "lib-setup-small", t("setupKeepOpen")));
       body.push(button(t("stopDownload"), () => void post("stop"), "lib-setup-stop"));
-      this.#watch();
+      this.#track();
     } else if (state.step === "done" && (!spelling || state.original.here)) {
       body.push(make("p", "lib-setup-step", t(spelling ? "originalReady" : "libraryReady")));
       this.#ready();
@@ -263,23 +277,43 @@ export class Library {
     this.#draw([make("div", "lib-setup", "")].map((box) => (box.append(...body), box)));
   }
 
-  /** While it's set up: the page redrawn each second, until it's done or stopped. */
-  #watch() {
-    if (this.#watching) return;
-    this.#watching = setInterval(() => {
-      if (!this.isOpen || !this.#inSetup) return;
-      void fetch("/library/setup")
-        .then((response) => response.json() as Promise<Setup>)
+  /**
+   * While it's set up (the pane open or not): its progress in the bar's indicator, and on the setup page when
+   * that's shown, every second until it's done or stopped.
+   */
+  #track() {
+    if (this.#tracking) return;
+    const look = () =>
+      fetch("/library/setup")
+        .then((response) => (response.ok ? (response.json() as Promise<Setup>) : null))
         .then((state) => {
-          const running = ["download", "unpack", "lookup", "original"].includes(state.step);
+          if (!state) return;
+          const running = isRunning(state);
+          this.#indicate(running ? state : null);
           if (!running) {
-            clearInterval(this.#watching);
-            this.#watching = undefined;
+            clearInterval(this.#tracking);
+            this.#tracking = undefined;
+            if (state.step === "done") this.#ready();
           }
           if (this.isOpen && this.#inSetup) void this.showSetup(state);
         })
         .catch(() => {});
-    }, 1000);
+    this.#tracking = setInterval(() => void look(), 1000);
+    void look();
+  }
+  #tracking: ReturnType<typeof setInterval> | undefined;
+
+  /** The bar's indicator: how far the library's setup is, a press away from its page; hidden when idle. */
+  #indicate(state: Setup | null) {
+    const chip = this.#indicator;
+    if (!chip) return;
+    chip.hidden = state === null;
+    if (!state) return;
+    const line = stepLine(state);
+    chip.title = line;
+    chip.setAttribute("aria-label", line);
+    chip.style.setProperty("--done", String(percentOf(state) / 100));
+    chip.querySelector(".lib-progress-text")!.textContent = `${num(percentOf(state))}%`;
   }
 
   /** Set up: the server opens it once the config names it (in a second or two); then its shelves. */

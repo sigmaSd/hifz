@@ -43,15 +43,21 @@ async function start() {
   // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
   const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
   // The classical library's books, read in the mushaf's place (app/ui/library.ts)
-  const library = new Library($("library-pane"), $<HTMLButtonElement>("library-open"), {
-    opened: () => {
-      study.close();
-      chat.maximized = false; // it's on the mushaf's side
-      $("reader-pane").hidden = true;
-      showTab("reader-pane");
+  const library = new Library(
+    $("library-pane"),
+    $<HTMLButtonElement>("library-open"),
+    {
+      opened: () => {
+        study.close();
+        chat.maximized = false; // it's on the mushaf's side
+        $("reader-pane").hidden = true;
+        showTab("reader-pane");
+      },
+      closed: () => ($("reader-pane").hidden = false),
     },
-    closed: () => ($("reader-pane").hidden = false),
-  });
+    // the library's download, followed in the bar
+    $<HTMLButtonElement>("library-progress"),
+  );
   // the Study drawer is over the mushaf: shown, the mushaf comes back
   $("study-open").addEventListener("click", () => library.close());
 

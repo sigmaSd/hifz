@@ -70,11 +70,23 @@ export async function buildOriginal(
   const insert = out.prepare("INSERT OR REPLACE INTO original VALUES (?, ?)");
   const finished = out.prepare("INSERT OR REPLACE INTO done VALUES (?, ?)");
   let kept = 0;
+  // the next file is fetched while one is matched (the matching is synchronous: the fetch goes on meanwhile)
+  const todo = files.filter((file) => !doneFiles.has(file));
+  const fetching = new Map<string, Promise<{ id: string; text: string }[]>>();
+  const fetch = (file: string | undefined) => {
+    if (!file || fetching.has(file)) return;
+    const pending = read(file);
+    pending.catch(() => {}); // awaited when its turn comes: its failure is said then
+    fetching.set(file, pending);
+  };
   try {
     for (const [n, file] of files.entries()) {
       progress({ phase: "download", done: n, total: files.length });
       if (doneFiles.has(file)) continue;
-      const passages = await read(file);
+      fetch(file);
+      fetch(todo[todo.indexOf(file) + 1]);
+      const passages = await fetching.get(file)!;
+      fetching.delete(file);
       let here = 0;
       out.exec("BEGIN");
       for (const { id, text } of passages) {

@@ -220,6 +220,8 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     describe: () => describe(current),
     close() {
       for (const [file] of watched) unwatchFile(file);
+      // a library download under way stops with hifz (its process with it); the next start goes on from it
+      setup.stop();
       current.close();
       server.closeAllConnections();
       server.close();

@@ -89,7 +89,16 @@ const ORIGINAL_OFFER = `(async () => {
   await new Promise((r) => setTimeout(r, 1500));
   document.querySelector(".lib-get-original").click();
 })()`;
+/** The bar while the library downloads: the ring shown as it is at 34% (sample data, no download made). */
+const DOWNLOAD_RING = `(async () => {
+  const chip = document.getElementById("library-progress");
+  chip.hidden = false;
+  chip.style.setProperty("--done", "0.34");
+  chip.querySelector(".lib-progress-text").textContent = "34%";
+})()`;
 const RELEASE_SHOTS: Shot[] = [
+  // 0.1.5: the library's download in the bar
+  { name: "download-ring-light", path: VERSE, theme: "light", before: DOWNLOAD_RING },
   // 0.1.4: the books' own spelling offered (a library without original.db)
   { name: "original-offer-light", path: CITED, theme: "light", before: ORIGINAL_OFFER },
   // 0.1.3: the library set up from the app (run without "shamela" in the config)

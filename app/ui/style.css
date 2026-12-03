@@ -967,3 +967,17 @@ acp-chat {
   font: inherit;
   cursor: pointer;
 }
+
+/* The library's download in the bar, while it runs: a ring that fills, and how far */
+.lib-progress {
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.lib-progress-ring {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--done, 0) * 360deg), var(--line) 0);
+  mask: radial-gradient(circle, transparent 4px, #000 5px);
+}
