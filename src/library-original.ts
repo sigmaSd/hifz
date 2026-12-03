@@ -70,28 +70,32 @@ export async function buildOriginal(
   const insert = out.prepare("INSERT OR REPLACE INTO original VALUES (?, ?)");
   const finished = out.prepare("INSERT OR REPLACE INTO done VALUES (?, ?)");
   let kept = 0;
-  for (const [n, file] of files.entries()) {
-    progress({ phase: "download", done: n, total: files.length });
-    if (doneFiles.has(file)) continue;
-    const passages = await read(file);
-    let here = 0;
-    out.exec("BEGIN");
-    for (const { id, text } of passages) {
-      const local = candidates.all(String(id)) as { rowid: number; print: string }[];
-      if (local.length === 0) continue;
-      const print = fingerprint(text);
-      for (const match of local.filter((row) => row.print === print)) {
-        insert.run(match.rowid, zstdCompressSync(Buffer.from(text, "utf8")));
-        here++;
+  try {
+    for (const [n, file] of files.entries()) {
+      progress({ phase: "download", done: n, total: files.length });
+      if (doneFiles.has(file)) continue;
+      const passages = await read(file);
+      let here = 0;
+      out.exec("BEGIN");
+      for (const { id, text } of passages) {
+        const local = candidates.all(String(id)) as { rowid: number; print: string }[];
+        if (local.length === 0) continue;
+        const print = fingerprint(text);
+        for (const match of local.filter((row) => row.print === print)) {
+          insert.run(match.rowid, zstdCompressSync(Buffer.from(text, "utf8")));
+          here++;
+        }
       }
+      finished.run(file, here);
+      out.exec("COMMIT");
+      kept += here;
     }
-    finished.run(file, here);
-    out.exec("COMMIT");
-    kept += here;
+    progress({ phase: "download", done: files.length, total: files.length });
+  } finally {
+    // closed however it ends: Windows can't rename (or delete) an open file, and a stopped run goes on later
+    out.close();
+    ids.close();
   }
-  progress({ phase: "download", done: files.length, total: files.length });
-  out.close();
-  ids.close();
   renameSync(temporary, join(folder, "original.db"));
   rmSync(join(folder, "original-ids.db"), { force: true });
   return { kept, files: files.length };
