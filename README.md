@@ -15,7 +15,8 @@ click away.
 - **Study**: today's new page, the pages due for review, and your mistakes.
 - **Listen** to al-Husary, al-Hudhaifi or ad-Dokali reciting in Qalun, verse by verse, with a verse or a page
   on repeat.
-- **Ask the companion** (Claude, Codex or opencode, on your own subscription) for a verse's meaning, the verses
+- **Ask the companion** (Claude, Codex or opencode, on your own subscription, or a model running on your
+  computer) for a verse's meaning, the verses
   that look like it, or a test. It never quotes the Quran from memory, and every quote is checked letter by
   letter.
 - **Read the classical books**: 8,589 books of tafsir, hadith and qira'at. The companion cites them, and a
@@ -38,7 +39,8 @@ click away.
    Windows choose *More info → Run anyway*; on macOS, right-click the app and choose *Open* the first time.
 2. **Install one agent and sign in**, as you would in a terminal:
    [Claude Code](https://github.com/anthropics/claude-code), [Codex](https://github.com/openai/codex) or
-   [opencode](https://opencode.ai).
+   [opencode](https://opencode.ai). Or run a model on your computer (llamatop, llama-server, Ollama or LM
+   Studio): Hifz finds it by itself and offers it as **Local model**.
 3. **Open Hifz.** The first launch downloads the mushaf (2.9 MB).
 
 The rest sets itself up when you first use it:

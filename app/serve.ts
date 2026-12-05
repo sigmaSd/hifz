@@ -11,7 +11,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { claude, codex, opencode } from "@sigmasd/acp-chat";
+import { claude, codex, local as localModel, opencode } from "@sigmasd/acp-chat";
 import { startHifz, type Hifz } from "../src/server/hifz.ts";
 import { checkoutTools } from "../src/server/setup.ts";
 
@@ -50,7 +50,7 @@ try {
     quranFile,
     token,
     port,
-    agents: () => [claude({ root }), codex({ root }), opencode({ root })],
+    agents: () => [claude({ root }), codex({ root }), opencode({ root }), localModel()],
     tools: checkoutTools(root),
     speech: true,
   });

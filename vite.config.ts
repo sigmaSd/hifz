@@ -39,6 +39,8 @@ export default defineConfig({
       // the adapters, run on the user's own claude and codex (shell/electron/agents.ts)
       "claude-agent-acp": "node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js",
       "codex-acp": "node_modules/@agentclientprotocol/codex-acp/dist/index.js",
+      // acp-chat's local agent, for a model served on this computer
+      "local-agent": "node_modules/@sigmasd/acp-chat/dist/local-agent.mjs",
     },
     outDir: "dist/app",
     format: "esm",
