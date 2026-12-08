@@ -44,7 +44,7 @@ click away.
 3. **Open Hifz.** The first launch downloads the mushaf (2.9 MB).
 
 The rest sets itself up when you first use it:
-- the microphone downloads the speech model (1.6 GB) and needs ffmpeg;
+- the microphone downloads the speech model (1.4 GB) and needs ffmpeg;
 - the book button downloads the library (6.9 GB).
 
 ## Good to know

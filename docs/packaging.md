@@ -29,7 +29,7 @@ The desktop app is Electron around hifz's own server (`shell/electron/`): the ma
     (`CLAUDE_CODE_EXECUTABLE`, `CODEX_PATH`), found on PATH and in the folders installers use (acp-chat's `adapter` option).
     opencode speaks ACP itself. The adapters and the tool servers run on Electron's own Node
     (`ELECTRON_RUN_AS_NODE`), so no Node is needed.
-  - **Dictation's models** (1.6 GB) and **ffmpeg**: each user fetches the models into
+  - **Dictation's models** (1.4 GB) and **ffmpeg**: each user fetches the models into
     `~/.local/share/acp-chat/models` and installs ffmpeg (README, "Dictation"). ffmpeg is looked for like the
     agents' programs (acp-chat's `findProgram`), so one installed with Homebrew is found though a Mac app's
     PATH lacks it.
