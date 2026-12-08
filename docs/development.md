@@ -47,26 +47,27 @@ In the desktop app and from the source, the chat has a microphone: speak a quest
 it's written into the box for you to check and send. It runs on this computer (transcribe.cpp, the engine of
 the Handy app, through acp-chat; the desktop app carries it): nothing leaves it.
 
-It needs two models, 1.43 GB together. The first time, the microphone offers to download them (it says how
-big, shows the progress, and checks each file against its known sha256), into the same folder on every system:
+It needs one model, 1.40 GB. The first time, the microphone offers to download it (it says how big, shows
+the progress, and checks the file against its known sha256), into the same folder on every system:
 `~/.local/share/acp-chat/models` (on Windows, `.local\share\acp-chat\models` in your user folder), shared
-with acp-chat's other apps. Or download them yourself:
+with acp-chat's other apps. Or download it yourself:
 
 ```bash
 mkdir -p ~/.local/share/acp-chat/models && cd ~/.local/share/acp-chat/models
-curl -LO https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/main/cohere-transcribe-2.0-Q4_K_M.gguf                   # 1.40 GB
-curl -LO https://huggingface.co/handy-computer/lang-id-voxlingua107-ecapa-gguf/resolve/main/lang-id-voxlingua107-ecapa-Q8_0.gguf     # 27 MB
+curl -LO https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/main/cohere-transcribe-2.0-Q4_K_M.gguf   # 1.40 GB
 ```
 
 It also needs ffmpeg, which turns the recording into what the engine reads (`sudo dnf install ffmpeg`,
 `sudo apt install ffmpeg`, `brew install ffmpeg`, `winget install ffmpeg`).
 
-The first is Cohere Transcribe 2: about half a second for a sentence on an iGPU, and fewer errors than
+The model is Cohere Transcribe 2: about half a second for a sentence on an iGPU, and fewer errors than
 Whisper in both languages (9.2% and 3.3% of words, against 14.9% and 4.0% for Whisper Large v3, on the FLEURS
-test in Handy's model catalog). Hifz tells it which language: next to the microphone, **Auto**, where the
-second (a 27 MB language identifier) tells, or **العربية** / **English**. A model of your own instead: name
-it as `"speech"` in the config (`local/config.json`, or `config.json` in the desktop app's data folder); hifz
-then uses it when it's there, and doesn't offer the download.
+test in Handy's model catalog). Next to the microphone: **العربية** or **English** tells it the language;
+**Auto** lets it tell by itself, which it did right on every Arabic and English recording tried. It can't be
+held to those two, though: on Auto it could take an accent for one of its 12 other languages, where picking
+the language fixes it. A model of your own instead: name it as `"speech"` in the config (`local/config.json`,
+or `config.json` in the desktop app's data folder); hifz then uses it when it's there, and doesn't offer the
+download. On Auto it gets no language either, so it should be one that detects it.
 
 ## The classical library
 

@@ -19,27 +19,19 @@ export type Config = { shamela?: string; speech?: string };
 /**
  * The speech model dictation uses unless local/config.json names another (a transcribe.cpp GGUF, shared with
  * acp-chat's other apps): Cohere Transcribe 2, for Arabic and English (and 12 more), about half a second a
- * sentence here. It must be told which: picked next to the microphone, or identified (SPEECH_IDENTIFY_MODEL).
+ * sentence here. It's told the language picked next to the microphone; on Auto it detects it itself.
  */
 export const SPEECH_MODEL = `${homedir()}/.local/share/acp-chat/models/cohere-transcribe-2.0-Q4_K_M.gguf`;
 
-/** Tells Arabic from English for Auto (VoxLingua107, 27 MB). Without it, Auto means Arabic. */
-export const SPEECH_IDENTIFY_MODEL = `${homedir()}/.local/share/acp-chat/models/lang-id-voxlingua107-ecapa-Q8_0.gguf`;
-
 /**
- * Where the two models come from, when they aren't on this computer: the chat's microphone offers to fetch
- * them (acp-chat checks each against its sha256, Hugging Face's own for the file).
+ * Where the model comes from, when it isn't on this computer: the chat's microphone offers to fetch it
+ * (acp-chat checks it against its sha256, Hugging Face's own for the file).
  */
 export const SPEECH_SOURCES = {
   [SPEECH_MODEL]: {
     url: "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/main/cohere-transcribe-2.0-Q4_K_M.gguf",
     sha256: "27ce7f9d9a69bf00353e8d69a17a4a79f070fad993a3e836ab76514589da8890",
     bytes: 1_404_711_296,
-  },
-  [SPEECH_IDENTIFY_MODEL]: {
-    url: "https://huggingface.co/handy-computer/lang-id-voxlingua107-ecapa-gguf/resolve/main/lang-id-voxlingua107-ecapa-Q8_0.gguf",
-    sha256: "063e6cb0af3d53085fc7d68356dfde5ecee2ffa7bc79855f7e4ff930081bfe3a",
-    bytes: 26_693_632,
   },
 };
 
