@@ -78,6 +78,10 @@ msgctxt "pause"
 msgid "Pause"
 msgstr "إيقاف مؤقت"
 
+msgctxt "loadingRecitation"
+msgid "Loading the recitation…"
+msgstr "جار تحميل التلاوة…"
+
 msgctxt "reciter"
 msgid "Reciter"
 msgstr "القارئ"

@@ -21,6 +21,7 @@ export const UI_SOURCE = {
   // the recitation player
   play: "Play",
   pause: "Pause",
+  loadingRecitation: "Loading the recitation…",
   reciter: "Reciter",
   repeatOff: "No repeat",
   repeatVerse: "Repeat verse",

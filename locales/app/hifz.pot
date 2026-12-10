@@ -74,6 +74,10 @@ msgctxt "pause"
 msgid "Pause"
 msgstr ""
 
+msgctxt "loadingRecitation"
+msgid "Loading the recitation…"
+msgstr ""
+
 msgctxt "reciter"
 msgid "Reciter"
 msgstr ""

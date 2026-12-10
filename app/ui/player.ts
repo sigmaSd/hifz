@@ -45,6 +45,11 @@ export class Player {
   /** The sura whose file is loaded. */
   #sura = 0;
   #ticker: ReturnType<typeof setInterval> | undefined;
+  /** Waiting for the timings or the audio: the play button spins (its first time, a reciter's timings are
+   * fetched, and a sura's file must load before it plays). */
+  #loading = false;
+  /** Counts the plays asked for: one asked before the last is done loading is dropped. */
+  #request = 0;
 
   constructor(quran: Quran, reader: MushafReader, row: HTMLElement, toggle: HTMLButtonElement) {
     this.#quran = quran;
@@ -60,9 +65,12 @@ export class Player {
     }
     this.#audio.preload = "auto";
     this.#audio.addEventListener("play", () => this.#drawPlaying());
-    this.#audio.addEventListener("pause", () => this.#drawPlaying());
+    this.#audio.addEventListener("playing", () => this.#setLoading(false));
+    this.#audio.addEventListener("waiting", () => this.#setLoading(!this.#audio.paused)); // buffering
+    this.#audio.addEventListener("pause", () => this.#setLoading(false));
     this.#audio.addEventListener("error", () => {
       if (!this.#audio.getAttribute("src")) return;
+      this.#setLoading(false);
       this.#error.hidden = false;
       this.#stopTicking();
       this.#drawPlaying();
@@ -89,6 +97,7 @@ export class Player {
       const playing = !this.#audio.paused && this.#verse !== null;
       this.#sura = 0;
       if (playing) void this.#playFrom(this.#verse!, false);
+      else this.#warmUp();
     });
     const repeat = document.createElement("div");
     repeat.className = "modes player-repeat";
@@ -124,6 +133,12 @@ export class Player {
     this.#row.hidden = false;
     this.#toggle.setAttribute("aria-pressed", "true");
     this.#drawVerse();
+    this.#warmUp();
+  }
+
+  /** The reciter's timings fetched now, so that Play needn't wait for them. */
+  #warmUp(): void {
+    this.#timingsOf(this.#reciter).catch(() => {}); // Play asks again, and says so if it fails
   }
 
   /** The reader moved or a verse was selected: while nothing plays, the label shows where play would start. */
@@ -137,6 +152,7 @@ export class Player {
   }
 
   close(): void {
+    this.#request++;
     this.#audio.pause();
     this.#stopTicking();
     this.#row.hidden = true;
@@ -184,6 +200,14 @@ export class Player {
   }
 
   #togglePlay(): void {
+    // pressed again while loading: no longer wanted
+    if (this.#loading) {
+      this.#request++;
+      this.#audio.pause();
+      this.#stopTicking();
+      this.#setLoading(false);
+      return;
+    }
     if (!this.#audio.paused) {
       this.#audio.pause();
       this.#stopTicking();
@@ -206,14 +230,19 @@ export class Player {
 
   /** Reads from a verse: its sura's file loaded if needed, the time set to the verse (its sura's start for 1). */
   async #playFrom(index: number, fromBasmala: boolean): Promise<void> {
+    const request = ++this.#request;
     this.#error.hidden = true;
+    this.#setLoading(true);
     let timings: Timings;
     try {
       timings = await this.#timingsOf(this.#reciter);
     } catch {
+      if (request !== this.#request) return;
+      this.#setLoading(false);
       this.#error.hidden = false;
       return;
     }
+    if (request !== this.#request) return;
     const { sura, aya } = this.#quran.ref(index);
     if (this.#sura !== sura) {
       this.#audio.src = audioUrl(this.#reciter, sura);
@@ -224,10 +253,16 @@ export class Player {
     this.#setVerse(index);
     try {
       await this.#audio.play();
-      this.#startTicking();
+      if (request === this.#request) this.#startTicking();
     } catch {
       // the browser refused to start (or the file can't load): shown by the error handler, or nothing to do
+      if (request === this.#request) this.#setLoading(false);
     }
+  }
+
+  #setLoading(loading: boolean): void {
+    this.#loading = loading;
+    this.#drawPlaying();
   }
 
   #setVerse(index: number): void {
@@ -280,10 +315,13 @@ export class Player {
   }
 
   #drawPlaying(): void {
-    const playing = !this.#audio.paused;
-    this.#playButton.innerHTML = icon(playing ? "pause" : "play");
-    this.#playButton.setAttribute("aria-label", t(playing ? "pause" : "play"));
-    this.#playButton.title = t(playing ? "pause" : "play");
+    const state = this.#loading ? "loading" : this.#audio.paused ? "play" : "pause";
+    const label = state === "loading" ? "loadingRecitation" : state;
+    this.#playButton.innerHTML = icon(state);
+    this.#playButton.classList.toggle("loading", this.#loading);
+    this.#playButton.setAttribute("aria-busy", String(this.#loading));
+    this.#playButton.setAttribute("aria-label", t(label));
+    this.#playButton.title = t(label);
   }
 
   #drawVerse(): void {

@@ -257,6 +257,20 @@ button.primary {
   color: var(--on-accent);
   background: color-mix(in srgb, var(--accent) 85%, var(--text));
 }
+/* waiting for the timings or the audio (app/ui/player.ts) */
+.player .play.loading svg {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player .play.loading svg {
+    animation-duration: 3s;
+  }
+}
 .player-verse {
   font-size: 14px;
   white-space: nowrap;

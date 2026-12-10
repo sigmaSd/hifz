@@ -11,6 +11,7 @@ const PATHS = {
     '<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h3zM3 15a2 2 0 0 0 2 2h1a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1H3z"/>',
   play: '<path d="M7 4v16l13-8z"/>',
   pause: '<path d="M8 4v16M16 4v16"/>',
+  loading: '<path d="M21 12a9 9 0 1 1-6.2-8.56"/>',
   repeat:
     '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',

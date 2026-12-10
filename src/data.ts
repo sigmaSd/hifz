@@ -149,6 +149,9 @@ export function buildQuran(source: string, tanzil: string): QuranData {
   };
 }
 
+/** How many of a reciter's timing requests to mp3quran run at once. */
+const TIMING_REQUESTS = 6;
+
 /**
  * A recitation's verse timings from mp3quran.net, each sura's timed verses exactly the mushaf's (a recording
  * timed by Hafs's numbering is refused). mp3quran's terms: "we allow any visitor or developer to copy any
@@ -157,7 +160,24 @@ export function buildQuran(source: string, tanzil: string): QuranData {
 export async function fetchTimings(quran: QuranData, reciter: Reciter): Promise<Timings> {
   type Timing = { ayah: number; start_time: number; end_time: number };
   const suras: number[][] = [];
-  for (let sura = 1; sura <= 114; sura++) {
+  // a few suras at a time: one after another, the 114 requests took about 30 s before the first verse played
+  let next = 1;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next <= 114) {
+      const sura = next++;
+      try {
+        suras[sura - 1] = await timedSura(sura);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: TIMING_REQUESTS }, worker));
+  return { id: reciter.id, read: reciter.read, suras };
+
+  async function timedSura(sura: number): Promise<number[]> {
     const url = `https://www.mp3quran.net/api/v3/ayat_timing?surah=${sura}&read=${reciter.read}`;
     let rows: Timing[] | null = null;
     for (let attempt = 0; attempt < 3 && !rows; attempt++) {
@@ -177,9 +197,8 @@ export async function fetchTimings(quran: QuranData, reciter: Reciter): Promise<
       throw new Error(
         `${reciter.id} sura ${sura}: ${verses.length} timed verses, the mushaf has ${expected}`,
       );
-    suras.push(verses.flatMap((row) => [row.start_time, row.end_time]));
+    return verses.flatMap((row) => [row.start_time, row.end_time]);
   }
-  return { id: reciter.id, read: reciter.read, suras };
 }
 
 /**
