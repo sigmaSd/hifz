@@ -1,5 +1,5 @@
-// `node tools/fetch-qalun.ts`: fetches the mushaf's text and font into data/kfgqpc/, checked against pinned
-// checksums (src/data.ts fetchQalun: where they come from and why). The files aren't committed: the Complex
+// `node tools/fetch-qalun.ts`: fetches the mushaf's package (text and font) into data/kfgqpc/, checked against a pinned
+// checksum (src/data.ts fetchQalun: where they come from and why). The files aren't committed: the Complex
 // reserves its rights, and grants free use, so each user fetches them.
 
 import { fileURLToPath } from "node:url";

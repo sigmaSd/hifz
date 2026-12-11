@@ -15,11 +15,25 @@ export interface QuranData {
   pages: [number, number][];
   /** First verse of each of the 30 juz', as [sura, aya]. */
   juz: [number, number][];
+  /** Each page's lines as printed, top to bottom (15; 8 on the first two). */
+  lines: PageLine[][];
   /** The verses in Uthmani script, with all their marks: what is shown and quoted. */
   uthmani: string[];
   /** The same verses as letters only (normalizeArabic): what search and comparison work on. */
   simple: string[];
 }
+
+/**
+ * A printed line: a sura's heading, the basmala, or a line of verses, given by where it starts ([verse index,
+ * word]: words are a verse's text split at its spaces); it runs to where the next line of verses starts.
+ */
+export type PageLine = { sura: number } | "basmala" | [number, number];
+
+/** A printed line as the reader draws it: a line of verses is the words `from`–`to` (not included) of each. */
+export type Line =
+  | { sura: number }
+  | { basmala: true }
+  | { verses: { index: number; from: number; to: number; last: boolean }[] };
 
 export interface Ref {
   sura: number;
@@ -38,13 +52,19 @@ export function normalizeArabic(s: string): string {
   return (
     s
       .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, "")
+      // the letters with a vowel attached (Unicode's Arabic Extended-B, the Complex's Qalun text since 3.0): the
+      // alefs an alef, the tatweels and dots marks
+      .replace(/[\u0870-\u0882]/g, "ا")
+      // oxlint-disable-next-line no-misleading-character-class -- each mark is taken off on its own, on purpose
+      .replace(/[\u0883-\u0885\u0887\u0888\u0898-\u089F\u08C9-\u08E1\u08E3-\u08FF]/g, "")
       .replace(/[أإآٱ]/g, "ا")
       .replace(/ى/g, "ي")
       .replace(/ؤ/g, "و")
       .replace(/ئ/g, "ي")
       .replace(/ة/g, "ه")
-      // the dotless final ya of Maghribi spelling (ے) is a ya; right-to-left marks are invisible
-      .replace(/\u06D2/g, "\u064A")
+      // the dotless final ya of Maghribi spelling (ے), the ya with three dots below (ۑ) and the thin ya are a
+      // ya; right-to-left marks are invisible
+      .replace(/[\u06D2\u06D1\u0886]/g, "\u064A")
       .replace(/\u200F/g, "")
       .replace(/\s+/g, " ")
       .trim()
@@ -117,6 +137,53 @@ export class Quran {
     const start = this.index(s, a);
     const end = n < this.data.pages.length ? this.index(...this.data.pages[n]) : this.verseCount;
     return Array.from({ length: end - start }, (_, k) => this.verse(start + k));
+  }
+
+  /** Page n's lines as printed (1–604). */
+  lines(n: number): Line[] {
+    const all = this.data.lines;
+    return all[n - 1].map((line, k): Line => {
+      if (line === "basmala") return { basmala: true };
+      if (!Array.isArray(line)) return line;
+      // where the next line of verses starts, on this page or a later one; the text's end after the last
+      let next: [number, number] = [this.verseCount, 0];
+      search: for (let p = n - 1, j = k + 1; p < all.length; p++, j = 0)
+        for (; j < all[p].length; j++) {
+          const l = all[p][j];
+          if (Array.isArray(l)) {
+            next = l;
+            break search;
+          }
+        }
+      const verses = [];
+      for (let i = line[0]; i <= Math.min(next[0], this.verseCount - 1); i++) {
+        const length = this.#wordCount(i);
+        const from = i === line[0] ? line[1] : 0;
+        const to = i === next[0] ? next[1] : length;
+        if (to > from) verses.push({ index: i, from, to, last: to === length });
+      }
+      return { verses };
+    });
+  }
+
+  /** The verses with words on page n: those starting there, and one running over from the page before. */
+  shownOn(n: number): number[] {
+    const out = new Set<number>();
+    for (const line of this.lines(n)) if ("verses" in line) for (const v of line.verses) out.add(v.index);
+    return [...out];
+  }
+
+  #counts: number[] = [];
+  #wordCount(i: number): number {
+    return (this.#counts[i] ??= this.data.uthmani[i].split(" ").length);
+  }
+
+  /** The juz' (1–30) a mushaf page (1–604) begins in. */
+  juzOf(page: number): number {
+    const first = this.page(page)[0].index;
+    let juz = 1;
+    for (let k = 1; k < this.data.juz.length; k++) if (this.index(...this.data.juz[k]) <= first) juz = k + 1;
+    return juz;
   }
 
   /** Verses sura:from–to (clamped to the sura). */

@@ -2,7 +2,8 @@
 // the page and the companion's routes on 127.0.0.1, behind the site's guard (src/server/site.ts). The companion
 // is Claude, Codex or opencode, run through acp-chat on the user's own subscriptions, limited to hifz's tools
 // (src/server/setup.ts), and every chat is saved as it goes (<data>/chats). With the classical library in the
-// config, it reads tafsir too, and the page's Library opens its books.
+// config, it reads tafsir too, and the page's Library opens its books. The reader's own mushaf themes are in
+// <data>/themes (docs/themes.md).
 //
 // The companion is made afresh whenever what it's made from changes (the config, the Quran data the tools
 // read): the agents are stopped and the next message starts new ones, so nothing runs on old settings or an
@@ -79,6 +80,9 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
   // The agents' working folder: empty, so there's nothing there for them to read.
   const work = `${options.data}/agent`;
   mkdirSync(work, { recursive: true, mode: 0o700 });
+  // The reader's own mushaf themes (docs/themes.md): made here, so there's a folder to put them in.
+  const themes = join(options.data, "themes");
+  mkdirSync(themes, { recursive: true });
 
   function companion(): Companion {
     const config = loadConfig(options.configFile);
@@ -210,6 +214,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     chat: (request) => current.chat.handle(request),
     library: () => current.books,
     setup,
+    themes,
     ...(options.prepare ? { prepare: options.prepare } : {}),
     ...(options.desktop ? { desktop: options.desktop } : {}),
   });

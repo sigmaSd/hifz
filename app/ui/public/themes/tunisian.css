@@ -1,0 +1,104 @@
+/* Hifz's Tunisian style: the page dressed like a mushaf printed in Tunisia. A white page, its head over the
+   frame (the juz' on the right, the sura on the left), the verses inside a braided gold and black frame, the
+   suras' titles in a smaller one, the page's number under it. The frame is drawn for Hifz
+   (tunisian-frame.svg), not taken from any print. How a style is made: docs/themes.md. */
+
+.mushaf {
+  --paper: #fffefb;
+  --ink: #231a1e;
+  --gold: #8a6416;
+  --frame: url("tunisian-frame.svg");
+  /* the page's own colours for the reader's marks: the verse selected, recited, opened */
+  --accent: #8a6416;
+  --accent-soft: #f4ead0;
+  --mark: #fdf0c4;
+  max-width: 44rem;
+  padding-top: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  .mushaf {
+    --paper: #1d1b17;
+    --ink: #ebe4d6;
+    --gold: #e0c27a;
+    --frame: url("tunisian-frame-dark.svg");
+    --accent: #e0c27a;
+    --accent-soft: #3a3120;
+    --mark: #4d4214;
+  }
+}
+
+.page {
+  padding: 10px 16px 8px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 6px 24px rgb(0 0 0 / 0.08);
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 10px 2px;
+  font-size: 19px;
+  line-height: 1.8;
+}
+
+.page-body {
+  padding: 8px 22px 10px;
+  border: 22px solid transparent;
+  border-image: var(--frame) 20 round;
+  background: var(--paper);
+}
+
+.sura-head {
+  margin: 8px 0 4px;
+  padding: 0 8px;
+  border: 12px solid transparent;
+  border-radius: 0;
+  border-image: var(--frame) 20 round;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 25px;
+  line-height: 1.7;
+}
+.sura-head small {
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+.basmala {
+  margin-bottom: 0;
+}
+/* fitted, a sura's heading is one line high (style.css): its frame thinner */
+.fitted .page:not(.opening) .sura-head {
+  border-width: 7px;
+}
+
+.num {
+  color: var(--gold);
+}
+
+.page-foot {
+  margin-top: 4px;
+  color: var(--ink);
+  font: 17px/1.6 var(--ar);
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 6px 6px 4px;
+  }
+  .page-head {
+    font-size: 16px;
+    padding: 0 6px;
+  }
+  .page-body {
+    padding: 4px 10px 6px;
+    border-width: 14px;
+  }
+  .sura-head {
+    border-width: 9px;
+    font-size: 22px;
+  }
+}

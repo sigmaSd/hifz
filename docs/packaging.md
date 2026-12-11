@@ -1,8 +1,10 @@
 # Packaging and releasing hifz
 
 The desktop app is Electron around hifz's own server (`shell/electron/`): the main process runs the server
-(`src/server/hifz.ts`) on 127.0.0.1 and a random port, and the window shows its page. Only that window gets in
-(the guard's cookie, set in its session).
+(`src/server/hifz.ts`) on 127.0.0.1, and the window shows its page. Only that window gets in (the guard's
+cookie, set in its session). The port is chosen once and kept in the data folder (`port`): the page's storage
+(the page read, the view, the style, the study's progress) belongs to its address, so the same port keeps it
+from one launch to the next.
 
 ## What a package holds, and what it doesn't
 

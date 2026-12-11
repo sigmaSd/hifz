@@ -1,5 +1,5 @@
 // hifz in Electron. The main process runs hifz's server (src/server/hifz.ts) on 127.0.0.1 and a port of its
-// own, and the window shows its page: only this window gets in (the guard's cookie, src/server/site.ts, is set
+// own, the same from one launch to the next (steadyPort), and the window shows its page: only this window gets in (the guard's cookie, src/server/site.ts, is set
 // here, in the window's session). All the Electron code is in this folder; the rest of hifz doesn't know it's
 // there, and the checkout still runs in a browser (app/serve.ts).
 //
@@ -12,7 +12,8 @@
 // HIFZ_USERDATA moves the data folder (testing: never the real chats and settings).
 
 import { randomBytes } from "node:crypto";
-import { createWriteStream, mkdirSync, statSync } from "node:fs";
+import { createWriteStream, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findProgram } from "@sigmasd/acp-chat";
@@ -24,6 +25,46 @@ import { AS_NODE, desktopAgents } from "./agents.ts";
 import { appMenu } from "./menu.ts";
 import { DOWNLOADS, installNow, watchUpdates } from "./updates.ts";
 import { background, openWindow } from "./windows.ts";
+
+/**
+ * The server's port: the last launch's, kept in the data folder (`port`), so the page's address is the same
+ * from one launch to the next. The page keeps what it remembers (the page read, the view, the style, the
+ * study's progress…) in the browser's storage, which belongs to the address, port included: on another port
+ * it would start afresh. The first launch, or when something else has taken it, another free one, kept
+ * instead: out of the range systems give their own connections' ports from (Linux from 32768, Windows and
+ * macOS from 49152), so nothing takes it by chance.
+ */
+async function steadyPort(file: string): Promise<number> {
+  const free = (port: number) =>
+    new Promise<boolean>((resolve) => {
+      const probe = createServer();
+      probe.once("error", () => resolve(false));
+      probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(true)));
+    });
+  let port = 0;
+  try {
+    port = Number(readFileSync(file, "utf8"));
+  } catch {
+    // the first launch
+  }
+  if (!(Number.isInteger(port) && port >= 1024 && port < 65536 && (await free(port)))) {
+    port = 0;
+    for (let tries = 0; tries < 50 && !port; tries++) {
+      const candidate = 20000 + Math.floor(Math.random() * 12000);
+      if (await free(candidate)) port = candidate;
+    }
+    if (!port) {
+      // all taken (unheard of): any port the system gives, this launch only
+      const probe = createServer().listen(0, "127.0.0.1");
+      await new Promise((resolve) => probe.once("listening", resolve));
+      port = (probe.address() as AddressInfo).port;
+      await new Promise((resolve) => probe.close(resolve));
+      return port;
+    }
+  }
+  writeFileSync(file, String(port));
+  return port;
+}
 
 /** The application's files: the checkout, or the package (this file is dist/app/electron.mjs in both). */
 const APP_DIR = fileURLToPath(new URL("../../", import.meta.url));
@@ -159,7 +200,7 @@ async function main() {
       configFile: join(userData, "config.json"),
       quranFile: data.quranFile,
       token,
-      port: 0,
+      port: await steadyPort(join(userData, "port")),
       agents: () => desktopAgents(SCRIPTS),
       // the tool servers, bundled, on Electron's Node; the Quran's in the data folder
       tools: (script) => ({
@@ -194,6 +235,8 @@ async function main() {
             : await dialog.showOpenDialog(settings);
           return picked.canceled ? null : (picked.filePaths[0] ?? null);
         },
+        // the mushaf themes' folder, for the reader's own (docs/themes.md)
+        showFolder: (folder) => void shell.openPath(folder),
       },
       say: console.log,
     });

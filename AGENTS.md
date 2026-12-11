@@ -1,3 +1,4 @@
 - Don't format code (no `vp check --fix`, no `vp fmt`): the pre-commit hook does it. Check with `vp lint` and `vp test`.
 - Never type or generate Quran text. The mushaf is the riwaya of Qalun 'an Nafi': its text comes only from the King Fahd Complex's Qalun data in data/kfgqpc (fetched and checksum-checked by tools/fetch-qalun.ts, never changed). data/tanzil (Hafs, CC BY 3.0) is kept for the sura names and as a reference to compare against.
+- One exception, on screen only: the reader draws a printed line's joins longer (kashida, the tatweel U+0640, each in an element of its own: app/ui/kashida.ts) so the line reaches the frame's edges as the print does. Never in the text itself: not in quran.json, quotes, search or anything copied.
 - Verse numbers are Qalun's (the Madinan count, 6,214 verses): never assume Hafs's numbering.

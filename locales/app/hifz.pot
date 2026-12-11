@@ -66,6 +66,40 @@ msgctxt "language"
 msgid "Language"
 msgstr ""
 
+#. A menu in the bar: how the mushaf page looks (plain, or like a printed mushaf)
+msgctxt "theme"
+msgid "Mushaf style"
+msgstr ""
+
+msgctxt "themePlain"
+msgid "Plain"
+msgstr ""
+
+#. A style of the page: dressed like a mushaf printed in Tunisia (its frame, its header)
+msgctxt "themeTunisian"
+msgid "Tunisian mushaf"
+msgstr ""
+
+#. In the mushaf style menu: opens the folder where the reader puts styles of their own
+msgctxt "themesShow"
+msgid "Open the styles folder"
+msgstr ""
+
+#. In the mushaf style menu, in a browser; {folder} is a folder on this computer
+msgctxt "themesHint"
+msgid "Your own styles: CSS files in {folder}"
+msgstr ""
+
+#. In the mushaf style menu: the page made smaller, just enough to show it whole without scrolling (the default)
+msgctxt "pageFit"
+msgid "Whole page in the window"
+msgstr ""
+
+#. In the mushaf style menu: the page at its full size, scrolled to read the rest
+msgctxt "pageScroll"
+msgid "Full size, scrolled"
+msgstr ""
+
 msgctxt "play"
 msgid "Play"
 msgstr ""

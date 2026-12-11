@@ -1,5 +1,5 @@
 // The page: sets its language (app/ui/i18n.ts: Arabic unless the reader chose English), loads the Quran
-// text, then wires the bar (the place picker, the page arrows, test mode, study, language), the reader
+// text, then wires the bar (the place picker, the page arrows, test mode, study, style, language), the reader
 // (app/ui/reader.ts), the companion (acp-chat's <acp-chat> panel, served by src/server/hifz.ts), the selected
 // verse's actions, the phone tabs and the address (#p=12 for a page, #v=2:255 or #v=2:255-257 for verses,
 // used by the verse links in the chat; #src=941116 for a passage of the classical library, with &q=<quote>
@@ -12,6 +12,7 @@ import "@fontsource/amiri-quran/400.css";
 import type { AcpChat, ToolEvent } from "@sigmasd/acp-chat/element";
 import { readerAction } from "../../src/companion.ts";
 import { desktopPage } from "./desktop.ts";
+import { PageFit } from "./fit.ts";
 import { parseRef, Quran, type QuranData } from "../../src/quran.ts";
 import { quoteChecker } from "../../src/quotes.ts";
 import { isArabic, num, startLanguage, switchLanguage, t } from "./i18n.ts";
@@ -22,6 +23,8 @@ import { Player } from "./player.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
 import { StudyPanel } from "./study.ts";
+import { Themes } from "./themes.ts";
+import { keepView, savedView } from "./view.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -30,6 +33,8 @@ async function start() {
   fillIcons();
   $("lang-name").textContent = isArabic() ? "English" : "العربية";
   $("lang").addEventListener("click", switchLanguage);
+  // the mushaf's style, before its first page is drawn (app/ui/themes.ts)
+  const themes = new Themes($<HTMLButtonElement>("theme"), $("themes"));
   // the chat panel reads its hint and title when it's defined: in the page's language, so defined after
   $("companion").setAttribute("hint", t("chatHint"));
   $("companion").setAttribute("heading", t("companion"));
@@ -39,6 +44,8 @@ async function start() {
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
   const quran = new Quran((await res.json()) as QuranData);
   const reader = new MushafReader(quran, $("reader"), $("reader-pane"));
+  // the page fitted to the window, or at its full size, scrolled: chosen in the style menu (app/ui/fit.ts)
+  themes.pageFit = new PageFit(reader, $("reader-pane"), $("reader"));
   splitter($("splitter"), document.querySelector<HTMLElement>(".split")!);
   // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
   const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
@@ -107,20 +114,24 @@ async function start() {
     const info = quran.data.suras[sura - 1];
     return isArabic() ? info.name : info.tname;
   };
-  const juzOf = (page: number) => {
-    const first = quran.page(page)[0].index;
-    let j = 0;
-    for (let k = 0; k < quran.data.juz.length; k++) if (quran.index(...quran.data.juz[k]) <= first) j = k + 1;
-    return j;
-  };
 
   reader.onChange(() => {
     const first = quran.page(reader.page)[0];
     $("place-name").textContent = suraNameOf(first.sura);
-    $("place-sub").textContent = t("pageJuz", { page: num(reader.page), juz: num(juzOf(reader.page)) });
+    $("place-sub").textContent = t("pageJuz", { page: num(reader.page), juz: num(quran.juzOf(reader.page)) });
     for (const b of modeButtons) b.setAttribute("aria-pressed", String(b.dataset.mode === reader.mode));
     selBar.hidden = reader.selected === null;
     $("sel-ref").textContent = selRef();
+    // a fitted page has no room under it: the bar floats over the page, at its top if the verse is under it
+    const verse = [...document.querySelectorAll("#reader .v.selected")].at(-1)?.getClientRects();
+    if (!selBar.hidden && verse?.length) {
+      const pane = $("reader-pane").getBoundingClientRect();
+      const barTop = pane.bottom - 12 - selBar.offsetHeight;
+      selBar.classList.toggle(
+        "top",
+        $("reader-pane").classList.contains("fitted") && verse[verse.length - 1].bottom > barTop - 4,
+      );
+    }
   });
   $("sel-close").addEventListener("click", () => reader.select(null));
   reader.onChange(() => study.pageChanged());
@@ -232,8 +243,38 @@ async function start() {
     history.replaceState(null, "", location.pathname);
     return true;
   };
+  // Back where the last visit left off (app/ui/view.ts), unless the address asks for a verse or a passage
+  const last = location.hash.length > 1 ? null : savedView();
   window.addEventListener("hashchange", route);
   if (!route()) reader.goPage(rememberedPage());
+  if (last) {
+    reader.resume(last.mode, last.selected, last.revealed);
+    if (last.player) player.open();
+    if (last.library) library.open();
+    else if (last.study) study.open(last.study);
+    if (last.chatMaximized) chat.maximized = true;
+    showTab(last.tab);
+    // scrolled as it was once the fonts and the page's fit have settled (a fitted page doesn't scroll)
+    void document.fonts.ready.then(() =>
+      requestAnimationFrame(() => requestAnimationFrame(() => ($("reader-pane").scrollTop = last.scroll))),
+    );
+  }
+  const viewChanged = keepView(
+    () => ({
+      mode: reader.mode,
+      selected: reader.selected,
+      revealed: reader.revealed,
+      scroll: Math.round($("reader-pane").scrollTop),
+      library: library.isOpen,
+      study: study.isOpen ? study.tab : null,
+      player: !$("player").hidden,
+      chatMaximized: chat.maximized,
+      tab: tabs.find((tab) => tab.getAttribute("aria-pressed") === "true")?.dataset.tab ?? "reader-pane",
+    }),
+    $("reader-pane"),
+  );
+  reader.onChange(viewChanged);
+  chat.addEventListener("maximize", viewChanged);
 }
 
 start().catch((e: unknown) => {

@@ -138,3 +138,66 @@ test("site: the desktop app's data folder after the page, fetched on demand; its
   // in a browser, no such routes
   expect((await get("/desktop/update")).status).toBe(404);
 });
+
+test("site: the reader's own mushaf styles, listed and served from their folder, nothing outside it", async () => {
+  const themes = join(folder, "themes");
+  mkdirSync(join(themes, "inside"), { recursive: true });
+  writeFileSync(join(themes, "Mine.css"), ".page { color: red }");
+  writeFileSync(join(themes, "frame.svg"), "<svg/>");
+  writeFileSync(join(themes, "notes.txt"), "not a style");
+  const shown: string[] = [];
+  const withThemes = (desktop: boolean) =>
+    site({
+      folder: join(folder, "page"),
+      token,
+      port: 8787,
+      chat: async () => null,
+      themes,
+      ...(desktop
+        ? {
+            desktop: {
+              version: "1",
+              update: () => ({}),
+              install() {},
+              download() {},
+              showFolder: (path: string) => shown.push(path),
+            },
+          }
+        : {}),
+    });
+  const ask = (handler: ReturnType<typeof site>, path: string, init: RequestInit = {}) =>
+    handler(
+      new Request(`http://127.0.0.1:8787${path}`, {
+        ...init,
+        headers: { host: "127.0.0.1:8787", cookie: `hifz-token=${token}`, origin: "http://127.0.0.1:8787" },
+      }),
+    );
+  const browser = withThemes(false);
+  expect(await (await ask(browser, "/user-themes/")).json()).toEqual({
+    folder: themes,
+    themes: ["Mine"],
+    canShow: false,
+  });
+  const style = await ask(browser, "/user-themes/Mine.css");
+  expect(await style.text()).toBe(".page { color: red }");
+  expect(style.headers.get("content-type")).toBe("text/css; charset=utf-8");
+  expect((await ask(browser, "/user-themes/frame.svg")).headers.get("content-type")).toBe("image/svg+xml");
+  expect((await ask(browser, "/user-themes/../secret.txt")).status).toBe(404);
+  expect((await ask(browser, "/user-themes/%2e%2e/secret.txt")).status).toBe(404);
+  expect((await ask(browser, "/user-themes/..%2fsecret.txt")).status).toBe(404);
+  // without the cookie, nothing
+  expect(
+    (
+      await browser(
+        new Request("http://127.0.0.1:8787/user-themes/", { headers: { host: "127.0.0.1:8787" } }),
+      )
+    ).status,
+  ).toBe(403);
+  // the desktop app shows the folder, and only that one
+  const app = withThemes(true);
+  expect((await (await ask(app, "/user-themes/")).json()).canShow).toBe(true);
+  expect((await ask(app, "/desktop/themes/show", { method: "POST" })).status).toBe(204);
+  expect(shown).toEqual([themes]);
+  // with no folder: no styles of one's own
+  expect(await (await get("/user-themes/")).json()).toEqual({ folder: null, themes: [], canShow: false });
+});

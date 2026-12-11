@@ -13,9 +13,10 @@
 // /library/… reads the classical library (when it's set up), for the page's Library: src/server/library.ts.
 // /library/setup… sets the library up from the page (src/library-setup.ts).
 // /desktop/… only in the desktop app: its version, and the update it found (shell/electron/updates.ts).
+// /user-themes/ the reader's own mushaf themes (docs/themes.md): their names, and their files.
 
 import { timingSafeEqual } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { AUDIO_ORIGINS } from "../recitation.ts";
 import type { Library } from "../library.ts";
@@ -37,6 +38,8 @@ export type SiteOptions = {
   library?: () => Library | null;
   /** The classical library's setup from the page, where it isn't set up (src/library-setup.ts). */
   setup?: Setup;
+  /** The reader's own mushaf themes: a folder of CSS files (and their pictures), served under /user-themes/. */
+  themes?: string;
   /** Before a file is looked for: fetch it if it's one that can be fetched (a recitation's timings). */
   prepare?: (path: string) => Promise<void>;
   /** The desktop app around the server. */
@@ -54,6 +57,8 @@ export type Desktop = {
   download(): void;
   /** A folder, picked by the user in the system's dialog (null: cancelled). */
   chooseFolder?: () => Promise<string | null>;
+  /** A folder of ours (the themes'), shown in the system's file manager. */
+  showFolder?: (folder: string) => void;
 };
 
 const COOKIE = "hifz-token";
@@ -73,6 +78,8 @@ const TYPES: Record<string, string> = {
   ".json": "application/json",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".woff2": "font/woff2",
   ".woff": "font/woff",
 };
@@ -139,6 +146,8 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
       if (url.pathname === "/desktop/update" && request.method === "GET")
         return Response.json({ version: desktop.version, ...desktop.update() }, { headers: HEADERS });
       if (request.method === "POST" && url.pathname === "/desktop/update/install") desktop.install();
+      else if (request.method === "POST" && url.pathname === "/desktop/themes/show" && options.themes)
+        desktop.showFolder?.(options.themes);
       else if (request.method === "POST" && url.pathname === "/desktop/update/download") desktop.download();
       else return text(404, "Nothing here.");
       return new Response(null, { status: 204, headers: HEADERS });
@@ -157,10 +166,22 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
     } catch {
       return text(400, "Bad address.");
     }
+    // the reader's own themes: their names (each a .css file in the folder), then their files
+    const themes = options.themes;
+    if (path === "/user-themes/")
+      return Response.json(
+        {
+          folder: themes ?? null,
+          themes: themes ? themeNames(themes) : [],
+          canShow: Boolean(themes && options.desktop?.showFolder),
+        },
+        { headers: { ...HEADERS, "cache-control": "no-cache" } },
+      );
+    const own = path.startsWith("/user-themes/") && themes ? normalize(themes + sep) : null;
     if (path.endsWith("/")) path += "index.html";
-    if (options.prepare) await options.prepare(path);
-    const file = roots
-      .map((root) => ({ root, file: normalize(join(root, path)) }))
+    if (!own && options.prepare) await options.prepare(path);
+    const file = (own ? [own] : roots)
+      .map((root) => ({ root, file: normalize(join(root, own ? path.slice("/user-themes/".length) : path)) }))
       .find(({ root, file }) => file.startsWith(root) && isFile(file))?.file;
     if (!file) return text(404, "Nothing here.");
     const type = TYPES[extname(file)] ?? "application/octet-stream";
@@ -177,6 +198,18 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
   function same(token: string): boolean {
     const candidate = Buffer.from(token);
     return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  }
+}
+
+/** The themes in a folder: its .css files' names, in order. */
+function themeNames(folder: string): string[] {
+  try {
+    return readdirSync(folder)
+      .filter((name) => name.endsWith(".css") && isFile(join(folder, name)))
+      .map((name) => name.slice(0, -4))
+      .sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [];
   }
 }
 

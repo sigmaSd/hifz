@@ -2,12 +2,57 @@
 // select them, and three test modes that hide the text (all of it, or all but each verse's first word) until a
 // verse is tapped. The companion drives it too (app/ui/main.ts follows its tool calls): open() turns to a verse
 // and highlights it, setMode() hides the text for a test.
+//
+// A page is drawn as a printed one is laid out, for the mushaf themes to dress (app/ui/themes.ts,
+// docs/themes.md): its head (the juz' and the sura, as a printed page names them), its body (the frame, around
+// the sura headings and the verses) and its foot (the page's number).
 
 import { arabicDigits, type Quran } from "../../src/quran.ts";
 import { isArabic, num, t } from "./i18n.ts";
 import type { TestMode } from "../../src/companion.ts";
 
 const KEY = "hifz.page";
+
+/** "The first juz'" … "the thirtieth", as a printed mushaf heads its pages. */
+const JUZ = [
+  "الأول",
+  "الثاني",
+  "الثالث",
+  "الرابع",
+  "الخامس",
+  "السادس",
+  "السابع",
+  "الثامن",
+  "التاسع",
+  "العاشر",
+  "الحادي عشر",
+  "الثاني عشر",
+  "الثالث عشر",
+  "الرابع عشر",
+  "الخامس عشر",
+  "السادس عشر",
+  "السابع عشر",
+  "الثامن عشر",
+  "التاسع عشر",
+  "العشرون",
+  "الحادي والعشرون",
+  "الثاني والعشرون",
+  "الثالث والعشرون",
+  "الرابع والعشرون",
+  "الخامس والعشرون",
+  "السادس والعشرون",
+  "السابع والعشرون",
+  "الثامن والعشرون",
+  "التاسع والعشرون",
+  "الثلاثون",
+];
+
+const element = (tag: string, className: string, text = "") => {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+};
 
 const remember = (page: number) => {
   try {
@@ -114,6 +159,21 @@ export class MushafReader {
     this.#render();
   }
 
+  /** The verses revealed in a test, on this page. */
+  get revealed(): number[] {
+    return [...this.#revealed];
+  }
+
+  /** Back where the last visit left off (app/ui/view.ts): its test mode, the verse selected and the verses
+   *  revealed, those that are on this page. */
+  resume(mode: TestMode, selected: number | null, revealed: number[]) {
+    const here = new Set(this.quran.shownOn(this.page));
+    this.mode = mode;
+    this.selected = selected !== null && here.has(selected) ? selected : null;
+    this.#revealed = new Set(revealed.filter((i) => here.has(i)));
+    this.#render();
+  }
+
   #tap(i: number) {
     if (this.mode !== "show" && !this.#revealed.has(i)) {
       this.#revealed.add(i);
@@ -124,74 +184,90 @@ export class MushafReader {
   }
 
   #render() {
-    const q = this.quran;
-    const frag = document.createDocumentFragment();
-    let block: HTMLElement | null = null;
-    for (const v of q.page(this.page)) {
-      const { basmala, text } = q.display(v);
-      if (v.aya === 1) {
-        const info = q.data.suras[v.sura - 1];
-        const head = document.createElement("div");
-        head.className = "sura-head";
-        head.textContent = `سورة ${info.name}`;
-        const small = document.createElement("small");
-        small.dir = isArabic() ? "rtl" : "ltr";
-        // in Arabic: السورة ٢٩ · ٦٩ آية · مكية; in English the name too, transliterated and translated
-        small.textContent = [
-          t("suraNumber", { n: v.sura }).replace(/\d+/g, (d) => num(Number(d))),
-          ...(isArabic() ? [] : [`${info.tname} · ${info.ename}`]),
-          t("versesCount", { n: info.ayas }).replace(/\d+/g, (d) => num(Number(d))),
-          t(info.type === "Meccan" ? "meccan" : "medinan"),
-        ].join(" · ");
-        head.append(small);
-        frag.append(head);
-        if (basmala) {
-          const b = document.createElement("div");
-          b.className = "basmala";
-          b.textContent = q.data.basmala;
-          frag.append(b);
-        }
-        block = null;
-      }
-      if (!block) {
-        block = document.createElement("p");
-        frag.append(block);
-      }
-      const span = document.createElement("span");
-      span.className = "v";
-      span.dataset.i = String(v.index);
-      if (this.selected === v.index) span.classList.add("selected");
-      if (this.#slips.has(v.index)) span.classList.add("slip");
-      if (this.#playing === v.index) span.classList.add("playing");
-      if (this.#focus && v.index >= this.#focus[0] && v.index <= this.#focus[1]) span.classList.add("focus");
-      const shown = this.mode === "show" || this.#revealed.has(v.index);
-      if (shown) span.append(text);
-      else {
-        // Hidden in place: the words stay where they are, covered, so the page keeps its lines (memorizers
-        // remember where a verse sits on the page) and a tap reveals it without anything moving.
-        // the first word is the first with letters: a hizb sign (\u06DE) before it isn't one
-        const cut = this.mode === "first_word" ? text.search(/(?<=[\u0621-\u064A\u0671-\u06D3][^ ]*) /) : 0;
-        if (cut > 0) span.append(text.slice(0, cut + 1));
-        const cover = document.createElement("span");
-        cover.className = "cover";
-        cover.textContent = cut > 0 ? text.slice(cut + 1) : cut === 0 ? text : "";
-        cover.title = t("tapToReveal");
-        if (cover.textContent) span.append(cover);
-        else span.append(text); // one word only: nothing to hide in first-word mode
-      }
-      const marker = document.createElement("span");
-      marker.className = "num";
-      // the digits alone: the Qalun font draws the verse's ornament around them (as the Complex's own text has it:
-      // a non-breaking space, then the number)
-      marker.textContent = `\u00A0${arabicDigits(v.aya)} `;
-      span.append(marker);
-      block.append(span, " ");
-    }
-    const foot = document.createElement("div");
-    foot.className = "page-foot";
-    foot.textContent = num(this.page);
-    frag.append(foot);
-    this.#el.replaceChildren(frag);
+    this.#el.replaceChildren(this.draw(this.page));
     for (const fn of this.#listeners) fn();
+  }
+
+  /** Page `n` as the reader draws it (as it is now: test mode, selection…), not shown: for the page fit to
+   *  measure (app/ui/fit.ts), and for #render. */
+  draw(n: number): HTMLElement {
+    const q = this.quran;
+    const juz = q.juzOf(n);
+    const sura = q.ref(q.shownOn(n)[0]).sura;
+    // the first two pages, Al-Fatiha and Al-Baqara's start: their few lines centred, as printed
+    const page = element("article", n <= 2 ? "page opening" : "page");
+    page.dataset.page = String(n);
+    page.dataset.juz = String(juz);
+    page.dataset.sura = String(sura);
+    // the head's words are the page's own (Arabic, as it is printed), whatever the language around it
+    const head = element("header", "page-head");
+    head.append(
+      element("span", "page-juz", `الجزء ${JUZ[juz - 1]}`),
+      element("span", "page-sura", `سورة ${q.data.suras[sura - 1].name}`),
+    );
+    const body = element("div", "page-body");
+    for (const line of q.lines(n)) {
+      if ("sura" in line) body.append(this.#suraHead(line.sura));
+      else if ("basmala" in line) body.append(element("div", "basmala", q.data.basmala));
+      else {
+        const el = element("div", "line");
+        line.verses.forEach((part, k) => el.append(...(k ? [" "] : []), this.#part(part)));
+        body.append(el);
+      }
+    }
+    page.append(head, body, element("footer", "page-foot", num(n)));
+    return page;
+  }
+
+  /** A sura's heading: its name, and under it its number, its verses and where it was revealed. */
+  #suraHead(sura: number): HTMLElement {
+    const info = this.quran.data.suras[sura - 1];
+    const title = element("div", "sura-head");
+    const small = document.createElement("small");
+    small.dir = isArabic() ? "rtl" : "ltr";
+    // in Arabic: السورة ٢٩ · ٦٩ آية · مكية; in English the name too, transliterated and translated
+    small.textContent = [
+      t("suraNumber", { n: sura }).replace(/\d+/g, (d) => num(Number(d))),
+      ...(isArabic() ? [] : [`${info.tname} · ${info.ename}`]),
+      t("versesCount", { n: info.ayas }).replace(/\d+/g, (d) => num(Number(d))),
+      t(info.type === "Meccan" ? "meccan" : "medinan"),
+    ].join(" · ");
+    title.append(element("span", "sura-name", `سورة ${info.name}`), small);
+    return title;
+  }
+
+  /** A verse's words on one line (all of it, or its start or end where it runs over to the next line), and its
+   *  number after its last word. */
+  #part({ index, from, to, last }: { index: number; from: number; to: number; last: boolean }): HTMLElement {
+    const words = this.quran.data.uthmani[index].split(" ");
+    const span = element("span", "v");
+    span.dataset.i = String(index);
+    if (this.selected === index) span.classList.add("selected");
+    if (this.#slips.has(index)) span.classList.add("slip");
+    if (this.#playing === index) span.classList.add("playing");
+    if (this.#focus && index >= this.#focus[0] && index <= this.#focus[1]) span.classList.add("focus");
+    // Hidden in place: the words stay where they are, covered, so the page keeps its lines (memorizers remember
+    // where a verse sits on the page) and a tap reveals it without anything moving. In first-word mode the
+    // verse's first word stays (the first with letters: a hizb sign before it isn't one).
+    const shown =
+      this.mode === "show" || this.#revealed.has(index)
+        ? words.length
+        : this.mode === "first_word"
+          ? words.findIndex((w) => /[\u0621-\u064A\u0671-\u06D3\u0870-\u0882]/.test(w)) + 1
+          : 0;
+    const open = words.slice(from, Math.max(from, Math.min(to, shown)));
+    const covered = words.slice(from + open.length, to);
+    if (open.length) span.append(open.join(" ") + (covered.length ? " " : ""));
+    if (covered.length) {
+      const cover = element("span", "cover", covered.join(" "));
+      cover.title = t("tapToReveal");
+      span.append(cover);
+    }
+    if (last) {
+      // the verse's end and its number, as the Complex's text writes them (the Qalun font draws the ornament)
+      const { aya } = this.quran.ref(index);
+      span.append(element("span", "num", `\u00A0\u06DD${arabicDigits(aya)}`));
+    }
+    return span;
   }
 }

@@ -76,6 +76,17 @@
         data-t-title="library"
         hidden
       ></button>
+      <!-- the mushaf's style (app/ui/themes.ts) -->
+      <button
+        id="theme"
+        class="icon"
+        data-icon="palette"
+        aria-haspopup="menu"
+        aria-controls="themes"
+        aria-expanded="false"
+        data-t-label="theme"
+        data-t-title="theme"
+      ></button>
       <button id="lang" class="icon lang" data-icon="language" data-t-title="language">
         <span id="lang-name"></span>
       </button>
@@ -92,6 +103,8 @@
       </label>
       <div id="picker-list" class="picker-list" role="listbox"></div>
     </div>
+
+    <div id="themes" class="menu" role="menu" data-t-label="theme" hidden></div>
 
     <main class="split">
       <aside id="study" class="study" hidden data-t-label="study"></aside>

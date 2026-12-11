@@ -2,7 +2,7 @@
    the system. */
 @font-face {
   font-family: "KFGQPC Qaloon";
-  src: url("/fonts/qaloon.woff2") format("woff2");
+  src: url("/fonts/qalun.ttf") format("truetype");
   font-display: swap;
 }
 :root {
@@ -376,6 +376,52 @@ button.primary {
   color: var(--muted);
 }
 
+/* A menu from the bar (the mushaf's style: app/ui/themes.ts), under its end */
+.menu {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: 52px;
+  inset-inline-end: 10px;
+  min-width: 13rem;
+  max-width: min(22rem, calc(100vw - 20px));
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.18);
+}
+.menu button {
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+  padding: 7px 10px;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.menu [aria-checked="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.menu [aria-checked="true"]::after {
+  content: " ✓";
+}
+.menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.menu-hint {
+  margin: 4px 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 /* Two panes side by side; one at a time on a phone (tabs) */
 .split {
   flex: 1;
@@ -434,6 +480,26 @@ button.primary {
   font-family: var(--ui);
   font-size: 15px;
 }
+/* The page holds its children's margins (a sura's head at its top): measured whole when it's fitted (app/ui/fit.ts) */
+.page {
+  display: flow-root;
+}
+/* Fitted, the page's words are scaled (--fit, app/ui/fit.ts): its frames, borders and margins stay as they are */
+.page-head > *,
+.sura-head > *,
+.basmala,
+.page-body > .line,
+.page-foot {
+  zoom: var(--fit, 1);
+}
+.sura-name {
+  display: block;
+}
+/* The page as printed (app/ui/reader.ts): its head (the juz', the sura), its body, its foot (the number). The
+   plain page shows no head: the bar says where it is. A style dresses them (app/ui/themes.ts, docs/themes.md). */
+.page-head {
+  display: none;
+}
 .sura-head {
   margin: 18px 0 6px;
   padding: 4px;
@@ -451,6 +517,37 @@ button.primary {
 .basmala {
   text-align: center;
   margin-bottom: 4px;
+}
+/* A printed line (app/ui/reader.ts). Where the printed lines don't fit across the pane at full size (a phone),
+   they flow as one text */
+.line {
+  display: inline;
+}
+.line::after {
+  content: " ";
+}
+/* The printed lines (app/ui/fit.ts: the page fitted, or at full size where they fit across the pane): each on its
+   own, its words reaching from edge to edge, as in the mushaf, all as wide as the Complex's fullest pages' lines
+   (--line-width, in its text's size: the column grows with the text); the first two pages' few lines centred,
+   and a line much shorter than the column (the last suras' short verses) too */
+.printed .line {
+  display: block;
+  white-space: nowrap;
+  width: var(--line-width, 22em);
+  text-align: justify;
+  text-align-last: justify;
+}
+.printed .line::after {
+  content: none;
+}
+.printed .opening .line,
+.printed .line.short {
+  text-align: center;
+  text-align-last: center;
+}
+.printed .page {
+  width: fit-content;
+  margin-inline: auto;
 }
 /* Nothing on a verse may take room (padding, borders): selecting or highlighting one must never re-wrap the
    page's lines. What looks like room around it is shadow. */
@@ -499,6 +596,87 @@ button.primary {
   font: 13px var(--ui);
   color: var(--muted);
   margin-top: 18px;
+}
+/* The page fitted to the pane (app/ui/fit.ts), its text as big as the room allows: the printed lines closer, no
+   room kept under the page. The selected verse's bar floats over the page, at its foot, or at its top when the
+   verse is under it (app/ui/main.ts). */
+.fitted .mushaf {
+  max-width: none;
+  padding-bottom: 12px;
+}
+.fitted .line,
+.fitted .basmala {
+  line-height: 1.6;
+  margin: 0;
+}
+/* the spare height shared by the lines of verses, their words in the middle of theirs: evenly spaced, as printed */
+.fitted .line {
+  flex: 1 1 auto;
+  align-content: center;
+}
+.fitted .opening .line {
+  flex: none;
+}
+/* a sura's heading one line high, as printed: its number and verses beside its name */
+.fitted .sura-head {
+  margin: 4px 0;
+  padding-block: 0;
+  line-height: 1.6;
+}
+.fitted .sura-name,
+.fitted .sura-head small {
+  display: inline;
+}
+.fitted .sura-head small {
+  margin-inline-start: 0.8em;
+}
+
+/* Every fitted page as tall as the room (--room: app/ui/fit.ts), its body (a style's frame) stretched to its foot:
+   the frame and the page's number stay in place from page to page, a shorter page leaving room under its text */
+.fitted .page {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--room, 0);
+}
+.fitted .page-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.fitted .opening .page-body {
+  justify-content: center;
+}
+/* The page's 15 printed rows all as tall as each other, as in print, a sura's heading and the basmala taking
+   one each: every page, whatever its headings, gets the same text size, each line at the same height. The rows
+   are as tall as a line of verses; a heading fills its row (contain: it doesn't make it taller), its frame
+   about its name: a style's frame for it must leave the name room (the Tunisian one is thinner, fitted) */
+.fitted .page:not(.opening) .page-body {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.fitted .page:not(.opening) .basmala {
+  align-content: center;
+}
+.fitted .page:not(.opening) .sura-head {
+  contain: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.fitted .page:not(.opening) .sura-head > * {
+  line-height: 1.1;
+}
+.fitted .selection {
+  position: absolute;
+  bottom: 12px;
+  inset-inline: 12px;
+  width: fit-content;
+  margin: 0 auto;
+}
+.fitted .selection.top {
+  top: 12px;
+  bottom: auto;
 }
 
 /* A verse got wrong in a test: its number marked */
@@ -994,4 +1172,9 @@ acp-chat {
   border-radius: 50%;
   background: conic-gradient(var(--accent) calc(var(--done, 0) * 360deg), var(--line) 0);
   mask: radial-gradient(circle, transparent 4px, #000 5px);
+}
+
+/* A join drawn longer (kashida: app/ui/kashida.ts, app/ui/fit.ts): on the screen only, never selected or copied */
+.kashida {
+  user-select: none;
 }

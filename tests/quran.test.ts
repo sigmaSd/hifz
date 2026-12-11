@@ -24,6 +24,55 @@ test("text: the basmala goes above every sura but At-Tawba, and isn't part of an
   expect(normalizeArabic(quran.data.uthmani[0]).startsWith(normalizeArabic(quran.data.basmala))).toBe(false);
 });
 
+test("lines: each page as printed, 15 lines (8 on the first two), every word of every verse on one line, in order", () => {
+  const next = [0, 0];
+  let runOver = 0;
+  for (let p = 1; p <= 604; p++) {
+    const lines = quran.lines(p);
+    expect(lines).toHaveLength(p <= 2 ? 8 : 15);
+    for (const line of lines) {
+      if (!("verses" in line)) continue;
+      for (const v of line.verses) {
+        expect([v.index, v.from]).toEqual(next);
+        const words = quran.data.uthmani[v.index].split(" ").length;
+        expect(v.to <= words && v.last === (v.to === words)).toBe(true);
+        next.splice(0, 2, ...(v.last ? [v.index + 1, 0] : [v.index, v.to]));
+      }
+    }
+    const first = quran.shownOn(p)[0];
+    if (first !== quran.page(p)[0].index) runOver++;
+  }
+  expect(next).toEqual([6214, 0]);
+  // some verses run over a page's end: their end is shown on the next page, before the page's first verse
+  expect(runOver).toBeGreaterThan(0);
+  // a sura's heading, then its basmala (At-Tawba's without one)
+  expect(quran.lines(1).slice(0, 2)).toEqual([{ sura: 1 }, { basmala: true }]);
+  const tawba = quran.lines(quran.pageOf(9, 1));
+  const k = tawba.findIndex((l) => "sura" in l && l.sura === 9);
+  expect("verses" in tawba[k + 1]).toBe(true);
+});
+
+test("search: the letters with a vowel attached are their letter (the Complex's Qalun text since 3.0)", () => {
+  // alef with an attached fatha, kasra; open fathatan; the ya with three dots below
+  expect(
+    normalizeArabic(
+      "\u0870\u0644\u0644\u0647 \u0647\u062F\u0649\u08F0 \u0627\u0644\u0646\u0628\u064A\u06D1\u0646",
+    ),
+  ).toBe("\u0627\u0644\u0644\u0647 \u0647\u062F\u064A \u0627\u0644\u0646\u0628\u064A\u064A\u0646");
+  // "الحمد لله رب" finds Al-Fatiha's first verse (its alefs written with a vowel attached: ࡴ۬لْحَمْدُ)
+  expect(quran.search("الحمد لله رب").verses[0]).toMatchObject({ sura: 1, aya: 1 });
+});
+
+test("juz: each page's juz', the 30 in order, each starting on its own page", () => {
+  expect(quran.juzOf(1)).toBe(1);
+  expect(quran.juzOf(21)).toBe(1);
+  expect(quran.juzOf(22)).toBe(2);
+  expect(quran.juzOf(604)).toBe(30);
+  const seen = Array.from({ length: 604 }, (_, k) => quran.juzOf(k + 1));
+  expect(new Set(seen).size).toBe(30);
+  expect(seen.every((juz, k) => k === 0 || juz === seen[k - 1] || juz === seen[k - 1] + 1)).toBe(true);
+});
+
 test("refs: index and ref are inverse, invalid verses are refused", () => {
   for (const i of [0, 7, 6213, 3000]) expect(quran.index(quran.ref(i).sura, quran.ref(i).aya)).toBe(i);
   expect(quran.valid(1, 8)).toBe(false);

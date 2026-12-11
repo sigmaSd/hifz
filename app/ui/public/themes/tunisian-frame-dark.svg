@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+  <!-- Hifz's Tunisian style (tunisian.css): the page's frame, cut by border-image into 20-unit corners and
+       edges. A chain of two cords between double rules, an eight-pointed star in each corner. Drawn for Hifz. -->
+  <defs>
+    <g id="band">
+      <rect width="20" height="20" fill="#1d1b17"/>
+      <path d="M0 1.2H20M0 18.8H20" stroke="#d8cfbf" stroke-width="1.4"/>
+      <path d="M0 3.4H20M0 16.6H20" stroke="#d8cfbf" stroke-width=".7"/>
+      <g fill="none"><path d="M0 10C3.3 5 6.7 5 10 10S16.7 15 20 10" stroke="#d8cfbf" stroke-width="3.2"/><path d="M0 10C3.3 5 6.7 5 10 10S16.7 15 20 10" stroke="#a8853a" stroke-width="1.8"/><path d="M0 10C3.3 15 6.7 15 10 10S16.7 5 20 10" stroke="#d8cfbf" stroke-width="3.2"/><path d="M0 10C3.3 15 6.7 15 10 10S16.7 5 20 10" stroke="#a8853a" stroke-width="1.8"/></g>
+      <circle cx="5" cy="10" r="1.1" fill="#e0c27a"/>
+      <circle cx="15" cy="10" r="1.1" fill="#e0c27a"/>
+      <circle cx="10" cy="5.4" r=".75" fill="#d8cfbf"/>
+      <circle cx="10" cy="14.6" r=".75" fill="#d8cfbf"/>
+    </g>
+    <g id="corner">
+      <rect width="20" height="20" fill="#1d1b17"/>
+      <path d="M20 1.2H1.2V20M20 18.8H18.8V20" fill="none" stroke="#d8cfbf" stroke-width="1.4"/>
+      <path d="M20 3.4H3.4V20M20 16.6H16.6V20" fill="none" stroke="#d8cfbf" stroke-width=".7"/>
+      <rect x="6" y="6" width="8" height="8" fill="#a8853a" stroke="#d8cfbf" stroke-width=".7"/>
+      <rect x="6" y="6" width="8" height="8" fill="#a8853a" stroke="#d8cfbf" stroke-width=".7" transform="rotate(45 10 10)"/>
+      <circle cx="10" cy="10" r="2.2" fill="#e0c27a" stroke="#d8cfbf" stroke-width=".5"/>
+    </g>
+  </defs>
+  <use href="#corner"/>
+  <use href="#corner" transform="translate(60 0) scale(-1 1)"/>
+  <use href="#corner" transform="translate(0 60) scale(1 -1)"/>
+  <use href="#corner" transform="translate(60 60) scale(-1 -1)"/>
+  <use href="#band" transform="translate(20 0)"/>
+  <use href="#band" transform="translate(20 60) scale(1 -1)"/>
+  <use href="#band" transform="translate(0 40) rotate(-90)"/>
+  <use href="#band" transform="translate(60 20) rotate(90)"/>
+</svg>

@@ -10,7 +10,10 @@ click away.
 
 ## What it does
 
-- **Read and memorize** the 604-page mushaf, by sura, page or juz. The arrow keys turn the pages.
+- **Read and memorize** the 604-page mushaf, by sura, page or juz, each page whole in the window. The arrow
+  keys turn the pages, and Hifz opens where you left off.
+- **Choose how the page looks**: plain, or like a mushaf printed in Tunisia, or a style you write yourself
+  ([docs/themes.md](docs/themes.md)).
 - **Test yourself**: show only each verse's first word, or hide everything, and tap a verse to reveal it.
 - **Study**: today's new page, the pages due for review, and your mistakes.
 - **Listen** to al-Husary, al-Hudhaifi or ad-Dokali reciting in Qalun, verse by verse, with a verse or a page
@@ -75,8 +78,8 @@ and the manual downloads: [docs/development.md](docs/development.md). Packages a
 
 ## Credits
 
-Quran text and font: the riwaya of Qalun 'an Nafi', King Fahd Glorious Quran Printing Complex (Qalun Uthmanic
-data v10), fetched by each copy, not redistributed. Sura names: [Tanzil](https://tanzil.net) (CC BY 3.0).
+Quran text and font: the riwaya of Qalun 'an Nafi', King Fahd Glorious Quran Printing Complex (its Qalun
+package 3.0: the font, and the text with its printed lines), fetched by each copy, not redistributed. Sura names: [Tanzil](https://tanzil.net) (CC BY 3.0).
 Recitations and their timings: [mp3quran.net](https://www.mp3quran.net). The library:
 [Maktabati/shamela-bm25](https://huggingface.co/datasets/Maktabati/shamela-bm25), downloaded by each user.
 Hifz is GPL-3.0-or-later.

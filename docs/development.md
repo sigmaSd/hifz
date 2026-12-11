@@ -1,7 +1,8 @@
 # Developing hifz
 
 How to run it from the source, how it's put together, and where its data comes from. For packaging and
-releases see [packaging.md](packaging.md); for translations, [translating.md](translating.md).
+releases see [packaging.md](packaging.md); for translations, [translating.md](translating.md); for the mushaf's
+styles, [themes.md](themes.md).
 
 ## Run it from the source
 
@@ -117,7 +118,7 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 
 | Where | What |
 | --- | --- |
-| `data/kfgqpc/` | The mushaf: the King Fahd Complex's Qalun Uthmanic data (v10, 2021) and its Qalun font, fetched by `tools/fetch-qalun.ts` (not committed: the Complex reserves its rights and grants free use). Its own downloads are offline while its site is rebuilt, so they come from a GitHub mirror of that release, checked by checksum |
+| `data/kfgqpc/` | The mushaf: the King Fahd Complex's Qalun package 3.0 (`qalun-3.0.zip`, from its site, checked against the SHA-256 its download page gives): its Qalun font, and a Word file with the whole text laid out page by page, line by line, as its Madinah Qalun mushaf is printed. Fetched by `tools/fetch-qalun.ts` (not committed: the Complex reserves its rights and grants free use) |
 | `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, and a reference to compare the Qalun text against |
 | `tools/build-data.ts` | Turns them into `app/ui/public/quran/quran.json` and puts the font beside it (generated) |
 | `src/quran.ts` | Pages, references, search (diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
@@ -134,6 +135,7 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 | `app/serve.ts` | The server from the checkout, in a browser: its state in `local/` |
 | `src/server/site.ts` | Who may use it: own address, token cookie, same-origin posts; the page's files |
 | `app/ui/` | The page: the reader, and acp-chat's `<acp-chat>` panel wired to it (`main.ts`) |
+| `app/ui/themes.ts`, `app/ui/public/themes/` | The mushaf's styles: the built-in ones, and the reader's own from `<data>/themes` ([themes.md](themes.md)) |
 
 The two tools that act on the reader, `open_verse` and `set_test_mode`, only check their input and say what
 they did; the page follows each finished call (the panel's `tool` events) and turns the page or hides the text.
@@ -144,4 +146,4 @@ Checks: `vp lint`, `vp test`. Releases: [packaging.md](packaging.md), with hand-
 the tools it called and the quotes it wrote; the answers go to `local/eval/`. The companion's lockdown is acp-chat's: check it after updating an agent with
 acp-chat's `node tools/probe.ts --root <this folder>`.
 
-Quran text: riwaya of Qalun 'an Nafi', King Fahd Glorious Quran Printing Complex (Qalun Uthmanic data v10 and font). Sura names: Tanzil Quran Text, Copyright (C) 2007-2025 Tanzil Project, CC BY 3.0, https://tanzil.net
+Quran text: riwaya of Qalun 'an Nafi', King Fahd Glorious Quran Printing Complex (Qalun package 3.0: font, and text with its printed lines). Sura names: Tanzil Quran Text, Copyright (C) 2007-2025 Tanzil Project, CC BY 3.0, https://tanzil.net

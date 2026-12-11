@@ -19,7 +19,7 @@ import {
 import type { MushafReader } from "./reader.ts";
 
 const KEY = "hifz.study";
-type Tab = "today" | "page" | "mistakes";
+export type Tab = "today" | "page" | "mistakes";
 const TABS: [Tab, Key][] = [
   ["today", "today"],
   ["page", "thisPage"],
@@ -75,6 +75,15 @@ export class StudyPanel {
       if ((event.target as HTMLElement).closest("a.ref") && this.#narrow()) this.close();
     });
     this.#changed(false);
+  }
+
+  get isOpen(): boolean {
+    return !this.#el.hidden;
+  }
+
+  /** The drawer's tab, shown or last shown. */
+  get tab(): Tab {
+    return this.#tab;
   }
 
   open(tab?: Tab) {

@@ -96,7 +96,34 @@ const DOWNLOAD_RING = `(async () => {
   chip.style.setProperty("--done", "0.34");
   chip.querySelector(".lib-progress-text").textContent = "34%";
 })()`;
+/** The player opened and Play pressed: it spins while the recitation loads (a scratch data folder: the
+ * reciter's timings not fetched yet). */
+const PLAY_LOADING = `(async () => {
+  document.getElementById("listen").click();
+  await new Promise((r) => setTimeout(r, 300));
+  document.querySelector(".player .play").click();
+  await new Promise((r) => setTimeout(r, 400));
+})()`;
+/** A mushaf style chosen from the bar's menu (app/ui/themes.ts), by its name there. */
+const STYLE = (name: string) => `(async () => {
+  document.getElementById("theme").click();
+  await new Promise((r) => setTimeout(r, 500));
+  [...document.querySelectorAll("#themes [role=menuitemradio]")].find((b) => b.textContent === ${JSON.stringify(name)}).click();
+  await new Promise((r) => setTimeout(r, 800));
+})()`;
+/** The style menu opened, a style chosen: the styles, then the page's size. */
+const STYLE_MENU = (name: string) => `(async () => {
+  await ${STYLE(name)};
+  document.getElementById("theme").click();
+  await new Promise((r) => setTimeout(r, 600));
+})()`;
 const RELEASE_SHOTS: Shot[] = [
+  // 0.1.9: the Tunisian mushaf style, in light and dark, the page whole in the window; its menu; Play while the
+  // recitation loads
+  { name: "tunisian-light", path: "/#p=50", theme: "light", before: STYLE("المصحف التونسي") },
+  { name: "tunisian-dark", path: "/#p=50", theme: "dark", before: STYLE("المصحف التونسي") },
+  { name: "style-menu-light", path: "/#p=50", theme: "light", before: STYLE_MENU("المصحف التونسي") },
+  { name: "play-loading-light", path: "/#p=1", theme: "light", before: PLAY_LOADING },
   // 0.1.5: the library's download in the bar
   { name: "download-ring-light", path: VERSE, theme: "light", before: DOWNLOAD_RING },
   // 0.1.4: the books' own spelling offered (a library without original.db)

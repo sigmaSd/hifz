@@ -18,6 +18,14 @@ export const UI_SOURCE = {
   studyDue: { one: "{n} page to review today", other: "{n} pages to review today" },
   listen: "Listen",
   language: "Language",
+  // the mushaf's style (app/ui/themes.ts): a menu from the bar
+  theme: "Mushaf style",
+  themePlain: "Plain",
+  themeTunisian: "Tunisian mushaf",
+  themesShow: "Open the styles folder",
+  themesHint: "Your own styles: CSS files in {folder}",
+  pageFit: "Whole page in the window",
+  pageScroll: "Full size, scrolled",
   // the recitation player
   play: "Play",
   pause: "Pause",
@@ -192,6 +200,13 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
     "Under a sura's name at its start in the mushaf: its number in the mushaf's order (23 for Al-Mu'minun)",
   appName: "The app's name, in the browser tab",
   pageJuz: "Under the sura's name in the bar: the mushaf page shown and its juz",
+  theme: "A menu in the bar: how the mushaf page looks (plain, or like a printed mushaf)",
+  themeTunisian: "A style of the page: dressed like a mushaf printed in Tunisia (its frame, its header)",
+  themesShow: "In the mushaf style menu: opens the folder where the reader puts styles of their own",
+  themesHint: "In the mushaf style menu, in a browser; {folder} is a folder on this computer",
+  pageFit:
+    "In the mushaf style menu: the page made smaller, just enough to show it whole without scrolling (the default)",
+  pageScroll: "In the mushaf style menu: the page at its full size, scrolled to read the rest",
   modeShow: "A test mode: the whole text shown",
   modeFirst: "A test mode: only each verse's first word shown",
   modeHidden: "A test mode: all the text hidden",
