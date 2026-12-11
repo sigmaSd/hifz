@@ -21,17 +21,17 @@
     "install-dev": "node tools/install-dev.ts"
   },
   "dependencies": {
-    "@agentclientprotocol/claude-agent-acp": "^0.113.0",
-    "@agentclientprotocol/codex-acp": "^2.12.1",
-    "@fontsource/amiri-quran": "^5.3.0",
+    "@agentclientprotocol/claude-agent-acp": "^0.115.1",
+    "@agentclientprotocol/codex-acp": "^2.13.0",
+    "@fontsource/amiri-quran": "^5.3.1",
     "@sigmasd/acp-chat": "^0.5.2",
     "electron-updater": "6.8.11",
-    "hyparquet": "^1.33.2",
+    "hyparquet": "^1.34.3",
     "transcribe-cpp": "^0.6.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
-    "electron": "45.5.0",
+    "electron": "45.6.1",
     "electron-builder": "26.18.0",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"
@@ -39,7 +39,7 @@
   "engines": {
     "node": ">=24.11"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.28.0",
   "desktopName": "hifz.desktop",
   "productName": "Hifz"
 }
