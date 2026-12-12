@@ -24,7 +24,7 @@
     "@agentclientprotocol/claude-agent-acp": "^0.115.1",
     "@agentclientprotocol/codex-acp": "^2.13.0",
     "@fontsource/amiri-quran": "^5.3.1",
-    "@sigmasd/acp-chat": "^0.5.2",
+    "@sigmasd/acp-chat": "^0.6.2",
     "electron-updater": "6.8.11",
     "hyparquet": "^1.34.3",
     "transcribe-cpp": "^0.6.0"
