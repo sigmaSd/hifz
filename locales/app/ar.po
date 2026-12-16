@@ -145,6 +145,27 @@ msgctxt "audioFailed"
 msgid "The recitation couldn't be played. Check the connection."
 msgstr "تعذر تشغيل التلاوة. تحقق من الاتصال."
 
+msgctxt "saveSura"
+msgid "Keep {sura} on this device, to listen offline"
+msgstr "احفظ {sura} على هذا الجهاز للاستماع دون اتصال"
+
+#. {sura} is the sura's name, {percent} how much of it is downloaded (40%)
+msgctxt "savingSura"
+msgid "Downloading {sura} for offline: {percent}"
+msgstr "جارٍ تنزيل {sura} للاستماع دون اتصال: {percent}"
+
+msgctxt "savedSura"
+msgid "{sura} is kept on this device: press to remove it"
+msgstr "{sura} محفوظة على هذا الجهاز: اضغط لحذفها"
+
+msgctxt "removeSuraConfirm"
+msgid "Remove {sura}, read by {reciter}, from this device?"
+msgstr "أتحذف {sura} بصوت {reciter} من هذا الجهاز؟"
+
+msgctxt "saveFailed"
+msgid "{sura} couldn't be downloaded: press to try again"
+msgstr "تعذّر تنزيل {sura}: اضغط للمحاولة مجددًا"
+
 msgctxt "findPlace"
 msgid "Sura, page or juz"
 msgstr "سورة أو صفحة أو جزء"

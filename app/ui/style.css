@@ -258,8 +258,13 @@ button.primary {
   background: color-mix(in srgb, var(--accent) 85%, var(--text));
 }
 /* waiting for the timings or the audio (app/ui/player.ts) */
-.player .play.loading svg {
+.player .play.loading svg,
+.player-save.loading svg {
   animation: spin 0.9s linear infinite;
+}
+/* a sura kept on the device, to listen offline */
+.player-save.kept {
+  color: var(--accent);
 }
 @keyframes spin {
   to {

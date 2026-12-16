@@ -37,6 +37,11 @@ export const UI_SOURCE = {
   closePlayer: "Close the player",
   verseOf: "{sura}, verse {aya}",
   audioFailed: "The recitation couldn't be played. Check the connection.",
+  saveSura: "Keep {sura} on this device, to listen offline",
+  savingSura: "Downloading {sura} for offline: {percent}",
+  savedSura: "{sura} is kept on this device: press to remove it",
+  removeSuraConfirm: "Remove {sura}, read by {reciter}, from this device?",
+  saveFailed: "{sura} couldn't be downloaded: press to try again",
   // the picker
   findPlace: "Sura, page or juz",
   goPage: "Page {page}",
@@ -240,6 +245,7 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   sourceNote: "Under a page: al-Maktaba al-Shamela is the classical library (المكتبة الشاملة)",
   maximizeLibrary: "A button: the library takes the whole width (the chat makes way)",
   verseOf: "The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number",
+  savingSura: "{sura} is the sura's name, {percent} how much of it is downloaded (40%)",
   updateReady: "The desktop app downloaded a new version: {version} is its number (0.2.0)",
   updateOut:
     "A new version of the desktop app is published (installed from a .rpm or .deb, it's downloaded by hand): {version} is its number",

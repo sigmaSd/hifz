@@ -32,6 +32,7 @@ import {
   type ToolCommand,
 } from "./setup.ts";
 import { libraryRoute } from "./library.ts";
+import { offlineRecitations } from "./offline.ts";
 import { LIBRARY_PORT, site, type SiteOptions } from "./site.ts";
 
 export type HifzOptions = {
@@ -215,6 +216,9 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     log: say,
   });
 
+  // recitations kept for listening offline, in hifz's own folder
+  const offline = offlineRecitations(join(options.data, "recitations"));
+
   // the guard needs the port, known once listening: the handler is made then
   let handler: (request: Request) => Promise<Response> = async () => new Response(null, { status: 503 });
   let server;
@@ -239,6 +243,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     ...(options.desktop ? { desktop: options.desktop } : {}),
     ...(options.android ? { android: options.android } : {}),
     ...(options.remoteLibrary ? { remoteLibrary: options.remoteLibrary } : {}),
+    offline,
   });
 
   // the books for the user's phone: its Hifz has no library of its own (shell/android/main.ts)
@@ -304,6 +309,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       // a library download under way stops with hifz (its process with it); the next start goes on from it
       setup.stop();
       shared?.close();
+      offline.stop();
       current.close();
       server.closeAllConnections();
       server.close();

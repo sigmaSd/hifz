@@ -22,6 +22,7 @@ import { AUDIO_ORIGINS } from "../recitation.ts";
 import type { Library } from "../library.ts";
 import type { librarySetup } from "../library-setup.ts";
 import { libraryRoute } from "./library.ts";
+import type { Offline } from "./offline.ts";
 
 type Setup = ReturnType<typeof librarySetup>;
 
@@ -49,6 +50,8 @@ export type SiteOptions = {
   /** Where the library is read when it isn't here: Hifz on another of the user's computers ("http://pc:9933"),
    *  its library's routes shared there (src/server/hifz.ts shareLibrary). */
   remoteLibrary?: () => string | null;
+  /** Recitations kept on this device, for listening offline (src/server/offline.ts). */
+  offline?: Offline;
 };
 
 /** The ports on the user's computers the Android app reaches over Tailscale: llamatop's gateway, acp-chat's
@@ -212,6 +215,27 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
           return Response.json({ error: "unreachable", url: at }, { status: 502, headers: HEADERS });
         android.setComputer(at);
         return Response.json({ url: at, llamatop, gateway }, { headers: HEADERS });
+      }
+    }
+
+    // recitations kept for offline: which, more of them, fewer, and their audio
+    const offline = options.offline;
+    if (offline && url.pathname.startsWith("/recitations/")) {
+      if (url.pathname === "/recitations/saved" && request.method === "GET")
+        return Response.json(offline.state(), { headers: { ...HEADERS, "cache-control": "no-store" } });
+      const change = /^\/recitations\/(save|remove)$/.exec(url.pathname);
+      if (change && request.method === "POST") {
+        const { reciter, suras } = (await request.json().catch(() => ({}))) as { reciter?: unknown; suras?: unknown };
+        if (typeof reciter !== "string" || !Array.isArray(suras) || !suras.every((n) => typeof n === "number"))
+          return text(400, "Which reciter, which suras?");
+        if (change[1] === "save") offline.save(reciter, suras as number[]);
+        else offline.remove(reciter, suras as number[]);
+        return Response.json(offline.state(), { headers: HEADERS });
+      }
+      const audio = offline.route(url.pathname, request);
+      if (audio) {
+        for (const [key, value] of Object.entries(HEADERS)) audio.headers.set(key, value);
+        return audio;
       }
     }
 
