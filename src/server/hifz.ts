@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { librarySetup, withLibrary } from "../library-setup.ts";
 import { DatabaseSync } from "node:sqlite";
-import { chatServer, speech, type AgentSpec, type ChatServer } from "@sigmasd/acp-chat";
+import { chatServer, remote, speech, type AgentSpec, type ChatServer } from "@sigmasd/acp-chat";
 import { libraryReader, type Library } from "../library.ts";
 import { serve } from "./node-http.ts";
 import {
@@ -107,16 +107,21 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       setup: companionSetup(config, options.tools),
       ...(dictation
         ? {
-            transcribe: speech({
-              languageModels: Object.fromEntries(
-                DICTATION_LANGUAGES.map((language) => [language, dictation]),
-              ),
-              model: dictation, // Auto: no language given, the model detects it
-              ...(options.ffmpeg ? { ffmpeg: options.ffmpeg } : {}),
-              ...(options.speechWorker ? { worker: options.speechWorker } : {}),
-              ...(own ? {} : { sources: SPEECH_SOURCES }),
-              log,
-            }),
+            // the main PC's speech model first, over Tailscale (llamatop's), when one of the user's computers
+            // has one; this computer's when it's off or slow (acp-chat's remote: the panel says so then)
+            transcribe: remote(
+              speech({
+                languageModels: Object.fromEntries(
+                  DICTATION_LANGUAGES.map((language) => [language, dictation]),
+                ),
+                model: dictation, // Auto: no language given, the model detects it
+                ...(options.ffmpeg ? { ffmpeg: options.ffmpeg } : {}),
+                ...(options.speechWorker ? { worker: options.speechWorker } : {}),
+                ...(own ? {} : { sources: SPEECH_SOURCES }),
+                log,
+              }),
+              { log },
+            ),
             dictationLanguages: DICTATION_LANGUAGES,
           }
         : {}),

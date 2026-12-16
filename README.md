@@ -24,7 +24,8 @@ click away.
   letter.
 - **Read the classical books**: 8,589 books of tafsir, hadith and qira'at. The companion cites them, and a
   citation opens the book at its page.
-- **Dictate** your question in Arabic or English, on your own computer.
+- **Dictate** your question in Arabic or English, on your own computer, or with llamatop's speech model on your
+  main PC over Tailscale when it's on.
 
 | | |
 |---|---|
