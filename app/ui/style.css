@@ -1012,32 +1012,10 @@ acp-chat {
   .mushaf {
     padding-inline: 4px;
   }
-  /* The selected verse's actions: one row, scrolled sideways, so the bar hides as little of the page as it can */
-  .fitted .selection {
-    inset-inline: 8px;
-    bottom: 8px;
-    width: auto;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 6px 8px;
-    gap: 4px;
-  }
-  .fitted .selection.top {
-    top: 8px;
-  }
-  .selection > * {
-    flex: none;
-  }
-  .selection button {
-    white-space: nowrap;
-  }
-  /* its close button kept in reach while the row is scrolled */
-  #sel-close {
-    position: sticky;
-    inset-inline-end: 0;
-    background: var(--panel);
-    box-shadow: 0 0 8px 8px var(--panel);
+  /* No actions bar for the selected verse on a phone, for now: a tap only selects it (the companion's context,
+     where Play starts) */
+  .selection {
+    display: none !important;
   }
   /* the page moved up from under the companion's sheet (phone.ts uncover) */
   #reader {
