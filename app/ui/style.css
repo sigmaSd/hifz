@@ -1332,3 +1332,54 @@ acp-chat {
 .kashida {
   user-select: none;
 }
+
+/* The Android app's companion (app/ui/android.ts): which computer it's on, or the box to say which */
+.companion-setup {
+  flex: none;
+  padding: 0 14px;
+}
+.companion-setup form {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.companion-setup p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.companion-row {
+  display: flex;
+  gap: 8px;
+}
+.companion-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px; /* 16px: the phone doesn't zoom in on it */
+}
+.companion-row .primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.companion-status:empty {
+  display: none;
+}
+.companion-from {
+  padding: 2px 0 6px;
+  font-size: 12.5px;
+}
+.companion-from button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+}

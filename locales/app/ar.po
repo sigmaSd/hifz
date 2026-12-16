@@ -721,6 +721,40 @@ msgctxt "quoteOpenBook"
 msgid "Open it to read it in the book."
 msgstr "افتحه لتقرأه في الكتاب."
 
+msgctxt "companionSetupTitle"
+msgid "The companion, from your computer"
+msgstr "المساعد من حاسوبك"
+
+msgctxt "companionSetupHint"
+msgid "On the phone, the companion is a model llamatop serves on one of your computers, over Tailscale (with “Reachable from your tailnet” on in llamatop). The computer's name, as Tailscale shows it:"
+msgstr "على الهاتف، المساعد نموذج يشغّله llamatop على أحد حواسيبك عبر Tailscale (مع تفعيل «Reachable from your tailnet» في llamatop). اسم الحاسوب كما يظهر في Tailscale:"
+
+msgctxt "companionConnect"
+msgid "Connect"
+msgstr "اتصال"
+
+msgctxt "companionChecking"
+msgid "Checking…"
+msgstr "جارٍ التحقق…"
+
+#. {address} is the address the reader typed, as a web address (http://pc:9931/v1)
+msgctxt "companionUnreachable"
+msgid "No llamatop answered at {address}. Is the computer on, with llamatop open?"
+msgstr "لم يُجب llamatop على {address}. هل الحاسوب يعمل وllamatop مفتوح؟"
+
+msgctxt "companionBadAddress"
+msgid "That isn't a computer's name or address."
+msgstr "هذا ليس اسم حاسوب ولا عنوانه."
+
+#. {host} is the name of the computer running llamatop (pc, or pc.tailnet.ts.net)
+msgctxt "companionFrom"
+msgid "Companion: llamatop on {host}"
+msgstr "المساعد: llamatop على {host}"
+
+msgctxt "companionChange"
+msgid "Change"
+msgstr "تغيير"
+
 #. The desktop app downloaded a new version: {version} is its number (0.2.0)
 msgctxt "updateReady"
 msgid "Hifz {version} is ready."

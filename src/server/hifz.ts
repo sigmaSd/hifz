@@ -59,6 +59,7 @@ export type HifzOptions = {
   speechWorker?: string;
   prepare?: SiteOptions["prepare"];
   desktop?: SiteOptions["desktop"];
+  android?: SiteOptions["android"];
   /** What happened (a config changed…): the terminal, or the desktop app's journal. */
   say?: (line: string) => void;
 };
@@ -222,6 +223,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     themes,
     ...(options.prepare ? { prepare: options.prepare } : {}),
     ...(options.desktop ? { desktop: options.desktop } : {}),
+    ...(options.android ? { android: options.android } : {}),
   });
 
   return {

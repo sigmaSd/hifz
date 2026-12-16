@@ -20,6 +20,7 @@ import { fillIcons } from "./icons.ts";
 import { PlacePicker } from "./picker.ts";
 import { Library } from "./library.ts";
 import { Player } from "./player.ts";
+import { androidCompanion } from "./android.ts";
 import { phone } from "./phone.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
@@ -278,6 +279,9 @@ async function start() {
   );
   reader.onChange(viewChanged);
   chat.addEventListener("maximize", viewChanged);
+
+  // in the Android app: where its companion is (llamatop on one of the reader's computers)
+  void androidCompanion($("chat-pane"));
 
   phone({
     turn: (step) => reader.goPage(reader.page + step),

@@ -701,6 +701,40 @@ msgctxt "quoteOpenBook"
 msgid "Open it to read it in the book."
 msgstr ""
 
+msgctxt "companionSetupTitle"
+msgid "The companion, from your computer"
+msgstr ""
+
+msgctxt "companionSetupHint"
+msgid "On the phone, the companion is a model llamatop serves on one of your computers, over Tailscale (with “Reachable from your tailnet” on in llamatop). The computer's name, as Tailscale shows it:"
+msgstr ""
+
+msgctxt "companionConnect"
+msgid "Connect"
+msgstr ""
+
+msgctxt "companionChecking"
+msgid "Checking…"
+msgstr ""
+
+#. {address} is the address the reader typed, as a web address (http://pc:9931/v1)
+msgctxt "companionUnreachable"
+msgid "No llamatop answered at {address}. Is the computer on, with llamatop open?"
+msgstr ""
+
+msgctxt "companionBadAddress"
+msgid "That isn't a computer's name or address."
+msgstr ""
+
+#. {host} is the name of the computer running llamatop (pc, or pc.tailnet.ts.net)
+msgctxt "companionFrom"
+msgid "Companion: llamatop on {host}"
+msgstr ""
+
+msgctxt "companionChange"
+msgid "Change"
+msgstr ""
+
 #. The desktop app downloaded a new version: {version} is its number (0.2.0)
 msgctxt "updateReady"
 msgid "Hifz {version} is ready."

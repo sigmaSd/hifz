@@ -44,7 +44,31 @@ export type SiteOptions = {
   prepare?: (path: string) => Promise<void>;
   /** The desktop app around the server. */
   desktop?: Desktop;
+  /** The Android app around it (shell/android/main.ts). */
+  android?: Android;
 };
+
+/** What the Android app tells the page, and does for it: where its companion is (llamatop on one of the user's
+ *  computers, over Tailscale). */
+export type Android = {
+  /** Its API ("http://pc:9931/v1"), or null before it's set. */
+  companion(): string | null;
+  setCompanion(url: string): void;
+};
+
+/** llamatop's gateway at what the reader typed ("pc", "pc:9931", "http://pc.tailnet.ts.net:9931"): its API's
+ *  address, or null when it isn't one. */
+export function companionApi(typed: string): string | null {
+  const text = typed.trim().replace(/\/+$/, "").replace(/\/v1$/, "");
+  if (!text) return null;
+  try {
+    const url = new URL(/^https?:\/\//.test(text) ? text : `http://${text}`);
+    if (!url.port && url.protocol === "http:") url.port = "9931";
+    return `${url.origin}/v1`;
+  } catch {
+    return null;
+  }
+}
 
 /** What the desktop app tells the page, and does for it. */
 export type Desktop = {
@@ -139,6 +163,25 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
         { ...setup.state(), canChoose: Boolean(options.desktop?.chooseFolder) },
         { headers: HEADERS },
       );
+    }
+
+    // the Android app's companion: where it is, and a new address, kept once a llamatop answers there
+    const android = options.android;
+    if (url.pathname === "/android/companion" && android) {
+      if (request.method === "GET") return Response.json({ url: android.companion() }, { headers: HEADERS });
+      if (request.method === "POST") {
+        const { address } = (await request.json().catch(() => ({}))) as { address?: unknown };
+        const api = typeof address === "string" ? companionApi(address) : null;
+        if (!api) return Response.json({ error: "address" }, { status: 400, headers: HEADERS });
+        try {
+          const answer = await fetch(`${api}/models`, { signal: AbortSignal.timeout(8000) });
+          if (!answer.ok) throw new Error(`${answer.status}`);
+        } catch {
+          return Response.json({ error: "unreachable", url: api }, { status: 502, headers: HEADERS });
+        }
+        android.setCompanion(api);
+        return Response.json({ url: api }, { headers: HEADERS });
+      }
     }
 
     const desktop = options.desktop;

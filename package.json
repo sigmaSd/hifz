@@ -41,5 +41,16 @@
   },
   "packageManager": "pnpm@12.28.0",
   "desktopName": "hifz.desktop",
-  "productName": "Hifz"
+  "productName": "Hifz",
+  "nodeapk": {
+    "id": "dev.sigmasd.hifz",
+    "name": "حفظ",
+    "icon": "app/icon.png",
+    "entry": "dist/app/android.mjs",
+    "files": [
+      "dist/app",
+      "app/ui/dist",
+      "data/tanzil"
+    ]
+  }
 }

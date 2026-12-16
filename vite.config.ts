@@ -30,6 +30,8 @@ export default defineConfig({
   pack: {
     entry: {
       electron: "shell/electron/main.ts",
+      // the Android app's (nodeapk: package.json)
+      android: "shell/android/main.ts",
       "chat-tools": "app/chat-tools.ts",
       "shamela-tools": "app/shamela-tools.ts",
       // the library's lookup table, built when it's set up from the app (src/library-setup.ts)

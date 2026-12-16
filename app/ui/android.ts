@@ -1,0 +1,83 @@
+// In the Android app (shell/android/main.ts): where the companion is. The phone runs no agent of its own; its
+// companion is a model llamatop serves on one of the reader's computers, over Tailscale. Until its address is
+// set, the companion's sheet starts with a box to type the computer's name; once set, a line says which, with a
+// button to change it. The server checks that a llamatop answers there before keeping it.
+//
+// Off Android, /android/companion isn't there, and nothing is shown.
+
+import { t } from "./i18n.ts";
+
+/** In the Android app: the setup put at the top of `pane` (the companion's), and true; else false. */
+export async function androidCompanion(pane: HTMLElement): Promise<boolean> {
+  const res = await fetch("/android/companion").catch(() => null);
+  if (!res?.ok) return false;
+  const { url } = (await res.json()) as { url: string | null };
+  const box = document.createElement("div");
+  box.className = "companion-setup";
+  pane.querySelector(".sheet-grip")?.after(box);
+  if (url) shown(box, url);
+  else form(box);
+  return true;
+}
+
+/** Which computer the companion is on, and a button to change it. */
+function shown(box: HTMLElement, url: string) {
+  const line = document.createElement("p");
+  line.className = "companion-from";
+  line.textContent = t("companionFrom", { host: new URL(url).hostname });
+  const change = document.createElement("button");
+  change.textContent = t("companionChange");
+  change.addEventListener("click", () => form(box, new URL(url).hostname));
+  line.append(" ", change);
+  box.replaceChildren(line);
+}
+
+/** The box for the computer's name; kept once a llamatop answers there, and the page starts again with it. */
+function form(box: HTMLElement, value = "") {
+  const title = document.createElement("strong");
+  title.textContent = t("companionSetupTitle");
+  const hint = document.createElement("p");
+  hint.textContent = t("companionSetupHint");
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = value;
+  input.placeholder = "pc";
+  input.autocapitalize = "none";
+  input.spellcheck = false;
+  input.dir = "ltr";
+  const connect = document.createElement("button");
+  connect.type = "submit";
+  connect.className = "primary";
+  connect.textContent = t("companionConnect");
+  const status = document.createElement("p");
+  status.className = "companion-status";
+  status.setAttribute("role", "status");
+  const row = document.createElement("div");
+  row.className = "companion-row";
+  row.append(input, connect);
+  const el = document.createElement("form");
+  el.append(title, hint, row, status);
+  el.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    connect.disabled = true;
+    status.textContent = t("companionChecking");
+    const res = await fetch("/android/companion", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ address: input.value }),
+    }).catch(() => null);
+    const answer = (await res?.json().catch(() => null)) as { url?: string; error?: string } | null;
+    if (res?.ok && answer?.url) {
+      shown(box, answer.url);
+      // the server starts the companion afresh when its config changes (it looks every 1.5 s): then the page
+      setTimeout(() => location.reload(), 2000);
+      return;
+    }
+    connect.disabled = false;
+    status.textContent =
+      answer?.error === "unreachable" && answer.url
+        ? t("companionUnreachable", { address: answer.url })
+        : t("companionBadAddress");
+  });
+  box.replaceChildren(el);
+}

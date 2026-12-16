@@ -186,6 +186,16 @@ export const UI_SOURCE = {
   quoteMarksAddedTitle:
     "The words of what the tools returned, with marks the model added: the marks aren't from the source.",
   quoteOpenBook: "Open it to read it in the book.",
+  // the Android app's companion (app/ui/android.ts): llamatop on one of the reader's computers
+  companionSetupTitle: "The companion, from your computer",
+  companionSetupHint:
+    "On the phone, the companion is a model llamatop serves on one of your computers, over Tailscale (with “Reachable from your tailnet” on in llamatop). The computer's name, as Tailscale shows it:",
+  companionConnect: "Connect",
+  companionChecking: "Checking…",
+  companionUnreachable: "No llamatop answered at {address}. Is the computer on, with llamatop open?",
+  companionBadAddress: "That isn't a computer's name or address.",
+  companionFrom: "Companion: llamatop on {host}",
+  companionChange: "Change",
   // the desktop app's updates (app/ui/desktop.ts)
   updateReady: "Hifz {version} is ready.",
   restartToUpdate: "Restart to update",
@@ -196,6 +206,8 @@ export const UI_SOURCE = {
 
 /** Notes for translators (the "#." lines of the catalogs): what a {name} is, where a word appears. */
 export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
+  companionUnreachable: "{address} is the address the reader typed, as a web address (http://pc:9931/v1)",
+  companionFrom: "{host} is the name of the computer running llamatop (pc, or pc.tailnet.ts.net)",
   suraNumber:
     "Under a sura's name at its start in the mushaf: its number in the mushaf's order (23 for Al-Mu'minun)",
   appName: "The app's name, in the browser tab",
