@@ -119,6 +119,13 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       cwd: work,
       // no library here: the computer's, its tools through Hifz there (the Android app)
       setup: companionSetup(config, options.tools, config.shamela ? null : (options.remoteLibrary?.() ?? null)),
+      ...(!dictation && options.android
+        ? {
+            // the phone: the computer's speech model (llamatop's), the one its companion comes from; none here
+            transcribe: remote(undefined, { computer: () => options.android?.computer() ?? null, log }),
+            dictationLanguages: DICTATION_LANGUAGES,
+          }
+        : {}),
       ...(dictation
         ? {
             // the main PC's speech model first, over Tailscale (llamatop's), when one of the user's computers
@@ -174,7 +181,9 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
         ? `Dictation: ${c.speech}${existsSync(c.speech) ? "" : " (not downloaded yet: the microphone offers it)"}`
         : options.speech
           ? `No dictation (no speech model at ${SPEECH_MODEL})`
-          : "No dictation here",
+          : options.android
+            ? "Dictation: the computer's speech model (llamatop's)"
+            : "No dictation here",
     ].join("\n");
 
   let current = companion();

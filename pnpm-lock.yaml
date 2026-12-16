@@ -206,8 +206,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@sigmasd/acp-chat':
-        specifier: ^0.7.1
-        version: 0.7.1(transcribe-cpp@0.6.0)
+        specifier: ^0.7.2
+        version: 0.7.2(transcribe-cpp@0.6.0)
       '@sigmasd/tailnet':
         specifier: ^0.1.0
         version: 0.1.0
@@ -764,8 +764,8 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@sigmasd/acp-chat@0.7.1':
-    resolution: {integrity: sha512-f1Bk7gSOLieaTrKkKUKH6z7ndIfmjhri7XIl/lX1eSTkkxvr07qs+iKuONBXXzewsnHDagzRL4qRXxO65qZMeQ==}
+  '@sigmasd/acp-chat@0.7.2':
+    resolution: {integrity: sha512-SUVJyFzUR/yRqK4PUcEyUQHyAzNik9Jrl5Naym+L7H+/s7ZeWC3SUpQasLeIdKIYduC061ORHEZG61ZG7spjzQ==}
     engines: {node: '>=24.11'}
     hasBin: true
     peerDependencies:
@@ -3243,7 +3243,7 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@sigmasd/acp-chat@0.7.1(transcribe-cpp@0.6.0)':
+  '@sigmasd/acp-chat@0.7.2(transcribe-cpp@0.6.0)':
     dependencies:
       '@sigmasd/tailnet': 0.1.0
     optionalDependencies:

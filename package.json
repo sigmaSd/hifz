@@ -24,7 +24,7 @@
     "@agentclientprotocol/claude-agent-acp": "^0.117.1",
     "@agentclientprotocol/codex-acp": "^2.14.1",
     "@fontsource/amiri-quran": "^5.3.1",
-    "@sigmasd/acp-chat": "^0.7.1",
+    "@sigmasd/acp-chat": "^0.7.2",
     "@sigmasd/tailnet": "^0.1.0",
     "electron-updater": "6.8.11",
     "hyparquet": "^1.35.1",
@@ -48,6 +48,9 @@
     "name": "حفظ",
     "icon": "app/icon.png",
     "entry": "dist/app/android.mjs",
+    "permissions": [
+      "microphone"
+    ],
     "files": [
       "dist/app",
       "app/ui/dist",
