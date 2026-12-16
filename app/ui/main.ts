@@ -20,7 +20,7 @@ import { fillIcons } from "./icons.ts";
 import { PlacePicker } from "./picker.ts";
 import { Library } from "./library.ts";
 import { Player } from "./player.ts";
-import { androidCompanion } from "./android.ts";
+import { androidCompanion, androidState, androidWords } from "./android.ts";
 import { phone } from "./phone.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
@@ -41,7 +41,10 @@ async function start() {
   $("companion").setAttribute("hint", t("chatHint"));
   $("companion").setAttribute("heading", t("companion"));
   void desktopPage($("notice"));
+  const android = await androidState();
   await import("@sigmasd/acp-chat/element");
+  // before it has listed its agents (it asks once it's defined, and the answer comes later): the "no agent" line
+  if (android) ($("companion") as unknown as AcpChat).strings = androidWords(android);
   const res = await fetch("/quran/quran.json");
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
   const quran = new Quran((await res.json()) as QuranData);
@@ -284,7 +287,7 @@ async function start() {
   chat.addEventListener("maximize", viewChanged);
 
   // in the Android app: where its companion is (llamatop on one of the reader's computers)
-  void androidCompanion($("chat-pane"));
+  if (android) androidCompanion($("chat-pane"), android);
 
   phone({
     turn: (step) => reader.goPage(reader.page + step),

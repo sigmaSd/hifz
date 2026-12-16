@@ -776,6 +776,20 @@ msgctxt "companionChange"
 msgid "Change"
 msgstr "تغيير"
 
+#. In the companion's message box on the phone, before anything is typed
+msgctxt "companionPlaceholder"
+msgid "Ask…"
+msgstr "اسأل…"
+
+msgctxt "companionNoComputer"
+msgid "Type your computer's name above to talk to the companion."
+msgstr "اكتب اسم حاسوبك في الأعلى لتتحدث مع المساعد."
+
+#. {host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)
+msgctxt "companionNoAnswer"
+msgid "Nothing answers on {host}: open llamatop or Llama Chat there, then start the app again."
+msgstr "لا شيء يجيب على {host}: افتح llamatop أو Llama Chat هناك، ثم أعد تشغيل التطبيق."
+
 #. The desktop app downloaded a new version: {version} is its number (0.2.0)
 msgctxt "updateReady"
 msgid "Hifz {version} is ready."

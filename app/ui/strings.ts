@@ -202,6 +202,9 @@ export const UI_SOURCE = {
   companionBadAddress: "That isn't a computer's name or address.",
   companionFrom: "From your computer: {host}",
   companionChange: "Change",
+  companionPlaceholder: "Ask…",
+  companionNoComputer: "Type your computer's name above to talk to the companion.",
+  companionNoAnswer: "Nothing answers on {host}: open llamatop or Llama Chat there, then start the app again.",
   // the desktop app's updates (app/ui/desktop.ts)
   updateReady: "Hifz {version} is ready.",
   restartToUpdate: "Restart to update",
@@ -214,6 +217,8 @@ export const UI_SOURCE = {
 export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   companionUnreachable: "{address} is the computer the reader typed, as a web address (http://pc)",
   companionFrom: "{host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)",
+  companionPlaceholder: "In the companion's message box on the phone, before anything is typed",
+  companionNoAnswer: "{host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)",
   suraNumber:
     "Under a sura's name at its start in the mushaf: its number in the mushaf's order (23 for Al-Mu'minun)",
   appName: "The app's name, in the browser tab",

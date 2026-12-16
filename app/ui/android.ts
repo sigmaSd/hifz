@@ -7,17 +7,28 @@
 
 import { t } from "./i18n.ts";
 
-/** In the Android app: the setup put at the top of `pane` (the companion's), and true; else false. */
-export async function androidCompanion(pane: HTMLElement): Promise<boolean> {
+/** Where the companion is in the Android app: its computer's address, or null until it's set; null off Android. */
+export async function androidState(): Promise<{ url: string | null } | null> {
   const res = await fetch("/android/companion").catch(() => null);
-  if (!res?.ok) return false;
-  const { url } = (await res.json()) as { url: string | null };
+  if (!res?.ok) return null;
+  return (await res.json()) as { url: string | null };
+}
+
+/** The chat panel's words that differ on the phone: no keys to send with, and no agent to install on it. */
+export function androidWords({ url }: { url: string | null }) {
+  return {
+    placeholder: t("companionPlaceholder"),
+    noAgent: url ? t("companionNoAnswer", { host: new URL(url).hostname }) : t("companionNoComputer"),
+  };
+}
+
+/** In the Android app (`state` from androidState): the setup put at the top of `pane`, the companion's. */
+export function androidCompanion(pane: HTMLElement, { url }: { url: string | null }) {
   const box = document.createElement("div");
   box.className = "companion-setup";
   pane.querySelector(".sheet-grip")?.after(box);
   if (url) shown(box, url);
   else form(box);
-  return true;
 }
 
 /** Which computer the companion is on, and a button to change it. */
