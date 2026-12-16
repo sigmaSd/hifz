@@ -118,7 +118,11 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       agents: options.agents(),
       cwd: work,
       // no library here: the computer's, its tools through Hifz there (the Android app)
-      setup: companionSetup(config, options.tools, config.shamela ? null : (options.remoteLibrary?.() ?? null)),
+      setup: companionSetup(
+        config,
+        options.tools,
+        config.shamela ? null : (options.remoteLibrary?.() ?? null),
+      ),
       ...(!dictation && options.android
         ? {
             // the phone: the computer's speech model (llamatop's), the one its companion comes from; none here
@@ -287,7 +291,10 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
           req.on("end", () => {
             void (async () => {
               try {
-                const args = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>;
+                const args = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<
+                  string,
+                  unknown
+                >;
                 send(200, { text: await tool.run(args) });
               } catch (error) {
                 send(200, { error: (error as Error).message });

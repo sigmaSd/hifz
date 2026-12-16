@@ -42,7 +42,6 @@
   },
   "packageManager": "pnpm@12.29.0",
   "desktopName": "hifz.desktop",
-  "productName": "Hifz",
   "nodeapk": {
     "id": "dev.sigmasd.hifz",
     "name": "حفظ",
@@ -56,5 +55,6 @@
       "app/ui/dist",
       "data/tanzil"
     ]
-  }
+  },
+  "productName": "Hifz"
 }

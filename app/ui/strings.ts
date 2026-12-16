@@ -214,7 +214,8 @@ export const UI_SOURCE = {
   companionChange: "Change",
   companionPlaceholder: "Ask…",
   companionNoComputer: "Type your computer's name above to talk to the companion.",
-  companionNoAnswer: "Nothing answers on {host}: open llamatop or Llama Chat there, then start the app again.",
+  companionNoAnswer:
+    "Nothing answers on {host}: open llamatop or Llama Chat there, then start the app again.",
   // the desktop app's updates (app/ui/desktop.ts)
   updateReady: "Hifz {version} is ready.",
   restartToUpdate: "Restart to update",
@@ -262,7 +263,8 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   verseOf: "The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number",
   savingSura: "{sura} is the sura's name, {percent} how much of it is downloaded (40%)",
   savingSuras: "In the player's save menu; {count} is a number of suras (2 or more, or 1)",
-  keptCount: "At the top of the player's save menu; {count} is a number (0 to 114), {reciter} the reciter's name",
+  keptCount:
+    "At the top of the player's save menu; {count} is a number (0 to 114), {reciter} the reciter's name",
   keepJuz: "In the player's save menu: download every sura of the juz' shown; {juz} is its number (1–30)",
   keepAllConfirm: "{reciter} is the reciter's name",
   removeAll: "{reciter} is the reciter's name",

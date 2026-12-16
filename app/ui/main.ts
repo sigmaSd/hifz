@@ -232,7 +232,8 @@ async function start() {
       p.classList.toggle("active", p.id === id || (id === "reader-pane" && p.id === "library-pane"));
   };
   const chatShown = () => $("chat-pane").classList.contains("active");
-  for (const tab of tabs) tab.addEventListener("click", () => showTab(chatShown() ? "reader-pane" : "chat-pane"));
+  for (const tab of tabs)
+    tab.addEventListener("click", () => showTab(chatShown() ? "reader-pane" : "chat-pane"));
   showTab("reader-pane");
 
   // Address: #p=12, #v=2:255-257, #src=941116&q=…; true when it moved the reader
@@ -311,7 +312,12 @@ async function start() {
     layers: [
       { name: "picker", el: $("picker"), isOpen: () => !$("picker").hidden, close: () => picker.close() },
       { name: "themes", el: $("themes"), isOpen: () => !$("themes").hidden, close: () => themes.close() },
-      { name: "save", el: player.saveMenu, isOpen: () => !player.saveMenu.hidden, close: () => player.closeSaveMenu() },
+      {
+        name: "save",
+        el: player.saveMenu,
+        isOpen: () => !player.saveMenu.hidden,
+        close: () => player.closeSaveMenu(),
+      },
       { name: "study", el: $("study"), isOpen: () => study.isOpen, close: () => study.close() },
       { name: "library", el: $("library-pane"), isOpen: () => library.isOpen, close: () => library.close() },
       { name: "companion", el: $("chat-pane"), isOpen: chatShown, close: () => showTab("reader-pane") },

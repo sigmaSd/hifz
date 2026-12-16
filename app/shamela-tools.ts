@@ -17,7 +17,9 @@ if (folder) {
 } else if (remote) {
   serveTools({ name: "shamela" }, await remoteTools(remote));
 } else {
-  console.error("SHAMELA_DATA: the folder with bm25_shamela.db and meta.db (or SHAMELA_REMOTE: Hifz's address)");
+  console.error(
+    "SHAMELA_DATA: the folder with bm25_shamela.db and meta.db (or SHAMELA_REMOTE: Hifz's address)",
+  );
   process.exit(1);
 }
 

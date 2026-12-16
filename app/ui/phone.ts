@@ -50,7 +50,8 @@ export function phone(hooks: PhoneHooks) {
 function uncover(page: HTMLElement, sheet: HTMLElement) {
   let shift = 0;
   const place = () => {
-    const open = isPhone() && sheet.classList.contains("active") && !document.body.classList.contains("chat-max");
+    const open =
+      isPhone() && sheet.classList.contains("active") && !document.body.classList.contains("chat-max");
     const verses = open ? [...page.querySelectorAll<HTMLElement>(".v.selected, .v.focus")] : [];
     let next = 0;
     if (verses.length > 0) {

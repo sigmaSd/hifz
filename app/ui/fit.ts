@@ -35,7 +35,11 @@ export type PageSize = "fit" | "scroll";
 function typing(): boolean {
   let el = document.activeElement;
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
-  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable === true;
+  return (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    (el as HTMLElement | null)?.isContentEditable === true
+  );
 }
 
 const KEY = "hifz.page-size";
@@ -164,7 +168,10 @@ export class PageFit {
   }
 
   #least(): number {
-    return Math.min(1, (phone.matches ? MIN_TEXT_PHONE : MIN_TEXT) / parseFloat(getComputedStyle(this.#el).fontSize));
+    return Math.min(
+      1,
+      (phone.matches ? MIN_TEXT_PHONE : MIN_TEXT) / parseFloat(getComputedStyle(this.#el).fontSize),
+    );
   }
 
   #measure() {

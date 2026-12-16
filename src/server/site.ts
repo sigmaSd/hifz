@@ -106,7 +106,10 @@ async function fromRemote(address: string): Promise<Response> {
       headers: { ...HEADERS, "content-type": "application/json; charset=utf-8" },
     });
   } catch {
-    return Response.json({ error: "The computer's library is out of reach." }, { status: 502, headers: HEADERS });
+    return Response.json(
+      { error: "The computer's library is out of reach." },
+      { status: 502, headers: HEADERS },
+    );
   }
 }
 
@@ -225,8 +228,15 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
         return Response.json(offline.state(), { headers: { ...HEADERS, "cache-control": "no-store" } });
       const change = /^\/recitations\/(save|remove)$/.exec(url.pathname);
       if (change && request.method === "POST") {
-        const { reciter, suras } = (await request.json().catch(() => ({}))) as { reciter?: unknown; suras?: unknown };
-        if (typeof reciter !== "string" || !Array.isArray(suras) || !suras.every((n) => typeof n === "number"))
+        const { reciter, suras } = (await request.json().catch(() => ({}))) as {
+          reciter?: unknown;
+          suras?: unknown;
+        };
+        if (
+          typeof reciter !== "string" ||
+          !Array.isArray(suras) ||
+          !suras.every((n) => typeof n === "number")
+        )
           return text(400, "Which reciter, which suras?");
         if (change[1] === "save") offline.save(reciter, suras as number[]);
         else offline.remove(reciter, suras as number[]);
