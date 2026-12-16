@@ -50,7 +50,13 @@ try {
     quranFile,
     token,
     port,
-    agents: () => [claude({ root }), codex({ root }), opencode({ root }), localModel()],
+    agents: () => [
+      claude({ root }),
+      codex({ root }),
+      opencode({ root }),
+      // llamatop on the user's other computers too, over Tailscale (shell/electron/agents.ts)
+      localModel({ devices: true, seen: `${local}/devices.json` }),
+    ],
     tools: checkoutTools(root),
     speech: true,
   });

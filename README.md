@@ -43,7 +43,8 @@ click away.
 2. **Install one agent and sign in**, as you would in a terminal:
    [Claude Code](https://github.com/anthropics/claude-code), [Codex](https://github.com/openai/codex) or
    [opencode](https://opencode.ai). Or run a model on your computer (llamatop, llama-server, Ollama or LM
-   Studio): Hifz finds it by itself and offers it as **Local model**.
+   Studio), or with llamatop on another of your computers over Tailscale: Hifz finds it by itself and offers
+   it as **Local model**.
 3. **Open Hifz.** The first launch downloads the mushaf (2.9 MB).
 
 The rest sets itself up when you first use it:

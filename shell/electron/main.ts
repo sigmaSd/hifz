@@ -201,7 +201,7 @@ async function main() {
       quranFile: data.quranFile,
       token,
       port: await steadyPort(join(userData, "port")),
-      agents: () => desktopAgents(SCRIPTS),
+      agents: () => desktopAgents(SCRIPTS, userData),
       // the tool servers, bundled, on Electron's Node; the Quran's in the data folder
       tools: (script) => ({
         command: process.execPath,
