@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>حفظ</title>
     <link rel="stylesheet" href="./style.css" />
@@ -136,13 +136,23 @@
         tabindex="0"
       ></div>
       <aside id="chat-pane" class="pane chat">
+        <!-- on a phone, the sheet's grip (app/ui/phone.ts) -->
+        <div id="sheet-grip" class="sheet-grip" aria-hidden="true"></div>
         <acp-chat id="companion" endpoint="/chat/" maximizable></acp-chat>
       </aside>
     </main>
 
+    <!-- a phone's bar, at the bottom (app/ui/phone.ts): data-for, a stand-in for the top bar's button -->
     <nav class="tabs">
-      <button data-tab="reader-pane" aria-pressed="true" data-t="mushaf"></button>
-      <button data-tab="chat-pane" aria-pressed="false" data-t="companion"></button>
+      <button data-for="study-open" data-icon="study" aria-pressed="false">
+        <span data-t="study"></span>
+        <span class="count" hidden></span>
+      </button>
+      <button data-for="listen" data-icon="listen" aria-pressed="false" hidden><span data-t="listen"></span></button>
+      <button data-tab="chat-pane" data-icon="chat" aria-pressed="false"><span data-t="companion"></span></button>
+      <button data-for="library-open" data-icon="book" aria-pressed="false" hidden>
+        <span data-t="library"></span>
+      </button>
     </nav>
 
     <script type="module" src="./main.ts"></script>

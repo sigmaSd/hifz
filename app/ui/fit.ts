@@ -32,8 +32,11 @@ const element = (tag: string, className: string, text: string) => {
 export type PageSize = "fit" | "scroll";
 
 const KEY = "hifz.page-size";
-/** The smallest the verses' text may get, in CSS px. */
+/** The smallest the verses' text may get, in CSS px: smaller on a phone, held close to the eyes, where the
+ *  printed page fitted to the screen's width is what a mushaf app shows. */
 const MIN_TEXT = 18;
+const MIN_TEXT_PHONE = 12;
+const phone = matchMedia("(max-width: 760px)");
 /** A printed line narrower than this share of the column is centred, not drawn out to its edges: the last
  *  suras' short verses (8.5em at most, in the 22em column; the next shortest lines, drawn out, are 10.3em). */
 const SHORT = 0.43;
@@ -147,7 +150,7 @@ export class PageFit {
   }
 
   #least(): number {
-    return Math.min(1, MIN_TEXT / parseFloat(getComputedStyle(this.#el).fontSize));
+    return Math.min(1, (phone.matches ? MIN_TEXT_PHONE : MIN_TEXT) / parseFloat(getComputedStyle(this.#el).fontSize));
   }
 
   #measure() {

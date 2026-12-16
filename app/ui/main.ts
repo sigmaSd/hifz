@@ -20,6 +20,7 @@ import { fillIcons } from "./icons.ts";
 import { PlacePicker } from "./picker.ts";
 import { Library } from "./library.ts";
 import { Player } from "./player.ts";
+import { phone } from "./phone.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
 import { StudyPanel } from "./study.ts";
@@ -69,7 +70,7 @@ async function start() {
   $("study-open").addEventListener("click", () => library.close());
 
   // The bar: the place (sura, page, juz) opens the picker; the arrows turn pages
-  new PlacePicker(
+  const picker = new PlacePicker(
     quran,
     $("picker"),
     $<HTMLButtonElement>("place"),
@@ -206,8 +207,8 @@ async function start() {
       else chat.send(asks[b.dataset.ask ?? ""](ref));
     });
 
-  // Phone tabs
-  const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button")];
+  // The panes shown: side by side, both; on a phone, the companion is a sheet over the mushaf (app/ui/phone.ts)
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button[data-tab]")];
   const showTab = (id: string) => {
     if (id === "reader-pane") chat.maximized = false; // the mushaf can't be shown while it's hidden
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
@@ -215,7 +216,8 @@ async function start() {
     for (const p of document.querySelectorAll(".split > .pane"))
       p.classList.toggle("active", p.id === id || (id === "reader-pane" && p.id === "library-pane"));
   };
-  for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "reader-pane"));
+  const chatShown = () => $("chat-pane").classList.contains("active");
+  for (const tab of tabs) tab.addEventListener("click", () => showTab(chatShown() ? "reader-pane" : "chat-pane"));
   showTab("reader-pane");
 
   // Address: #p=12, #v=2:255-257, #src=941116&q=…; true when it moved the reader
@@ -275,6 +277,20 @@ async function start() {
   );
   reader.onChange(viewChanged);
   chat.addEventListener("maximize", viewChanged);
+
+  phone({
+    turn: (step) => reader.goPage(reader.page + step),
+    sheet: (open) => showTab(open ? "chat-pane" : "reader-pane"),
+    sheetFull: (full) => (chat.maximized = full),
+    sheetIsFull: () => chat.maximized,
+    layers: [
+      { name: "picker", el: $("picker"), isOpen: () => !$("picker").hidden, close: () => picker.close() },
+      { name: "themes", el: $("themes"), isOpen: () => !$("themes").hidden, close: () => themes.close() },
+      { name: "study", el: $("study"), isOpen: () => study.isOpen, close: () => study.close() },
+      { name: "library", el: $("library-pane"), isOpen: () => library.isOpen, close: () => library.close() },
+      { name: "companion", el: $("chat-pane"), isOpen: chatShown, close: () => showTab("reader-pane") },
+    ],
+  });
 }
 
 start().catch((e: unknown) => {
