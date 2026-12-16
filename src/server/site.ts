@@ -22,6 +22,7 @@ import { AUDIO_ORIGINS } from "../recitation.ts";
 import type { Library } from "../library.ts";
 import type { librarySetup } from "../library-setup.ts";
 import { libraryRoute } from "./library.ts";
+import type { Offline } from "./offline.ts";
 
 type Setup = ReturnType<typeof librarySetup>;
 
@@ -44,7 +45,41 @@ export type SiteOptions = {
   prepare?: (path: string) => Promise<void>;
   /** The desktop app around the server. */
   desktop?: Desktop;
+  /** The Android app around it (shell/android/main.ts). */
+  android?: Android;
+  /** Where the library is read when it isn't here: Hifz on another of the user's computers ("http://pc:9933"),
+   *  its library's routes shared there (src/server/hifz.ts shareLibrary). */
+  remoteLibrary?: () => string | null;
+  /** Recitations kept on this device, for listening offline (src/server/offline.ts). */
+  offline?: Offline;
 };
+
+/** The ports on the user's computers the Android app reaches over Tailscale: llamatop's gateway, acp-chat's
+ *  (Llama Chat: Claude, Codex, opencode), and Hifz's library (src/server/hifz.ts shareLibrary). */
+export const LLAMATOP_PORT = 9931;
+export const GATEWAY_PORT = 9932;
+export const LIBRARY_PORT = 9933;
+
+/** What the Android app tells the page, and does for it: which of the user's computers its companion and its
+ *  library are on (over Tailscale). */
+export type Android = {
+  /** "http://pc", or null before it's set. */
+  computer(): string | null;
+  setComputer(url: string): void;
+};
+
+/** The computer the reader typed ("pc", "pc.tailnet.ts.net", "http://pc"), as "http://pc"; null when it isn't
+ *  one. A port typed is left out: each service has its own (above). */
+export function computerAddress(typed: string): string | null {
+  const text = typed.trim();
+  if (!text) return null;
+  try {
+    const url = new URL(/^https?:\/\//.test(text) ? text : `http://${text}`);
+    return url.hostname ? `http://${url.hostname.includes(":") ? `[${url.hostname}]` : url.hostname}` : null;
+  } catch {
+    return null;
+  }
+}
 
 /** What the desktop app tells the page, and does for it. */
 export type Desktop = {
@@ -60,6 +95,29 @@ export type Desktop = {
   /** A folder of ours (the themes'), shown in the system's file manager. */
   showFolder?: (folder: string) => void;
 };
+
+/** The library's answer from Hifz on the user's computer: its status and JSON, or 502 when it's out of
+ *  reach (the computer off, Hifz closed there). */
+async function fromRemote(address: string): Promise<Response> {
+  try {
+    const answer = await fetch(address, { signal: AbortSignal.timeout(15000) });
+    return new Response(await answer.arrayBuffer(), {
+      status: answer.status,
+      headers: { ...HEADERS, "content-type": "application/json; charset=utf-8" },
+    });
+  } catch {
+    return Response.json({ error: "The computer's library is out of reach." }, { status: 502, headers: HEADERS });
+  }
+}
+
+/** Whether an OpenAI-style server answers at `api` (".../v1"). */
+async function answers(api: string): Promise<boolean> {
+  try {
+    return (await fetch(`${api}/models`, { signal: AbortSignal.timeout(6000) })).ok;
+  } catch {
+    return false;
+  }
+}
 
 const COOKIE = "hifz-token";
 
@@ -141,6 +199,46 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
       );
     }
 
+    // the Android app's computer: which, and a new one, kept once llamatop or acp-chat's gateway answers there
+    const android = options.android;
+    if (url.pathname === "/android/companion" && android) {
+      if (request.method === "GET") return Response.json({ url: android.computer() }, { headers: HEADERS });
+      if (request.method === "POST") {
+        const { address } = (await request.json().catch(() => ({}))) as { address?: unknown };
+        const at = typeof address === "string" ? computerAddress(address) : null;
+        if (!at) return Response.json({ error: "address" }, { status: 400, headers: HEADERS });
+        const [llamatop, gateway] = await Promise.all([
+          answers(`${at}:${LLAMATOP_PORT}/v1`),
+          answers(`${at}:${GATEWAY_PORT}/v1`),
+        ]);
+        if (!llamatop && !gateway)
+          return Response.json({ error: "unreachable", url: at }, { status: 502, headers: HEADERS });
+        android.setComputer(at);
+        return Response.json({ url: at, llamatop, gateway }, { headers: HEADERS });
+      }
+    }
+
+    // recitations kept for offline: which, more of them, fewer, and their audio
+    const offline = options.offline;
+    if (offline && url.pathname.startsWith("/recitations/")) {
+      if (url.pathname === "/recitations/saved" && request.method === "GET")
+        return Response.json(offline.state(), { headers: { ...HEADERS, "cache-control": "no-store" } });
+      const change = /^\/recitations\/(save|remove)$/.exec(url.pathname);
+      if (change && request.method === "POST") {
+        const { reciter, suras } = (await request.json().catch(() => ({}))) as { reciter?: unknown; suras?: unknown };
+        if (typeof reciter !== "string" || !Array.isArray(suras) || !suras.every((n) => typeof n === "number"))
+          return text(400, "Which reciter, which suras?");
+        if (change[1] === "save") offline.save(reciter, suras as number[]);
+        else offline.remove(reciter, suras as number[]);
+        return Response.json(offline.state(), { headers: HEADERS });
+      }
+      const audio = offline.route(url.pathname, request);
+      if (audio) {
+        for (const [key, value] of Object.entries(HEADERS)) audio.headers.set(key, value);
+        return audio;
+      }
+    }
+
     const desktop = options.desktop;
     if (url.pathname.startsWith("/desktop/") && desktop) {
       if (url.pathname === "/desktop/update" && request.method === "GET")
@@ -154,7 +252,10 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
     }
     if (request.method !== "GET" && request.method !== "HEAD") return text(405, "Only GET here.");
 
-    const library = libraryRoute(url, options.library?.() ?? null);
+    const here = options.library?.() ?? null;
+    const remote = !here && url.pathname.startsWith("/library/") ? (options.remoteLibrary?.() ?? null) : null;
+    if (remote) return fromRemote(`${remote}${url.pathname}${url.search}`);
+    const library = libraryRoute(url, here);
     if (library) {
       for (const [name, value] of Object.entries(HEADERS)) library.headers.set(name, value);
       return request.method === "HEAD" ? new Response(null, library) : library;

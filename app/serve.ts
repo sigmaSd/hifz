@@ -59,6 +59,8 @@ try {
     ],
     tools: checkoutTools(root),
     speech: true,
+    // the books for the user's phone (shell/android/main.ts), on the tailnet
+    shareLibrary: true,
   });
 } catch (error) {
   const { code, message } = error as NodeJS.ErrnoException;

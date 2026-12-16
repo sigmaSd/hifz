@@ -2,9 +2,11 @@
 // the page's first) verse after verse, the verse being read highlighted in the mushaf and the page turned
 // as it goes; repeat reads one verse again and again, or the page from its start. The audio is one file per
 // sura on mp3quran's CDN; a verse is played by seeking to its timing (src/recitation.ts), checked about ten
-// times a second. The reciter and the repeat are kept in the browser.
+// times a second. The reciter and the repeat are kept in the browser. A sura can be kept on the device, to
+// listen offline (src/server/offline.ts): its file is played from there then.
 
 import type { Quran } from "../../src/quran.ts";
+import type { OfflineState } from "../../src/server/offline.ts";
 import {
   audioUrl,
   nextVerse,
@@ -50,6 +52,12 @@ export class Player {
   #loading = false;
   /** Counts the plays asked for: one asked before the last is done loading is dropped. */
   #request = 0;
+  /** The suras kept on the device, and the download under way (null: the server keeps none). */
+  #offline: OfflineState | null = null;
+  #save: HTMLButtonElement;
+  /** What to keep on the device (the save button's menu). */
+  readonly saveMenu: HTMLElement;
+  #watching: ReturnType<typeof setTimeout> | undefined;
 
   constructor(quran: Quran, reader: MushafReader, row: HTMLElement, toggle: HTMLButtonElement) {
     this.#quran = quran;
@@ -98,6 +106,21 @@ export class Player {
       this.#sura = 0;
       if (playing) void this.#playFrom(this.#verse!, false);
       else this.#warmUp();
+      this.#drawSave();
+    });
+    this.#save = document.createElement("button");
+    this.#save.type = "button";
+    this.#save.className = "icon player-save";
+    this.#save.setAttribute("aria-haspopup", "menu");
+    this.#save.addEventListener("click", () => (this.saveMenu.hidden ? this.#openSaveMenu() : this.closeSaveMenu()));
+    this.saveMenu = document.createElement("div");
+    this.saveMenu.className = "menu save-menu";
+    this.saveMenu.setAttribute("role", "menu");
+    this.saveMenu.hidden = true;
+    document.body.append(this.saveMenu);
+    document.addEventListener("pointerdown", (event) => {
+      const path = event.composedPath();
+      if (!this.saveMenu.hidden && !path.includes(this.saveMenu) && !path.includes(this.#save)) this.closeSaveMenu();
     });
     const repeat = document.createElement("div");
     repeat.className = "modes player-repeat";
@@ -123,7 +146,17 @@ export class Player {
     this.#error.textContent = t("audioFailed");
     this.#error.hidden = true;
     const close = this.#button("close", "closePlayer", () => this.close());
-    row.replaceChildren(this.#playButton, this.#label, this.#progress, this.#error, reciter, repeat, close);
+    row.replaceChildren(
+      this.#playButton,
+      this.#label,
+      this.#progress,
+      this.#error,
+      reciter,
+      this.#save,
+      repeat,
+      close,
+    );
+    this.#save.hidden = true;
 
     toggle.hidden = false;
     toggle.addEventListener("click", () => (row.hidden ? this.open() : this.close()));
@@ -134,6 +167,7 @@ export class Player {
     this.#toggle.setAttribute("aria-pressed", "true");
     this.#drawVerse();
     this.#warmUp();
+    void this.#lookOffline();
   }
 
   /** The reciter's timings fetched now, so that Play needn't wait for them. */
@@ -152,6 +186,7 @@ export class Player {
   }
 
   close(): void {
+    this.closeSaveMenu();
     this.#request++;
     this.#audio.pause();
     this.#stopTicking();
@@ -213,11 +248,12 @@ export class Player {
       this.#stopTicking();
       return;
     }
-    // from the selected verse, else where it stopped, else the page's first verse
+    // from the selected verse, else where it stopped, else the page's first verse: each if it's on the page shown
     const page = this.#quran.page(this.#reader.page);
-    const onPage = (index: number) => index >= page[0].index && index <= page.at(-1)!.index;
-    const start =
-      this.#reader.selected ?? (this.#verse !== null && onPage(this.#verse) ? this.#verse : page[0].index);
+    const onPage = (index: number | null): index is number =>
+      index !== null && index >= page[0].index && index <= page.at(-1)!.index;
+    const selected = this.#reader.selected;
+    const start = onPage(selected) ? selected : onPage(this.#verse) ? this.#verse : page[0].index;
     const resume =
       start === this.#verse && this.#audio.getAttribute("src") !== null && this.#audio.currentTime > 0;
     if (resume) {
@@ -245,7 +281,9 @@ export class Player {
     if (request !== this.#request) return;
     const { sura, aya } = this.#quran.ref(index);
     if (this.#sura !== sura) {
-      this.#audio.src = audioUrl(this.#reciter, sura);
+      this.#audio.src = this.#kept(sura)
+        ? `/recitations/audio/${this.#reciter.id}/${String(sura).padStart(3, "0")}.mp3`
+        : audioUrl(this.#reciter, sura);
       this.#sura = sura;
     }
     // a sura's first verse from the file's start: with the basmala before it
@@ -325,11 +363,179 @@ export class Player {
   }
 
   #drawVerse(): void {
-    const index = this.#verse ?? this.#reader.selected ?? this.#quran.page(this.#reader.page)[0].index;
-    const { sura, aya } = this.#quran.ref(index);
+    const { sura, aya } = this.#quran.ref(this.#shown());
     this.#label.textContent = t("verseOf", {
       sura: suraName(this.#quran.data.suras[sura - 1]),
       aya: num(aya),
     });
+    this.#drawSave();
+  }
+
+  /** The verse the label names: the one being read, else where play would start: the verse selected, if it's on
+   *  the page shown (a selection stays when the page turns), else the page's first. */
+  #shown(): number {
+    if (this.#verse !== null) return this.#verse;
+    const page = this.#quran.page(this.#reader.page);
+    const selected = this.#reader.selected;
+    const onPage = selected !== null && selected >= page[0].index && selected <= page.at(-1)!.index;
+    return onPage ? selected : page[0].index;
+  }
+
+  /** Whether the reciter's file of a sura is kept on the device. */
+  #kept(sura: number): boolean {
+    return this.#offline?.saved[this.#reciter.id]?.includes(sura) ?? false;
+  }
+
+  /** Which suras are kept, looked at again every second while one is downloading. */
+  async #lookOffline(): Promise<void> {
+    clearTimeout(this.#watching);
+    try {
+      const response = await fetch("/recitations/saved");
+      this.#offline = response.ok ? ((await response.json()) as OfflineState) : null;
+    } catch {
+      this.#offline = null;
+    }
+    this.#drawSave();
+    const busy = this.#offline && (this.#offline.downloading || Object.keys(this.#offline.queued).length > 0);
+    if (busy && !this.#row.hidden) this.#watching = setTimeout(() => void this.#lookOffline(), 1000);
+  }
+
+  /** The save button, for the label's sura: keep it, its download as it goes, or kept (press: remove it). */
+  #drawSave(): void {
+    const offline = this.#offline;
+    this.#save.hidden = !offline;
+    if (!offline) return;
+    const sura = this.#quran.ref(this.#shown()).sura;
+    const name = suraName(this.#quran.data.suras[sura - 1]);
+    const id = this.#reciter.id;
+    const now = offline.downloading?.reciter === id && offline.downloading.sura === sura ? offline.downloading : null;
+    const waiting = offline.queued[id]?.includes(sura) ?? false;
+    const others = this.#coming(id).length;
+    const failed = offline.failed?.reciter === id && offline.failed.sura === sura;
+    const [state, label] = this.#kept(sura)
+      ? (["saved", t("savedSura", { sura: name })] as const)
+      : now || waiting
+        ? ([
+            "loading",
+            t("savingSura", {
+              sura: name,
+              percent: now?.total ? `${num(Math.floor((now.done / now.total) * 100))}%` : "…",
+            }),
+          ] as const)
+        : failed
+          ? (["download", t("saveFailed", { sura: name })] as const)
+          : others > 0
+            ? (["loading", t("savingSuras", { count: num(others) })] as const)
+            : (["download", t("saveSura", { sura: name })] as const);
+    this.#save.innerHTML = icon(state);
+    this.#save.classList.toggle("loading", state === "loading");
+    this.#save.classList.toggle("kept", state === "saved");
+    this.#save.setAttribute("aria-label", label);
+    this.#save.title = label;
+  }
+
+  /** The suras of `reciter` downloading or waiting to. */
+  #coming(reciter: string): number[] {
+    const offline = this.#offline;
+    if (!offline) return [];
+    const now = offline.downloading?.reciter === reciter ? [offline.downloading.sura] : [];
+    return [...now, ...(offline.queued[reciter] ?? [])];
+  }
+
+  /** The suras with a verse in juz' `juz` (1–30): from the one it starts in to the one it ends in. */
+  #juzSuras(juz: number): number[] {
+    const starts = this.#quran.data.juz;
+    const [sura] = starts[juz - 1]!;
+    const next = starts[juz];
+    const last = next ? (next[1] === 1 ? next[0] - 1 : next[0]) : 114;
+    return Array.from({ length: last - sura + 1 }, (_, k) => sura + k);
+  }
+
+  /** The menu over the save button: this sura (kept or removed), its juz', the whole Quran; all removed. */
+  #openSaveMenu(): void {
+    const offline = this.#offline;
+    if (!offline) return;
+    const reciter = this.#reciter;
+    const reciterName = isArabic() ? reciter.name.ar : reciter.name.en;
+    const kept = new Set(offline.saved[reciter.id] ?? []);
+    const coming = new Set(this.#coming(reciter.id));
+    const shown = this.#quran.ref(this.#shown());
+    const sura = shown.sura;
+    const name = suraName(this.#quran.data.suras[sura - 1]);
+    const juz = this.#quran.juzOf(this.#reader.page);
+    const missing = (suras: number[]) => suras.filter((n) => !kept.has(n) && !coming.has(n));
+    const item = (label: string, act: () => void | Promise<void>) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      b.textContent = label;
+      b.addEventListener("click", () => {
+        this.closeSaveMenu();
+        void act();
+      });
+      return b;
+    };
+    const items: HTMLElement[] = [];
+    const hint = document.createElement("p");
+    hint.className = "menu-hint";
+    hint.textContent = t("keptCount", { count: num(kept.size), reciter: reciterName });
+    if (coming.size > 0) hint.textContent += ` · ${t("savingSuras", { count: num(coming.size) })}`;
+    items.push(hint);
+    if (kept.has(sura)) items.push(item(t("removeSura", { sura: name }), () => this.#removeSuras([sura], name)));
+    else if (!coming.has(sura)) items.push(item(t("keepSura", { sura: name }), () => this.#saveSuras([sura])));
+    const juzLeft = missing(this.#juzSuras(juz));
+    if (juzLeft.length > 0) items.push(item(t("keepJuz", { juz: num(juz) }), () => this.#saveSuras(juzLeft)));
+    const allLeft = missing(Array.from({ length: 114 }, (_, k) => k + 1));
+    if (allLeft.length > 0)
+      items.push(
+        item(t("keepAll"), () => {
+          if (confirm(t("keepAllConfirm", { reciter: reciterName }))) return this.#saveSuras(allLeft);
+        }),
+      );
+    if (kept.size > 0) {
+      items.push(document.createElement("hr"));
+      items.push(
+        item(t("removeAll", { reciter: reciterName }), () => {
+          if (confirm(t("removeAllConfirm", { reciter: reciterName }))) return this.#removeSuras([...kept]);
+        }),
+      );
+    }
+    this.saveMenu.replaceChildren(...items);
+    // above the button, its end at the button's end
+    const box = this.#save.getBoundingClientRect();
+    this.saveMenu.style.insetBlockStart = "auto";
+    this.saveMenu.style.bottom = `${window.innerHeight - box.top + 6}px`;
+    this.saveMenu.style.insetInlineEnd = "auto";
+    this.saveMenu.style.left = `${Math.max(10, Math.min(box.left, window.innerWidth - 10 - 288))}px`;
+    this.saveMenu.hidden = false;
+    this.#save.setAttribute("aria-expanded", "true");
+    this.saveMenu.querySelector<HTMLElement>("button")?.focus();
+  }
+
+  closeSaveMenu(): void {
+    this.saveMenu.hidden = true;
+    this.#save.setAttribute("aria-expanded", "false");
+  }
+
+  async #saveSuras(suras: number[]): Promise<void> {
+    await this.#post("save", suras);
+  }
+
+  /** Removed after asking, when it's one sura (`name`); its file goes: the CDN's from now on. */
+  async #removeSuras(suras: number[], name?: string): Promise<void> {
+    const reciter = this.#reciter;
+    if (name && !confirm(t("removeSuraConfirm", { sura: name, reciter: isArabic() ? reciter.name.ar : reciter.name.en })))
+      return;
+    if (suras.includes(this.#sura)) this.#sura = 0;
+    await this.#post("remove", suras);
+  }
+
+  async #post(what: "save" | "remove", suras: number[]): Promise<void> {
+    await fetch(`/recitations/${what}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ reciter: this.#reciter.id, suras }),
+    }).catch(() => null);
+    await this.#lookOffline();
   }
 }

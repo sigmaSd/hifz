@@ -31,9 +31,19 @@ const element = (tag: string, className: string, text: string) => {
 
 export type PageSize = "fit" | "scroll";
 
+/** Whether a text field has the focus (inside the chat panel's shadow root too). */
+function typing(): boolean {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable === true;
+}
+
 const KEY = "hifz.page-size";
-/** The smallest the verses' text may get, in CSS px. */
+/** The smallest the verses' text may get, in CSS px: smaller on a phone, held close to the eyes, where the
+ *  printed page fitted to the screen's width is what a mushaf app shows. */
 const MIN_TEXT = 18;
+const MIN_TEXT_PHONE = 12;
+const phone = matchMedia("(max-width: 760px)");
 /** A printed line narrower than this share of the column is centred, not drawn out to its edges: the last
  *  suras' short verses (8.5em at most, in the 22em column; the next shortest lines, drawn out, are 10.3em). */
 const SHORT = 0.43;
@@ -74,10 +84,17 @@ export class PageFit {
     // can show or hide the scrollbar, which the observer sees too)
     new ResizeObserver(() => {
       const size = `${this.#pane.clientWidth}×${this.#pane.clientHeight}`;
-      if (size !== this.#size) this.refresh();
+      if (size === this.#size) return;
+      // a phone's keyboard, out while something is typed: the window gets shorter for a moment, the page keeps
+      // its size (fitted again, it would shrink behind the keyboard and grow back after)
+      const [width, height] = this.#size.split("×").map(Number);
+      if (typing() && this.#pane.clientWidth === width && this.#pane.clientHeight < height!) return;
+      this.refresh();
     }).observe(pane);
-    // the Qalun font, loaded after the first page is drawn
+    // the Qalun font, loaded after the first page is drawn (and should it have loaded before this listens, once
+    // the fonts are ready: a page measured in a stand-in font would stay unfitted)
     document.fonts.addEventListener("loadingdone", () => this.refresh());
+    void document.fonts.ready.then(() => this.refresh());
   }
 
   get mode(): PageSize {
@@ -147,7 +164,7 @@ export class PageFit {
   }
 
   #least(): number {
-    return Math.min(1, MIN_TEXT / parseFloat(getComputedStyle(this.#el).fontSize));
+    return Math.min(1, (phone.matches ? MIN_TEXT_PHONE : MIN_TEXT) / parseFloat(getComputedStyle(this.#el).fontSize));
   }
 
   #measure() {
@@ -188,14 +205,18 @@ export class PageFit {
   /** The shown page at its zoom (after each drawing: app/ui/reader.ts). */
   #apply() {
     const page = this.#el.querySelector<HTMLElement>(":scope > .page");
-    if (!page) return;
+    if (page) this.dress(page, this.#reader.page);
+  }
+
+  /** Page `n`, drawn and in the document as wide as the reader's, made to look as the reader would show it: its
+   *  zoom, its lines evened out. Also the page beside the one a finger drags (app/ui/phone.ts). */
+  dress(page: HTMLElement, n: number) {
     if (!this.#steady) {
       page.style.removeProperty("--fit");
       if (this.#pane.classList.contains("printed")) this.#even(page);
       else for (const line of page.querySelectorAll<HTMLElement>(".line")) this.#plain(line);
       return;
     }
-    const n = this.#reader.page;
     let zoom = this.#zooms.get(n);
     if (zoom === undefined) {
       const room = this.#room();

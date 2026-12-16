@@ -4,7 +4,7 @@ A Quran reader for memorizing, with an AI companion beside it that explains vers
 is the riwaya of **Qalun 'an Nafi'**, in the King Fahd Complex's text and font. Arabic interface, English one
 click away.
 
-**Download for Linux, Windows and macOS: <https://github.com/sigmaSd/hifz/releases/latest>**
+**Download for Linux, Windows, macOS and Android: <https://github.com/sigmaSd/hifz/releases/latest>**
 
 ![The mushaf at Al-Baqara 2:236, and the companion explaining the middle prayer, its quote checked ✓ and its tafsir sources listed](docs/screenshots/companion.jpg)
 
@@ -24,6 +24,8 @@ click away.
   letter.
 - **Read the classical books**: 8,589 books of tafsir, hadith and qira'at. The companion cites them, and a
   citation opens the book at its page.
+- **On your phone** (Android): the mushaf to swipe through, recitations kept for offline, and the companion and
+  the books from your computer over Tailscale.
 - **Dictate** your question in Arabic or English, on your own computer, or with llamatop's speech model on your
   main PC over Tailscale when it's on.
 
@@ -33,6 +35,8 @@ click away.
 | Test mode: the first word of each verse. | Study: today's page and the reviews. |
 | ![The recitation player above the mushaf](docs/screenshots/listen.jpg) | ![A tafsir book open in the Library at the passage the companion cited](docs/screenshots/library.jpg) |
 | Listen, verse by verse. | A citation opened in the Library. |
+| ![The mushaf on an Android phone, the page fitted to the screen](docs/screenshots/phone-mushaf.jpg) | ![The companion on the phone, from the computer over Tailscale](docs/screenshots/phone-companion.jpg) |
+| On a phone. | The companion on the phone, from your computer. |
 
 *Screenshots with sample data.*
 
@@ -41,6 +45,7 @@ click away.
 1. **Install Hifz** from the [releases](https://github.com/sigmaSd/hifz/releases/latest): the `.AppImage`,
    `.deb` or `.rpm` on Linux, `-setup.exe` on Windows, `.dmg` on macOS. The installers aren't signed: on
    Windows choose *More info → Run anyway*; on macOS, right-click the app and choose *Open* the first time.
+   On an Android phone (9 or later), the `.apk`; then type your computer's name in the companion.
 2. **Install one agent and sign in**, as you would in a terminal:
    [Claude Code](https://github.com/anthropics/claude-code), [Codex](https://github.com/openai/codex) or
    [opencode](https://opencode.ai). Or run a model on your computer (llamatop, llama-server, Ollama or LM

@@ -141,6 +141,68 @@ msgctxt "audioFailed"
 msgid "The recitation couldn't be played. Check the connection."
 msgstr ""
 
+msgctxt "saveSura"
+msgid "Keep {sura} on this device, to listen offline"
+msgstr ""
+
+#. {sura} is the sura's name, {percent} how much of it is downloaded (40%)
+msgctxt "savingSura"
+msgid "Downloading {sura} for offline: {percent}"
+msgstr ""
+
+msgctxt "savedSura"
+msgid "{sura} is kept on this device, to listen offline"
+msgstr ""
+
+msgctxt "removeSuraConfirm"
+msgid "Remove {sura}, read by {reciter}, from this device?"
+msgstr ""
+
+msgctxt "saveFailed"
+msgid "{sura} couldn't be downloaded: press to try again"
+msgstr ""
+
+#. In the player's save menu; {count} is a number of suras (2 or more, or 1)
+msgctxt "savingSuras"
+msgid "{count} suras downloading"
+msgstr ""
+
+#. At the top of the player's save menu; {count} is a number (0 to 114), {reciter} the reciter's name
+msgctxt "keptCount"
+msgid "{count} of 114 suras kept, read by {reciter}"
+msgstr ""
+
+msgctxt "keepSura"
+msgid "Keep {sura}"
+msgstr ""
+
+msgctxt "removeSura"
+msgid "Remove {sura}"
+msgstr ""
+
+#. In the player's save menu: download every sura of the juz' shown; {juz} is its number (1–30)
+msgctxt "keepJuz"
+msgid "Keep juz' {juz}"
+msgstr ""
+
+msgctxt "keepAll"
+msgid "Keep the whole Quran"
+msgstr ""
+
+#. {reciter} is the reciter's name
+msgctxt "keepAllConfirm"
+msgid "Download the whole Quran read by {reciter}? It's about a gigabyte, so better on Wi-Fi; you can go on reading meanwhile."
+msgstr ""
+
+#. {reciter} is the reciter's name
+msgctxt "removeAll"
+msgid "Remove all of {reciter}'s recitation from this device"
+msgstr ""
+
+msgctxt "removeAllConfirm"
+msgid "Remove every sura read by {reciter} from this device?"
+msgstr ""
+
 msgctxt "findPlace"
 msgid "Sura, page or juz"
 msgstr ""
@@ -699,6 +761,54 @@ msgstr ""
 #. Added to the tooltip when the mark opens the quoted book in the Library
 msgctxt "quoteOpenBook"
 msgid "Open it to read it in the book."
+msgstr ""
+
+msgctxt "companionSetupTitle"
+msgid "The companion, from your computer"
+msgstr ""
+
+msgctxt "companionSetupHint"
+msgid "On the phone, the companion and the classical library come from one of your computers, over Tailscale: llamatop's models, Claude, Codex and opencode with Llama Chat open there, and the books with Hifz open there. The computer's name, as Tailscale shows it:"
+msgstr ""
+
+msgctxt "companionConnect"
+msgid "Connect"
+msgstr ""
+
+msgctxt "companionChecking"
+msgid "Checking…"
+msgstr ""
+
+#. {address} is the computer the reader typed, as a web address (http://pc)
+msgctxt "companionUnreachable"
+msgid "Neither llamatop nor Llama Chat answered at {address}. Is the computer on, with one of them open?"
+msgstr ""
+
+msgctxt "companionBadAddress"
+msgid "That isn't a computer's name or address."
+msgstr ""
+
+#. {host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)
+msgctxt "companionFrom"
+msgid "From your computer: {host}"
+msgstr ""
+
+msgctxt "companionChange"
+msgid "Change"
+msgstr ""
+
+#. In the companion's message box on the phone, before anything is typed
+msgctxt "companionPlaceholder"
+msgid "Ask…"
+msgstr ""
+
+msgctxt "companionNoComputer"
+msgid "Type your computer's name above to talk to the companion."
+msgstr ""
+
+#. {host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)
+msgctxt "companionNoAnswer"
+msgid "Nothing answers on {host}: open llamatop or Llama Chat there, then start the app again."
 msgstr ""
 
 #. The desktop app downloaded a new version: {version} is its number (0.2.0)

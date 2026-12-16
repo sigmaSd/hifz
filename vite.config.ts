@@ -25,11 +25,16 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     target: "es2023",
+    // fonts stay files: the page's CSP has font-src 'self', which refuses one inlined as a data: URL (the
+    // books' page brackets, under Vite's 4 KB limit)
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
   },
 
   pack: {
     entry: {
       electron: "shell/electron/main.ts",
+      // the Android app's (nodeapk: package.json)
+      android: "shell/android/main.ts",
       "chat-tools": "app/chat-tools.ts",
       "shamela-tools": "app/shamela-tools.ts",
       // the library's lookup table, built when it's set up from the app (src/library-setup.ts)

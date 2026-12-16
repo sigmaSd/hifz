@@ -20,6 +20,8 @@ import { fillIcons } from "./icons.ts";
 import { PlacePicker } from "./picker.ts";
 import { Library } from "./library.ts";
 import { Player } from "./player.ts";
+import { androidCompanion, androidState, androidWords } from "./android.ts";
+import { phone } from "./phone.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
 import { StudyPanel } from "./study.ts";
@@ -39,13 +41,24 @@ async function start() {
   $("companion").setAttribute("hint", t("chatHint"));
   $("companion").setAttribute("heading", t("companion"));
   void desktopPage($("notice"));
+  const android = await androidState();
   await import("@sigmasd/acp-chat/element");
+  // before it has listed its agents (it asks once it's defined, and the answer comes later): the "no agent" line
+  if (android) ($("companion") as unknown as AcpChat).strings = androidWords(android);
+  // the mushaf's font, before its first page: drawn in another, its lines would break and be drawn out wrong
+  // until it came (style.css swaps it in); fetched beside quran.json, waited for 3 s at most
+  const font = Promise.race([
+    document.fonts.load('30px "KFGQPC Qaloon"').catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
   const res = await fetch("/quran/quran.json");
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
   const quran = new Quran((await res.json()) as QuranData);
+  await font;
   const reader = new MushafReader(quran, $("reader"), $("reader-pane"));
   // the page fitted to the window, or at its full size, scrolled: chosen in the style menu (app/ui/fit.ts)
-  themes.pageFit = new PageFit(reader, $("reader-pane"), $("reader"));
+  const fit = new PageFit(reader, $("reader-pane"), $("reader"));
+  themes.pageFit = fit;
   splitter($("splitter"), document.querySelector<HTMLElement>(".split")!);
   // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
   const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
@@ -69,7 +82,7 @@ async function start() {
   $("study-open").addEventListener("click", () => library.close());
 
   // The bar: the place (sura, page, juz) opens the picker; the arrows turn pages
-  new PlacePicker(
+  const picker = new PlacePicker(
     quran,
     $("picker"),
     $<HTMLButtonElement>("place"),
@@ -122,16 +135,19 @@ async function start() {
     for (const b of modeButtons) b.setAttribute("aria-pressed", String(b.dataset.mode === reader.mode));
     selBar.hidden = reader.selected === null;
     $("sel-ref").textContent = selRef();
-    // a fitted page has no room under it: the bar floats over the page, at its top if the verse is under it
-    const verse = [...document.querySelectorAll("#reader .v.selected")].at(-1)?.getClientRects();
-    if (!selBar.hidden && verse?.length) {
+    // a fitted page has no room under it: the bar floats over the page, at its top if the verse is under it.
+    // Measured once the page shows the selection (the reader marks it after telling its listeners).
+    requestAnimationFrame(() => {
+      const verse = [...document.querySelectorAll("#reader .v.selected")].at(-1)?.getClientRects();
+      if (selBar.hidden || !verse?.length) return;
       const pane = $("reader-pane").getBoundingClientRect();
+      selBar.classList.remove("top");
       const barTop = pane.bottom - 12 - selBar.offsetHeight;
       selBar.classList.toggle(
         "top",
         $("reader-pane").classList.contains("fitted") && verse[verse.length - 1].bottom > barTop - 4,
       );
-    }
+    });
   });
   $("sel-close").addEventListener("click", () => reader.select(null));
   reader.onChange(() => study.pageChanged());
@@ -206,8 +222,8 @@ async function start() {
       else chat.send(asks[b.dataset.ask ?? ""](ref));
     });
 
-  // Phone tabs
-  const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button")];
+  // The panes shown: side by side, both; on a phone, the companion is a sheet over the mushaf (app/ui/phone.ts)
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button[data-tab]")];
   const showTab = (id: string) => {
     if (id === "reader-pane") chat.maximized = false; // the mushaf can't be shown while it's hidden
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
@@ -215,7 +231,8 @@ async function start() {
     for (const p of document.querySelectorAll(".split > .pane"))
       p.classList.toggle("active", p.id === id || (id === "reader-pane" && p.id === "library-pane"));
   };
-  for (const tab of tabs) tab.addEventListener("click", () => showTab(tab.dataset.tab ?? "reader-pane"));
+  const chatShown = () => $("chat-pane").classList.contains("active");
+  for (const tab of tabs) tab.addEventListener("click", () => showTab(chatShown() ? "reader-pane" : "chat-pane"));
   showTab("reader-pane");
 
   // Address: #p=12, #v=2:255-257, #src=941116&q=…; true when it moved the reader
@@ -275,6 +292,31 @@ async function start() {
   );
   reader.onChange(viewChanged);
   chat.addEventListener("maximize", viewChanged);
+
+  // in the Android app: where its companion is (llamatop on one of the reader's computers)
+  if (android) androidCompanion($("chat-pane"), android);
+
+  phone({
+    turn: (step) => reader.goPage(reader.page + step),
+    canTurn: (step) => reader.page + step >= 1 && reader.page + step <= 604,
+    beside: (step, box) => {
+      const n = reader.page + step;
+      const page = reader.draw(n);
+      box.append(page);
+      fit.dress(page, n);
+    },
+    sheet: (open) => showTab(open ? "chat-pane" : "reader-pane"),
+    sheetFull: (full) => (chat.maximized = full),
+    sheetIsFull: () => chat.maximized,
+    layers: [
+      { name: "picker", el: $("picker"), isOpen: () => !$("picker").hidden, close: () => picker.close() },
+      { name: "themes", el: $("themes"), isOpen: () => !$("themes").hidden, close: () => themes.close() },
+      { name: "save", el: player.saveMenu, isOpen: () => !player.saveMenu.hidden, close: () => player.closeSaveMenu() },
+      { name: "study", el: $("study"), isOpen: () => study.isOpen, close: () => study.close() },
+      { name: "library", el: $("library-pane"), isOpen: () => library.isOpen, close: () => library.close() },
+      { name: "companion", el: $("chat-pane"), isOpen: chatShown, close: () => showTab("reader-pane") },
+    ],
+  });
 }
 
 start().catch((e: unknown) => {

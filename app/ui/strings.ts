@@ -37,6 +37,21 @@ export const UI_SOURCE = {
   closePlayer: "Close the player",
   verseOf: "{sura}, verse {aya}",
   audioFailed: "The recitation couldn't be played. Check the connection.",
+  saveSura: "Keep {sura} on this device, to listen offline",
+  savingSura: "Downloading {sura} for offline: {percent}",
+  savedSura: "{sura} is kept on this device, to listen offline",
+  removeSuraConfirm: "Remove {sura}, read by {reciter}, from this device?",
+  saveFailed: "{sura} couldn't be downloaded: press to try again",
+  savingSuras: "{count} suras downloading",
+  keptCount: "{count} of 114 suras kept, read by {reciter}",
+  keepSura: "Keep {sura}",
+  removeSura: "Remove {sura}",
+  keepJuz: "Keep juz' {juz}",
+  keepAll: "Keep the whole Quran",
+  keepAllConfirm:
+    "Download the whole Quran read by {reciter}? It's about a gigabyte, so better on Wi-Fi; you can go on reading meanwhile.",
+  removeAll: "Remove all of {reciter}'s recitation from this device",
+  removeAllConfirm: "Remove every sura read by {reciter} from this device?",
   // the picker
   findPlace: "Sura, page or juz",
   goPage: "Page {page}",
@@ -186,6 +201,20 @@ export const UI_SOURCE = {
   quoteMarksAddedTitle:
     "The words of what the tools returned, with marks the model added: the marks aren't from the source.",
   quoteOpenBook: "Open it to read it in the book.",
+  // the Android app's computer (app/ui/android.ts): the companion and the library come from it
+  companionSetupTitle: "The companion, from your computer",
+  companionSetupHint:
+    "On the phone, the companion and the classical library come from one of your computers, over Tailscale: llamatop's models, Claude, Codex and opencode with Llama Chat open there, and the books with Hifz open there. The computer's name, as Tailscale shows it:",
+  companionConnect: "Connect",
+  companionChecking: "Checking…",
+  companionUnreachable:
+    "Neither llamatop nor Llama Chat answered at {address}. Is the computer on, with one of them open?",
+  companionBadAddress: "That isn't a computer's name or address.",
+  companionFrom: "From your computer: {host}",
+  companionChange: "Change",
+  companionPlaceholder: "Ask…",
+  companionNoComputer: "Type your computer's name above to talk to the companion.",
+  companionNoAnswer: "Nothing answers on {host}: open llamatop or Llama Chat there, then start the app again.",
   // the desktop app's updates (app/ui/desktop.ts)
   updateReady: "Hifz {version} is ready.",
   restartToUpdate: "Restart to update",
@@ -196,6 +225,10 @@ export const UI_SOURCE = {
 
 /** Notes for translators (the "#." lines of the catalogs): what a {name} is, where a word appears. */
 export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
+  companionUnreachable: "{address} is the computer the reader typed, as a web address (http://pc)",
+  companionFrom: "{host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)",
+  companionPlaceholder: "In the companion's message box on the phone, before anything is typed",
+  companionNoAnswer: "{host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)",
   suraNumber:
     "Under a sura's name at its start in the mushaf: its number in the mushaf's order (23 for Al-Mu'minun)",
   appName: "The app's name, in the browser tab",
@@ -227,6 +260,12 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   sourceNote: "Under a page: al-Maktaba al-Shamela is the classical library (المكتبة الشاملة)",
   maximizeLibrary: "A button: the library takes the whole width (the chat makes way)",
   verseOf: "The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number",
+  savingSura: "{sura} is the sura's name, {percent} how much of it is downloaded (40%)",
+  savingSuras: "In the player's save menu; {count} is a number of suras (2 or more, or 1)",
+  keptCount: "At the top of the player's save menu; {count} is a number (0 to 114), {reciter} the reciter's name",
+  keepJuz: "In the player's save menu: download every sura of the juz' shown; {juz} is its number (1–30)",
+  keepAllConfirm: "{reciter} is the reciter's name",
+  removeAll: "{reciter} is the reciter's name",
   updateReady: "The desktop app downloaded a new version: {version} is its number (0.2.0)",
   updateOut:
     "A new version of the desktop app is published (installed from a .rpm or .deb, it's downloaded by hand): {version} is its number",

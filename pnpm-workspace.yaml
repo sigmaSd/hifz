@@ -12,6 +12,9 @@ allowBuilds:
 overrides:
   vite@*: "catalog:"
   vitest@*: "catalog:"
+  # GHSA-rfgr-cjwv-66j6 (semver's range parsing, ReDoS; fixed in 7.8.6): electron-updater 6.8.11, the latest
+  # (2026-12-17), and electron-builder still ask for ~7.7. Drop this once they take 7.8.6 or later.
+  semver@>=7.0.0 <7.8.6: 7.8.6
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0

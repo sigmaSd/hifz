@@ -5,6 +5,21 @@
   src: url("/fonts/qalun.ttf") format("truetype");
   font-display: swap;
 }
+/* Characters the books use that a phone's fonts may not draw (Android 16 has neither): the honorific ligatures (ﷺ, and
+   the ones Unicode 14 added, such as U+FDFF "azza wa jall") and Shamela's page brackets. Each file is only these
+   characters, cut from Fedora's Noto Naskh Arabic (weight 400) and STIX Two Math with pyftsubset: fonts/OFL.txt. */
+@font-face {
+  font-family: "Hifz Marks";
+  src: url("./fonts/honorifics.woff2") format("woff2");
+  unicode-range: U+FD40-FD4F, U+FDCF, U+FDFA-FDFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hifz Marks";
+  src: url("./fonts/brackets.woff2") format("woff2");
+  unicode-range: U+2997-2998;
+  font-display: swap;
+}
 :root {
   --bg: #f6f4ee;
   --panel: #fffdf8;
@@ -19,7 +34,7 @@
   --danger: #b42318;
   /* the King Fahd Complex's Qalun font, made for this text (its marks); Amiri Quran for any other Arabic */
   --ar: "KFGQPC Qaloon", "Amiri Quran", "Amiri", serif;
-  --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui: "Hifz Marks", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -258,8 +273,13 @@ button.primary {
   background: color-mix(in srgb, var(--accent) 85%, var(--text));
 }
 /* waiting for the timings or the audio (app/ui/player.ts) */
-.player .play.loading svg {
+.player .play.loading svg,
+.player-save.loading svg {
   animation: spin 0.9s linear infinite;
+}
+/* a sura kept on the device, to listen offline */
+.player-save.kept {
+  color: var(--accent);
 }
 @keyframes spin {
   to {
@@ -415,6 +435,11 @@ button.primary {
   border: 0;
   border-top: 1px solid var(--line);
 }
+/* the player's save menu: over its button, placed by app/ui/player.ts */
+.save-menu {
+  position: fixed;
+  width: 18rem;
+}
 .menu-hint {
   margin: 4px 10px;
   font-size: 12.5px;
@@ -456,7 +481,8 @@ button.primary {
   overscroll-behavior: contain;
   position: relative;
 }
-.tabs {
+.tabs,
+.sheet-grip {
   display: none;
 }
 
@@ -808,7 +834,11 @@ button.primary {
   line-height: 1.9;
 }
 
-/* Actions on the selected verse */
+/* Actions on the selected verse: put away for now (a tap only selects the verse: the companion's context, where
+   Play starts) */
+.selection {
+  display: none !important;
+}
 .selection {
   position: sticky;
   bottom: 12px;
@@ -869,36 +899,193 @@ acp-chat {
   .splitter {
     display: none;
   }
-  /* a phone shows one pane at a time: the chat is as big as it gets already */
-  acp-chat::part(maximize) {
-    display: none;
-  }
   /* !important: #reader-pane's own display:flex (an id) would win otherwise */
-  .split > .pane:not(.active) {
+  .split > .pane:not(.active, #reader-pane, #chat-pane) {
     display: none !important;
   }
   .mushaf {
     padding: 12px 16px 96px;
     font-size: 26px;
   }
+  /* A phone (app/ui/phone.ts): the top bar keeps the place, the test mode and the style; the rest is in the
+     bar at the bottom, in the thumb's reach. The page turns with a swipe. */
+  .pager,
+  .bar > #listen,
+  .bar > #study-open,
+  .bar > #library-open {
+    display: none !important;
+  }
+  .bar {
+    flex-wrap: nowrap;
+    padding-top: max(4px, env(safe-area-inset-top));
+  }
+  .place {
+    min-width: 0;
+  }
+  .place-name,
+  .place-sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .place-sub {
+    font-size: 11.5px;
+  }
+  .modes button {
+    white-space: nowrap;
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+  .bar > .icon {
+    padding: 6px;
+  }
+  body {
+    --tabs: calc(56px + env(safe-area-inset-bottom));
+  }
+  main.split {
+    order: 1;
+  }
+  #player {
+    order: 2;
+    gap: 6px 8px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  /* two rows: the button, the verse and close; the reciter and repeat; the progress a line between */
+  .player-verse {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .player > .icon:last-child {
+    order: 2;
+  }
+  .player-progress {
+    order: 3;
+    flex-basis: 100%;
+    height: 3px;
+  }
+  .player-reciter {
+    order: 4;
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+  .player-repeat {
+    order: 5;
+  }
+  .player-error {
+    order: 6;
+    flex-basis: 100%;
+  }
   .tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    order: 3;
+    position: relative;
+    z-index: 20;
+    display: flex;
+    justify-content: space-around;
+    height: var(--tabs);
+    padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--line);
     background: var(--panel);
   }
   .tabs button {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
     border: 0;
     border-radius: 0;
-    padding: 12px;
+    padding: 6px 2px;
     background: transparent;
     color: var(--muted);
+    font-size: 11.5px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tabs button .i {
+    width: 22px;
+    height: 22px;
   }
   .tabs button[aria-pressed="true"] {
     color: var(--accent);
     background: transparent;
-    border-color: transparent;
     font-weight: 600;
+  }
+  .tabs .count {
+    position: absolute;
+    top: 4px;
+    inset-inline-start: calc(50% + 6px);
+  }
+  #reader-pane {
+    position: relative;
+    touch-action: pan-y pinch-zoom;
+    overflow-x: hidden;
+  }
+  /* the page beside the one a finger drags (app/ui/phone.ts) */
+  .mushaf.beside {
+    position: absolute;
+    margin: 0;
+    pointer-events: none;
+  }
+  .mushaf {
+    padding-inline: 4px;
+  }
+  /* the page moved up from under the companion's sheet (phone.ts uncover) */
+  #reader {
+    transition: translate 0.25s ease;
+  }
+  /* The companion: a sheet over the mushaf, from the bottom bar up; its grip drags it */
+  .split > #chat-pane {
+    display: flex !important;
+    position: fixed;
+    z-index: 15;
+    inset-inline: 0;
+    bottom: var(--tabs);
+    height: 60dvh;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / 0.25);
+    transform: translateY(calc(100% + var(--tabs)));
+    visibility: hidden;
+    transition:
+      transform 0.25s ease,
+      height 0.25s ease,
+      visibility 0s 0.25s;
+  }
+  .split > #chat-pane.active {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform 0.25s ease,
+      height 0.25s ease;
+  }
+  .chat-max .split > #chat-pane {
+    height: calc(100dvh - var(--tabs) - env(safe-area-inset-top));
+    border-radius: 0;
+  }
+  .split > #chat-pane.dragging {
+    transition: none;
+  }
+  .sheet-grip {
+    display: block;
+    flex: none;
+    height: 22px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .sheet-grip::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 9px auto;
+    border-radius: 2px;
+    background: var(--line);
   }
 }
 
@@ -1177,4 +1364,55 @@ acp-chat {
 /* A join drawn longer (kashida: app/ui/kashida.ts, app/ui/fit.ts): on the screen only, never selected or copied */
 .kashida {
   user-select: none;
+}
+
+/* The Android app's companion (app/ui/android.ts): which computer it's on, or the box to say which */
+.companion-setup {
+  flex: none;
+  padding: 0 14px;
+}
+.companion-setup form {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.companion-setup p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.companion-row {
+  display: flex;
+  gap: 8px;
+}
+.companion-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px; /* 16px: the phone doesn't zoom in on it */
+}
+.companion-row .primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.companion-status:empty {
+  display: none;
+}
+.companion-from {
+  padding: 2px 0 6px;
+  font-size: 12.5px;
+}
+.companion-from button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
 }
