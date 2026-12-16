@@ -2,7 +2,10 @@
 // shown), light and/or dark, at 2× for sharp text. hifz runs on sample data (a scratch data folder, started
 // with --dev --no-window: HIFZ_USERDATA=<folder> electron . --dev --no-window), and this opens its page with
 // the printed link.
-//   electron tools/screenshots.ts '<link with ?token=…>' [out-dir] [readme]
+//   electron tools/screenshots.ts '<link with ?token=…>' [out-dir] [readme|phone]
+// The phone's (`phone`): the Android app's page at a phone's size, from its entry run on the computer
+// (NODEAPK_DATA=<folder> node dist/app/android.mjs, with "computer" in its config.json for the companion and
+// the books).
 // Only the page is captured, not the window's buttons around it. Edit SHOTS for the release at hand.
 // No top-level await before app is ready: Electron's ESM entry would hang (app.whenReady().then(main)).
 
@@ -117,6 +120,28 @@ const STYLE_MENU = (name: string) => `(async () => {
   document.getElementById("theme").click();
   await new Promise((r) => setTimeout(r, 600));
 })()`;
+/** The player opened on the page shown, its save button's menu open. */
+const SAVE_MENU = `(async () => {
+  document.getElementById("listen").click();
+  await new Promise((r) => setTimeout(r, 1000));
+  document.querySelector(".player-save").click();
+  await new Promise((r) => setTimeout(r, 400));
+})()`;
+/** A phone's screen, in CSS px. */
+const PHONE = { width: 390, height: 844 };
+const PHONE_SHOTS: Shot[] = [
+  // 0.2.0: the Android app
+  { name: "phone-mushaf", path: "/#p=50", theme: "light", ...PHONE },
+  {
+    name: "phone-companion",
+    path: "/#p=50",
+    theme: "light",
+    before: `document.querySelector('.tabs [data-tab="chat-pane"]').click()`,
+    ...PHONE,
+  },
+  { name: "phone-library", path: CITED, theme: "dark", ...PHONE },
+  { name: "phone-save", path: "/#p=1", theme: "light", before: SAVE_MENU, ...PHONE },
+];
 const RELEASE_SHOTS: Shot[] = [
   // 0.1.9: the Tunisian mushaf style, in light and dark, the page whole in the window; its menu; Play while the
   // recitation loads
@@ -144,7 +169,7 @@ const WIDTH = 1280,
   ZOOM = 2; // the page laid out at WIDTH×HEIGHT CSS px, captured at ZOOM×
 
 const [link, out = "docs/releases/images", set = "release"] = process.argv.slice(2);
-const SHOTS = set === "readme" ? README_SHOTS : RELEASE_SHOTS;
+const SHOTS = set === "readme" ? README_SHOTS : set === "phone" ? PHONE_SHOTS : RELEASE_SHOTS;
 if (!link?.includes("?token=")) {
   console.error("usage: electron tools/screenshots.ts '<link printed by --dev>' [out-dir] [readme]");
   process.exit(2);
