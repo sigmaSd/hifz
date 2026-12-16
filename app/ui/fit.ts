@@ -31,6 +31,13 @@ const element = (tag: string, className: string, text: string) => {
 
 export type PageSize = "fit" | "scroll";
 
+/** Whether a text field has the focus (inside the chat panel's shadow root too). */
+function typing(): boolean {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable === true;
+}
+
 const KEY = "hifz.page-size";
 /** The smallest the verses' text may get, in CSS px: smaller on a phone, held close to the eyes, where the
  *  printed page fitted to the screen's width is what a mushaf app shows. */
@@ -77,7 +84,12 @@ export class PageFit {
     // can show or hide the scrollbar, which the observer sees too)
     new ResizeObserver(() => {
       const size = `${this.#pane.clientWidth}×${this.#pane.clientHeight}`;
-      if (size !== this.#size) this.refresh();
+      if (size === this.#size) return;
+      // a phone's keyboard, out while something is typed: the window gets shorter for a moment, the page keeps
+      // its size (fitted again, it would shrink behind the keyboard and grow back after)
+      const [width, height] = this.#size.split("×").map(Number);
+      if (typing() && this.#pane.clientWidth === width && this.#pane.clientHeight < height!) return;
+      this.refresh();
     }).observe(pane);
     // the Qalun font, loaded after the first page is drawn (and should it have loaded before this listens, once
     // the fonts are ready: a page measured in a stand-in font would stay unfitted)
