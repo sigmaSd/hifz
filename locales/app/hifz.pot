@@ -29,14 +29,6 @@ msgctxt "nextPage"
 msgid "Next page"
 msgstr ""
 
-msgctxt "fullscreen"
-msgid "Full screen"
-msgstr ""
-
-msgctxt "exitFullscreen"
-msgid "Leave full screen"
-msgstr ""
-
 msgctxt "testMode"
 msgid "Test mode"
 msgstr ""

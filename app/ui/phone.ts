@@ -1,8 +1,7 @@
 // On a phone (a narrow screen, style.css's max-width: 760px): the bar at the bottom, in the thumb's reach, with
 // study, listening, the companion and the library; the companion a sheet over the mushaf, whose top grip
 // drags it bigger, smaller or away; a swipe across the page turns it; and Back (the phone's gesture, or the
-// browser's) closes what's open over the mushaf before it leaves. Full screen (the bar's button): the page alone,
-// its frame left out so its words get the width; Back, or the faint button in its corner, brings the rest back.
+// browser's) closes what's open over the mushaf before it leaves.
 //
 // The bottom bar's study, listen and library buttons stand in for the top bar's, hidden on a phone: a press is
 // theirs, and they show what those show (pressed, hidden, the count of pages due).
@@ -23,6 +22,8 @@ export interface PhoneHooks {
   turn: (step: 1 | -1) => void;
   /** Whether there's a page that way (not past the first or the last). */
   canTurn: (step: 1 | -1) => boolean;
+  /** The page that way drawn in `box` (in the document, as wide as the reader), as the reader would show it. */
+  beside: (step: 1 | -1, box: HTMLElement) => void;
   layers: Layer[];
   /** The companion's sheet: shown or put away. */
   sheet: (open: boolean) => void;
@@ -37,32 +38,7 @@ export function phone(hooks: PhoneHooks) {
   standIns();
   swipe(document.getElementById("reader-pane")!, document.getElementById("reader")!, hooks);
   grip(document.getElementById("sheet-grip")!, document.getElementById("chat-pane")!, hooks);
-  back([...hooks.layers, fullScreen(hooks)]);
-}
-
-/** Full screen: the page alone (style.css, .immersive), and the browser's own full screen where it has one
- *  (a phone's browser hides its address bar and the phone's bars). */
-function fullScreen(hooks: PhoneHooks): Layer {
-  const body = document.body;
-  const isOpen = () => body.classList.contains("immersive");
-  const leave = () => {
-    body.classList.remove("immersive");
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-  };
-  document.getElementById("focus")!.addEventListener("click", () => {
-    // the browser's full screen needs this very tap: asked first
-    void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
-    // what's open over the mushaf closed, their steps out of the history, before full screen takes one
-    const open = hooks.layers.filter((l) => l.isOpen());
-    for (const layer of open) layer.close();
-    setTimeout(() => body.classList.add("immersive"), open.length ? 150 : 0);
-  });
-  document.getElementById("focus-exit")!.addEventListener("click", leave);
-  // the browser's full screen left by its own means (its Back, a gesture): the rest comes back too
-  document.addEventListener("fullscreenchange", () => {
-    if (!document.fullscreenElement && isOpen()) leave();
-  });
-  return { name: "fullscreen", el: body, isOpen, close: leave };
+  back(hooks.layers);
 }
 
 /** The bottom bar's buttons, in the place of the top bar's (data-for: the top bar's button's id). */
@@ -90,24 +66,66 @@ function standIns() {
   }
 }
 
-/** A finger moving sideways across the page carries it along; let go far or fast enough, it slides away and the
- *  next comes in from the other side, else it goes back. Scrolling up and down stays the browser's
+/** A finger moving sideways carries the page along, with the next one beside it (to its left, the mushaf
+ *  opening to the left) or the one before (to its right). Let go far or fast enough, the two go on at the
+ *  finger's speed until the other has the place; else they go back. Scrolling up and down stays the browser's
  *  (touch-action: pan-y); the mouse doesn't swipe. */
 function swipe(pane: HTMLElement, page: HTMLElement, hooks: PhoneHooks) {
   let start: { x: number; y: number; t: number } | null = null;
   let sideways = false;
   let dx = 0;
+  let speed = 0; // px/ms, of the last move
+  let last = { x: 0, t: 0 };
   let busy = false;
+  let side: { box: HTMLElement; step: 1 | -1 } | null = null;
+
+  /** The page that way, drawn beside the shown one (none past the first or the last). */
+  const place = (step: 1 | -1) => {
+    if (side?.step === step) return;
+    side?.box.remove();
+    side = null;
+    if (!hooks.canTurn(step)) return;
+    const box = page.cloneNode(false) as HTMLElement; // the reader's own classes and room (--room)
+    box.removeAttribute("id");
+    box.ariaHidden = "true";
+    box.classList.add("beside");
+    box.style.left = `${page.offsetLeft - step * page.offsetWidth}px`;
+    box.style.top = `${page.offsetTop}px`;
+    box.style.width = `${page.offsetWidth}px`;
+    pane.append(box);
+    hooks.beside(step, box);
+    side = { box, step };
+  };
+  const both = () => [page, ...(side ? [side.box] : [])];
+  const moveTo = (x: number) => {
+    for (const el of both()) el.style.transform = `translateX(${x}px)`;
+  };
   const slide = (from: number, to: number, ms: number) =>
-    page.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], {
-      duration: ms,
-      easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
-    }).finished;
+    Promise.all(
+      both().map(
+        (el) =>
+          el.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], {
+            duration: ms,
+            easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+            fill: "forwards",
+          }).finished,
+      ),
+    );
+  const clear = () => {
+    for (const el of both()) {
+      for (const a of el.getAnimations()) a.cancel();
+      el.style.removeProperty("transform");
+    }
+    side?.box.remove();
+    side = null;
+  };
+
   pane.addEventListener("pointerdown", (e) => {
     if (busy || e.pointerType === "mouse" || !isPhone()) return;
     start = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    last = { x: e.clientX, t: e.timeStamp };
     sideways = false;
-    dx = 0;
+    dx = speed = 0;
   });
   pane.addEventListener("pointermove", (e) => {
     if (!start) return;
@@ -123,30 +141,34 @@ function swipe(pane: HTMLElement, page: HTMLElement, hooks: PhoneHooks) {
         // not a pointer the page knows (it's gone already): the move goes on without
       }
     }
+    if (e.timeStamp > last.t) speed = (e.clientX - last.x) / (e.timeStamp - last.t);
+    last = { x: e.clientX, t: e.timeStamp };
     const step = x > 0 ? 1 : -1;
-    dx = hooks.canTurn(step) ? x : x / 4; // past the first or the last page: it resists
-    page.style.transform = `translateX(${dx}px)`;
+    place(step);
+    dx = side ? x : x / 4; // past the first or the last page: it resists
+    moveTo(dx);
   });
-  const end = async (e: PointerEvent) => {
+  const end = async () => {
     if (!start || !sideways) return void (start = null);
-    const fast = Math.abs(dx) / Math.max(1, e.timeStamp - start.t) > 0.4; // px/ms: a flick
     start = null;
     const step = dx > 0 ? 1 : -1;
-    const width = pane.clientWidth;
+    const width = page.offsetWidth;
+    const flick = Math.abs(speed) > 0.3 && Math.sign(speed) === step;
     busy = true;
-    page.style.removeProperty("transform");
     try {
-      if (hooks.canTurn(step) && (Math.abs(dx) > width / 4 || (fast && Math.abs(dx) > 30))) {
-        await slide(dx, step * width, 160);
-        hooks.turn(step);
-        await slide(-step * width, 0, 220);
-      } else await slide(dx, 0, 180);
+      if (side && (Math.abs(dx) > width / 3 || flick)) {
+        // on at the finger's speed (a slow release: quick still), the other page taking the place
+        const ms = Math.min(220, Math.max(90, (width - Math.abs(dx)) / Math.max(Math.abs(speed), 1.5)));
+        await slide(dx, step * width, ms);
+        hooks.turn(step); // the same page, drawn in the reader's place: nothing moves
+      } else await slide(dx, 0, 160);
     } finally {
+      clear();
       busy = false;
     }
   };
-  pane.addEventListener("pointerup", (e) => void end(e));
-  pane.addEventListener("pointercancel", (e) => void end(e));
+  pane.addEventListener("pointerup", () => void end());
+  pane.addEventListener("pointercancel", () => void end());
 }
 
 /** The sheet's grip: dragged up, the sheet takes the screen; down, it goes back to its height, or away; a tap

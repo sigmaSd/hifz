@@ -79,8 +79,10 @@ export class PageFit {
       const size = `${this.#pane.clientWidth}×${this.#pane.clientHeight}`;
       if (size !== this.#size) this.refresh();
     }).observe(pane);
-    // the Qalun font, loaded after the first page is drawn
+    // the Qalun font, loaded after the first page is drawn (and should it have loaded before this listens, once
+    // the fonts are ready: a page measured in a stand-in font would stay unfitted)
     document.fonts.addEventListener("loadingdone", () => this.refresh());
+    void document.fonts.ready.then(() => this.refresh());
   }
 
   get mode(): PageSize {
@@ -191,14 +193,18 @@ export class PageFit {
   /** The shown page at its zoom (after each drawing: app/ui/reader.ts). */
   #apply() {
     const page = this.#el.querySelector<HTMLElement>(":scope > .page");
-    if (!page) return;
+    if (page) this.dress(page, this.#reader.page);
+  }
+
+  /** Page `n`, drawn and in the document as wide as the reader's, made to look as the reader would show it: its
+   *  zoom, its lines evened out. Also the page beside the one a finger drags (app/ui/phone.ts). */
+  dress(page: HTMLElement, n: number) {
     if (!this.#steady) {
       page.style.removeProperty("--fit");
       if (this.#pane.classList.contains("printed")) this.#even(page);
       else for (const line of page.querySelectorAll<HTMLElement>(".line")) this.#plain(line);
       return;
     }
-    const n = this.#reader.page;
     let zoom = this.#zooms.get(n);
     if (zoom === undefined) {
       const room = this.#room();

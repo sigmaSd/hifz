@@ -46,7 +46,8 @@ async function start() {
   const quran = new Quran((await res.json()) as QuranData);
   const reader = new MushafReader(quran, $("reader"), $("reader-pane"));
   // the page fitted to the window, or at its full size, scrolled: chosen in the style menu (app/ui/fit.ts)
-  themes.pageFit = new PageFit(reader, $("reader-pane"), $("reader"));
+  const fit = new PageFit(reader, $("reader-pane"), $("reader"));
+  themes.pageFit = fit;
   splitter($("splitter"), document.querySelector<HTMLElement>(".split")!);
   // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
   const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
@@ -281,6 +282,12 @@ async function start() {
   phone({
     turn: (step) => reader.goPage(reader.page + step),
     canTurn: (step) => reader.page + step >= 1 && reader.page + step <= 604,
+    beside: (step, box) => {
+      const n = reader.page + step;
+      const page = reader.draw(n);
+      box.append(page);
+      fit.dress(page, n);
+    },
     sheet: (open) => showTab(open ? "chat-pane" : "reader-pane"),
     sheetFull: (full) => (chat.maximized = full),
     sheetIsFull: () => chat.maximized,
