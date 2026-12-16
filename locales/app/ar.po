@@ -29,6 +29,14 @@ msgctxt "nextPage"
 msgid "Next page"
 msgstr "الصفحة التالية"
 
+msgctxt "fullscreen"
+msgid "Full screen"
+msgstr "ملء الشاشة"
+
+msgctxt "exitFullscreen"
+msgid "Leave full screen"
+msgstr "الخروج من ملء الشاشة"
+
 msgctxt "testMode"
 msgid "Test mode"
 msgstr "وضع الاختبار"

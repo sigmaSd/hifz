@@ -10,6 +10,8 @@ export const UI_SOURCE = {
   pageJuz: "Page {page} · Juz {juz}",
   previousPage: "Previous page",
   nextPage: "Next page",
+  fullscreen: "Full screen",
+  exitFullscreen: "Leave full screen",
   testMode: "Test mode",
   modeShow: "Read",
   modeFirst: "First word",

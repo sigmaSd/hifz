@@ -280,6 +280,7 @@ async function start() {
 
   phone({
     turn: (step) => reader.goPage(reader.page + step),
+    canTurn: (step) => reader.page + step >= 1 && reader.page + step <= 604,
     sheet: (open) => showTab(open ? "chat-pane" : "reader-pane"),
     sheetFull: (full) => (chat.maximized = full),
     sheetIsFull: () => chat.maximized,

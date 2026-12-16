@@ -457,7 +457,9 @@ button.primary {
   position: relative;
 }
 .tabs,
-.sheet-grip {
+.sheet-grip,
+.focus,
+.focus-exit {
   display: none;
 }
 
@@ -998,6 +1000,35 @@ acp-chat {
   }
   .mushaf {
     padding-inline: 4px;
+  }
+  .bar > .focus {
+    display: inline-flex;
+  }
+  /* Full screen (app/ui/phone.ts): the page alone, without its frame, so its words get the whole width; a faint
+     button in the corner brings the rest back (and Back does) */
+  .immersive :is(.bar, .tabs, #player) {
+    display: none !important;
+  }
+  .immersive .page,
+  .immersive .page-body {
+    border: 0 !important;
+    border-image: none !important;
+    box-shadow: none !important;
+    padding-inline: 0 !important;
+  }
+  .immersive .mushaf {
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .immersive .focus-exit {
+    display: inline-flex;
+    position: fixed;
+    z-index: 30;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    inset-inline-end: 6px;
+    padding: 8px;
+    border-radius: 999px;
+    background: var(--panel);
+    opacity: 0.45;
   }
   /* The companion: a sheet over the mushaf, from the bottom bar up; its grip drags it */
   .split > #chat-pane {
