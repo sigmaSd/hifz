@@ -22,6 +22,7 @@ import { local, type AgentSpec } from "@sigmasd/acp-chat";
 import { dataFolder } from "../../src/data.ts";
 import { RECITERS } from "../../src/recitation.ts";
 import { startHifz } from "../../src/server/hifz.ts";
+import { steadyPort } from "../../src/server/port.ts";
 import { GATEWAY_PORT, LIBRARY_PORT, LLAMATOP_PORT } from "../../src/server/site.ts";
 
 // the project's root, as on the desktop: this file runs as dist/app/android.mjs
@@ -80,7 +81,8 @@ const hifz = await startHifz({
   configFile,
   quranFile: mushaf.quranFile,
   token,
-  port: 0,
+  // the same each launch: the page's storage (the page read, the study's progress…) belongs to its address
+  port: await steadyPort(join(data, "port")),
   agents,
   tools: (script) => ({
     command: node,
