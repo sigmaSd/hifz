@@ -814,7 +814,11 @@ button.primary {
   line-height: 1.9;
 }
 
-/* Actions on the selected verse */
+/* Actions on the selected verse: put away for now (a tap only selects the verse: the companion's context, where
+   Play starts) */
+.selection {
+  display: none !important;
+}
 .selection {
   position: sticky;
   bottom: 12px;
@@ -1011,11 +1015,6 @@ acp-chat {
   }
   .mushaf {
     padding-inline: 4px;
-  }
-  /* No actions bar for the selected verse on a phone, for now: a tap only selects it (the companion's context,
-     where Play starts) */
-  .selection {
-    display: none !important;
   }
   /* the page moved up from under the companion's sheet (phone.ts uncover) */
   #reader {
