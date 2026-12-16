@@ -46,25 +46,33 @@ export type SiteOptions = {
   desktop?: Desktop;
   /** The Android app around it (shell/android/main.ts). */
   android?: Android;
+  /** Where the library is read when it isn't here: Hifz on another of the user's computers ("http://pc:9933"),
+   *  its library's routes shared there (src/server/hifz.ts shareLibrary). */
+  remoteLibrary?: () => string | null;
 };
 
-/** What the Android app tells the page, and does for it: where its companion is (llamatop on one of the user's
- *  computers, over Tailscale). */
+/** The ports on the user's computers the Android app reaches over Tailscale: llamatop's gateway, acp-chat's
+ *  (Llama Chat: Claude, Codex, opencode), and Hifz's library (src/server/hifz.ts shareLibrary). */
+export const LLAMATOP_PORT = 9931;
+export const GATEWAY_PORT = 9932;
+export const LIBRARY_PORT = 9933;
+
+/** What the Android app tells the page, and does for it: which of the user's computers its companion and its
+ *  library are on (over Tailscale). */
 export type Android = {
-  /** Its API ("http://pc:9931/v1"), or null before it's set. */
-  companion(): string | null;
-  setCompanion(url: string): void;
+  /** "http://pc", or null before it's set. */
+  computer(): string | null;
+  setComputer(url: string): void;
 };
 
-/** llamatop's gateway at what the reader typed ("pc", "pc:9931", "http://pc.tailnet.ts.net:9931"): its API's
- *  address, or null when it isn't one. */
-export function companionApi(typed: string): string | null {
-  const text = typed.trim().replace(/\/+$/, "").replace(/\/v1$/, "");
+/** The computer the reader typed ("pc", "pc.tailnet.ts.net", "http://pc"), as "http://pc"; null when it isn't
+ *  one. A port typed is left out: each service has its own (above). */
+export function computerAddress(typed: string): string | null {
+  const text = typed.trim();
   if (!text) return null;
   try {
     const url = new URL(/^https?:\/\//.test(text) ? text : `http://${text}`);
-    if (!url.port && url.protocol === "http:") url.port = "9931";
-    return `${url.origin}/v1`;
+    return url.hostname ? `http://${url.hostname.includes(":") ? `[${url.hostname}]` : url.hostname}` : null;
   } catch {
     return null;
   }
@@ -84,6 +92,29 @@ export type Desktop = {
   /** A folder of ours (the themes'), shown in the system's file manager. */
   showFolder?: (folder: string) => void;
 };
+
+/** The library's answer from Hifz on the user's computer: its status and JSON, or 502 when it's out of
+ *  reach (the computer off, Hifz closed there). */
+async function fromRemote(address: string): Promise<Response> {
+  try {
+    const answer = await fetch(address, { signal: AbortSignal.timeout(15000) });
+    return new Response(await answer.arrayBuffer(), {
+      status: answer.status,
+      headers: { ...HEADERS, "content-type": "application/json; charset=utf-8" },
+    });
+  } catch {
+    return Response.json({ error: "The computer's library is out of reach." }, { status: 502, headers: HEADERS });
+  }
+}
+
+/** Whether an OpenAI-style server answers at `api` (".../v1"). */
+async function answers(api: string): Promise<boolean> {
+  try {
+    return (await fetch(`${api}/models`, { signal: AbortSignal.timeout(6000) })).ok;
+  } catch {
+    return false;
+  }
+}
 
 const COOKIE = "hifz-token";
 
@@ -165,22 +196,22 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
       );
     }
 
-    // the Android app's companion: where it is, and a new address, kept once a llamatop answers there
+    // the Android app's computer: which, and a new one, kept once llamatop or acp-chat's gateway answers there
     const android = options.android;
     if (url.pathname === "/android/companion" && android) {
-      if (request.method === "GET") return Response.json({ url: android.companion() }, { headers: HEADERS });
+      if (request.method === "GET") return Response.json({ url: android.computer() }, { headers: HEADERS });
       if (request.method === "POST") {
         const { address } = (await request.json().catch(() => ({}))) as { address?: unknown };
-        const api = typeof address === "string" ? companionApi(address) : null;
-        if (!api) return Response.json({ error: "address" }, { status: 400, headers: HEADERS });
-        try {
-          const answer = await fetch(`${api}/models`, { signal: AbortSignal.timeout(8000) });
-          if (!answer.ok) throw new Error(`${answer.status}`);
-        } catch {
-          return Response.json({ error: "unreachable", url: api }, { status: 502, headers: HEADERS });
-        }
-        android.setCompanion(api);
-        return Response.json({ url: api }, { headers: HEADERS });
+        const at = typeof address === "string" ? computerAddress(address) : null;
+        if (!at) return Response.json({ error: "address" }, { status: 400, headers: HEADERS });
+        const [llamatop, gateway] = await Promise.all([
+          answers(`${at}:${LLAMATOP_PORT}/v1`),
+          answers(`${at}:${GATEWAY_PORT}/v1`),
+        ]);
+        if (!llamatop && !gateway)
+          return Response.json({ error: "unreachable", url: at }, { status: 502, headers: HEADERS });
+        android.setComputer(at);
+        return Response.json({ url: at, llamatop, gateway }, { headers: HEADERS });
       }
     }
 
@@ -197,7 +228,10 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
     }
     if (request.method !== "GET" && request.method !== "HEAD") return text(405, "Only GET here.");
 
-    const library = libraryRoute(url, options.library?.() ?? null);
+    const here = options.library?.() ?? null;
+    const remote = !here && url.pathname.startsWith("/library/") ? (options.remoteLibrary?.() ?? null) : null;
+    if (remote) return fromRemote(`${remote}${url.pathname}${url.search}`);
+    const library = libraryRoute(url, here);
     if (library) {
       for (const [name, value] of Object.entries(HEADERS)) library.headers.set(name, value);
       return request.method === "HEAD" ? new Response(null, library) : library;

@@ -1,7 +1,7 @@
-// In the Android app (shell/android/main.ts): where the companion is. The phone runs no agent of its own; its
-// companion is a model llamatop serves on one of the reader's computers, over Tailscale. Until its address is
-// set, the companion's sheet starts with a box to type the computer's name; once set, a line says which, with a
-// button to change it. The server checks that a llamatop answers there before keeping it.
+// In the Android app (shell/android/main.ts): which of the reader's computers its companion and its library come
+// from, over Tailscale: llamatop's models, Claude, Codex and opencode through Llama Chat's gateway, and the books
+// from Hifz there. Until it's set, the companion's sheet starts with a box to type the computer's name; once
+// set, a line says which, with a button to change it. The server keeps it once llamatop or the gateway answers.
 //
 // Off Android, /android/companion isn't there, and nothing is shown.
 
@@ -32,7 +32,7 @@ function shown(box: HTMLElement, url: string) {
   box.replaceChildren(line);
 }
 
-/** The box for the computer's name; kept once a llamatop answers there, and the page starts again with it. */
+/** The box for the computer's name; kept once llamatop or the gateway answers there, and the page starts again with it. */
 function form(box: HTMLElement, value = "") {
   const title = document.createElement("strong");
   title.textContent = t("companionSetupTitle");

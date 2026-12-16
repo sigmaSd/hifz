@@ -706,7 +706,7 @@ msgid "The companion, from your computer"
 msgstr ""
 
 msgctxt "companionSetupHint"
-msgid "On the phone, the companion is a model llamatop serves on one of your computers, over Tailscale (with “Reachable from your tailnet” on in llamatop). The computer's name, as Tailscale shows it:"
+msgid "On the phone, the companion and the classical library come from one of your computers, over Tailscale: llamatop's models, Claude, Codex and opencode with Llama Chat open there, and the books with Hifz open there. The computer's name, as Tailscale shows it:"
 msgstr ""
 
 msgctxt "companionConnect"
@@ -717,18 +717,18 @@ msgctxt "companionChecking"
 msgid "Checking…"
 msgstr ""
 
-#. {address} is the address the reader typed, as a web address (http://pc:9931/v1)
+#. {address} is the computer the reader typed, as a web address (http://pc)
 msgctxt "companionUnreachable"
-msgid "No llamatop answered at {address}. Is the computer on, with llamatop open?"
+msgid "Neither llamatop nor Llama Chat answered at {address}. Is the computer on, with one of them open?"
 msgstr ""
 
 msgctxt "companionBadAddress"
 msgid "That isn't a computer's name or address."
 msgstr ""
 
-#. {host} is the name of the computer running llamatop (pc, or pc.tailnet.ts.net)
+#. {host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)
 msgctxt "companionFrom"
-msgid "Companion: llamatop on {host}"
+msgid "From your computer: {host}"
 msgstr ""
 
 msgctxt "companionChange"

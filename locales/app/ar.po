@@ -726,8 +726,8 @@ msgid "The companion, from your computer"
 msgstr "المساعد من حاسوبك"
 
 msgctxt "companionSetupHint"
-msgid "On the phone, the companion is a model llamatop serves on one of your computers, over Tailscale (with “Reachable from your tailnet” on in llamatop). The computer's name, as Tailscale shows it:"
-msgstr "على الهاتف، المساعد نموذج يشغّله llamatop على أحد حواسيبك عبر Tailscale (مع تفعيل «Reachable from your tailnet» في llamatop). اسم الحاسوب كما يظهر في Tailscale:"
+msgid "On the phone, the companion and the classical library come from one of your computers, over Tailscale: llamatop's models, Claude, Codex and opencode with Llama Chat open there, and the books with Hifz open there. The computer's name, as Tailscale shows it:"
+msgstr "على الهاتف، يأتي المساعد والمكتبة من أحد حواسيبك عبر Tailscale: نماذج llamatop، وClaude وCodex وopencode إن كان Llama Chat مفتوحًا عليه، والكتب إن كان حفظ مفتوحًا عليه. اسم الحاسوب كما يظهر في Tailscale:"
 
 msgctxt "companionConnect"
 msgid "Connect"
@@ -737,19 +737,19 @@ msgctxt "companionChecking"
 msgid "Checking…"
 msgstr "جارٍ التحقق…"
 
-#. {address} is the address the reader typed, as a web address (http://pc:9931/v1)
+#. {address} is the computer the reader typed, as a web address (http://pc)
 msgctxt "companionUnreachable"
-msgid "No llamatop answered at {address}. Is the computer on, with llamatop open?"
-msgstr "لم يُجب llamatop على {address}. هل الحاسوب يعمل وllamatop مفتوح؟"
+msgid "Neither llamatop nor Llama Chat answered at {address}. Is the computer on, with one of them open?"
+msgstr "لم يُجب llamatop ولا Llama Chat على {address}. هل الحاسوب يعمل وأحدهما مفتوح؟"
 
 msgctxt "companionBadAddress"
 msgid "That isn't a computer's name or address."
 msgstr "هذا ليس اسم حاسوب ولا عنوانه."
 
-#. {host} is the name of the computer running llamatop (pc, or pc.tailnet.ts.net)
+#. {host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)
 msgctxt "companionFrom"
-msgid "Companion: llamatop on {host}"
-msgstr "المساعد: llamatop على {host}"
+msgid "From your computer: {host}"
+msgstr "من حاسوبك: {host}"
 
 msgctxt "companionChange"
 msgid "Change"

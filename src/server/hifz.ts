@@ -13,6 +13,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, unwatchFile, watchFile } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { homedir } from "node:os";
+import { listen as onTailnet, type TailnetListener } from "@sigmasd/tailnet";
 import { join } from "node:path";
 import { librarySetup, withLibrary } from "../library-setup.ts";
 import { DatabaseSync } from "node:sqlite";
@@ -28,7 +29,8 @@ import {
   SPEECH_SOURCES,
   type ToolCommand,
 } from "./setup.ts";
-import { site, type SiteOptions } from "./site.ts";
+import { libraryRoute } from "./library.ts";
+import { LIBRARY_PORT, site, type SiteOptions } from "./site.ts";
 
 export type HifzOptions = {
   /** The built page (app/ui/dist). */
@@ -60,6 +62,11 @@ export type HifzOptions = {
   prepare?: SiteOptions["prepare"];
   desktop?: SiteOptions["desktop"];
   android?: SiteOptions["android"];
+  /** The library's books for the user's own devices on the tailnet (the Android app reads them there): its
+   *  routes only, read-only, on LIBRARY_PORT. Without Tailscale, nothing. */
+  shareLibrary?: boolean;
+  /** Where the library is read when there's none here (the Android app's computer). */
+  remoteLibrary?: SiteOptions["remoteLibrary"];
   /** What happened (a config changed…): the terminal, or the desktop app's journal. */
   say?: (line: string) => void;
 };
@@ -224,7 +231,28 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     ...(options.prepare ? { prepare: options.prepare } : {}),
     ...(options.desktop ? { desktop: options.desktop } : {}),
     ...(options.android ? { android: options.android } : {}),
+    ...(options.remoteLibrary ? { remoteLibrary: options.remoteLibrary } : {}),
   });
+
+  // the books for the user's phone: its Hifz has no library of its own (shell/android/main.ts)
+  let shared: TailnetListener | null = null;
+  if (options.shareLibrary) {
+    shared = await onTailnet(
+      (req, res) => {
+        const url = new URL(req.url ?? "/", "http://hifz");
+        const answer =
+          req.method === "GET" && !url.pathname.startsWith("/library/setup")
+            ? libraryRoute(url, current.books)
+            : null;
+        const sent = answer ?? new Response(JSON.stringify({ error: "Nothing here." }), { status: 404 });
+        void sent.arrayBuffer().then((body) => {
+          res.writeHead(sent.status, { "content-type": "application/json; charset=utf-8" });
+          res.end(Buffer.from(body));
+        });
+      },
+      { port: LIBRARY_PORT, app: "Hifz" },
+    );
+  }
 
   return {
     port,
@@ -233,6 +261,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       for (const [file] of watched) unwatchFile(file);
       // a library download under way stops with hifz (its process with it); the next start goes on from it
       setup.stop();
+      shared?.close();
       current.close();
       server.closeAllConnections();
       server.close();

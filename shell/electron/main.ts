@@ -217,6 +217,8 @@ async function main() {
         const reciter = RECITERS.find((r) => path === `/recitations/${r.id}.json`);
         if (reciter && !(await data.timings(reciter))) console.error(`${reciter.id}: timings not fetched`);
       },
+      // the books for the user's phone (shell/android/main.ts), on the tailnet
+      shareLibrary: true,
       desktop: {
         version: app.getVersion(),
         update: () => update,

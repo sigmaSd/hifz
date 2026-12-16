@@ -7,9 +7,12 @@
 // as the desktop app does: until then the shell shows the app's icon.
 //
 // What a phone can't do, it doesn't offer: no Claude, Codex or opencode (they're programs for a computer), no
-// dictation (its engine is a native library), no classical library (6.9 GB). The companion is a model served by
-// llamatop on one of the user's computers, over Tailscale: its address is `companion` in config.json
-// (NODEAPK_DATA), set from the page (POST /android/companion), and the companion starts afresh when it changes.
+// dictation (its engine is a native library), no classical library of its own (30 GB). One of the user's
+// computers, over Tailscale, has them: its name is `computer` in config.json (NODEAPK_DATA), set from the page
+// (POST /android/companion), and the companion starts afresh when it changes. There, llamatop's models (port
+// 9931), and Claude, Codex and opencode through acp-chat's gateway (9932, in Llama Chat): the companion's tools
+// still run here, the gateway handing the agent's calls back. The classical library is read from Hifz there,
+// while it's open (9933, src/server/hifz.ts shareLibrary).
 
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,6 +22,7 @@ import { local, type AgentSpec } from "@sigmasd/acp-chat";
 import { dataFolder } from "../../src/data.ts";
 import { RECITERS } from "../../src/recitation.ts";
 import { startHifz } from "../../src/server/hifz.ts";
+import { GATEWAY_PORT, LIBRARY_PORT, LLAMATOP_PORT } from "../../src/server/site.ts";
 
 // the project's root, as on the desktop: this file runs as dist/app/android.mjs
 const APP_DIR = fileURLToPath(new URL("../../", import.meta.url));
@@ -42,20 +46,30 @@ if (!mushaf.ready()) {
   }
 }
 
-/** The companion's server, from config.json: llamatop's gateway on one of the user's computers. */
-function companionUrl(): string | null {
+/** The computer the companion and the library are on ("http://pc"), from config.json. */
+function computer(): string | null {
   try {
-    const url = (JSON.parse(readFileSync(configFile, "utf8")) as { companion?: unknown }).companion;
-    return typeof url === "string" && url ? url : null;
+    const at = (JSON.parse(readFileSync(configFile, "utf8")) as { computer?: unknown }).computer;
+    return typeof at === "string" && at ? at : null;
   } catch {
     return null;
   }
 }
 
 const node = process.execPath;
+/** An OpenAI-style server on the computer, as an agent of its own (acp-chat's local agent, pointed there). */
+const over = (id: string, label: string, url: string): AgentSpec => ({
+  ...local({ adapter: join(SCRIPTS, "local-agent.mjs"), node, url, discover: false }),
+  id,
+  label,
+});
 const agents = (): AgentSpec[] => {
-  const url = companionUrl();
-  return url ? [local({ adapter: join(SCRIPTS, "local-agent.mjs"), node, url, discover: false })] : [];
+  const at = computer();
+  if (!at) return [];
+  return [
+    over("gateway", "Claude · Codex · opencode", `${at}:${GATEWAY_PORT}/v1`),
+    over("local", "llamatop", `${at}:${LLAMATOP_PORT}/v1`),
+  ];
 };
 
 const token = randomBytes(24).toString("hex");
@@ -74,21 +88,26 @@ const hifz = await startHifz({
     env: { HIFZ_QURAN: mushaf.quranFile },
   }),
   speech: false,
+  // no library here: the computer's, when Hifz is open there
+  remoteLibrary: () => {
+    const at = computer();
+    return at ? `${at}:${LIBRARY_PORT}` : null;
+  },
   // a recitation's timings, fetched the first time the player needs them, as on the desktop
   async prepare(path) {
     const reciter = RECITERS.find((r) => path === `/recitations/${r.id}.json`);
     if (reciter && !(await mushaf.timings(reciter))) console.error(`${reciter.id}: timings not fetched`);
   },
   android: {
-    companion: companionUrl,
-    setCompanion: (url) => {
+    computer,
+    setComputer: (url) => {
       let config: Record<string, unknown> = {};
       try {
         config = JSON.parse(readFileSync(configFile, "utf8")) as Record<string, unknown>;
       } catch {
         // none yet
       }
-      writeFileSync(configFile, `${JSON.stringify({ ...config, companion: url }, null, 2)}\n`);
+      writeFileSync(configFile, `${JSON.stringify({ ...config, computer: url }, null, 2)}\n`);
     },
   },
 });
