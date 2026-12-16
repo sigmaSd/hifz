@@ -435,6 +435,11 @@ button.primary {
   border: 0;
   border-top: 1px solid var(--line);
 }
+/* the player's save menu: over its button, placed by app/ui/player.ts */
+.save-menu {
+  position: fixed;
+  width: 18rem;
+}
 .menu-hint {
   margin: 4px 10px;
   font-size: 12.5px;

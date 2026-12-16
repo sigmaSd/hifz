@@ -25,6 +25,9 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     target: "es2023",
+    // fonts stay files: the page's CSP has font-src 'self', which refuses one inlined as a data: URL (the
+    // books' page brackets, under Vite's 4 KB limit)
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
   },
 
   pack: {

@@ -151,7 +151,7 @@ msgid "Downloading {sura} for offline: {percent}"
 msgstr ""
 
 msgctxt "savedSura"
-msgid "{sura} is kept on this device: press to remove it"
+msgid "{sura} is kept on this device, to listen offline"
 msgstr ""
 
 msgctxt "removeSuraConfirm"
@@ -160,6 +160,47 @@ msgstr ""
 
 msgctxt "saveFailed"
 msgid "{sura} couldn't be downloaded: press to try again"
+msgstr ""
+
+#. In the player's save menu; {count} is a number of suras (2 or more, or 1)
+msgctxt "savingSuras"
+msgid "{count} suras downloading"
+msgstr ""
+
+#. At the top of the player's save menu; {count} is a number (0 to 114), {reciter} the reciter's name
+msgctxt "keptCount"
+msgid "{count} of 114 suras kept, read by {reciter}"
+msgstr ""
+
+msgctxt "keepSura"
+msgid "Keep {sura}"
+msgstr ""
+
+msgctxt "removeSura"
+msgid "Remove {sura}"
+msgstr ""
+
+#. In the player's save menu: download every sura of the juz' shown; {juz} is its number (1–30)
+msgctxt "keepJuz"
+msgid "Keep juz' {juz}"
+msgstr ""
+
+msgctxt "keepAll"
+msgid "Keep the whole Quran"
+msgstr ""
+
+#. {reciter} is the reciter's name
+msgctxt "keepAllConfirm"
+msgid "Download the whole Quran read by {reciter}? It's about a gigabyte, so better on Wi-Fi; you can go on reading meanwhile."
+msgstr ""
+
+#. {reciter} is the reciter's name
+msgctxt "removeAll"
+msgid "Remove all of {reciter}'s recitation from this device"
+msgstr ""
+
+msgctxt "removeAllConfirm"
+msgid "Remove every sura read by {reciter} from this device?"
 msgstr ""
 
 msgctxt "findPlace"

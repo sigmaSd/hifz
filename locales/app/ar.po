@@ -155,8 +155,8 @@ msgid "Downloading {sura} for offline: {percent}"
 msgstr "جارٍ تنزيل {sura} للاستماع دون اتصال: {percent}"
 
 msgctxt "savedSura"
-msgid "{sura} is kept on this device: press to remove it"
-msgstr "{sura} محفوظة على هذا الجهاز: اضغط لحذفها"
+msgid "{sura} is kept on this device, to listen offline"
+msgstr "{sura} محفوظة على هذا الجهاز للاستماع دون اتصال"
 
 msgctxt "removeSuraConfirm"
 msgid "Remove {sura}, read by {reciter}, from this device?"
@@ -165,6 +165,47 @@ msgstr "أتحذف {sura} بصوت {reciter} من هذا الجهاز؟"
 msgctxt "saveFailed"
 msgid "{sura} couldn't be downloaded: press to try again"
 msgstr "تعذّر تنزيل {sura}: اضغط للمحاولة مجددًا"
+
+#. In the player's save menu; {count} is a number of suras (2 or more, or 1)
+msgctxt "savingSuras"
+msgid "{count} suras downloading"
+msgstr "قيد التنزيل: {count} سورة"
+
+#. At the top of the player's save menu; {count} is a number (0 to 114), {reciter} the reciter's name
+msgctxt "keptCount"
+msgid "{count} of 114 suras kept, read by {reciter}"
+msgstr "المحفوظ على هذا الجهاز: {count} من 114 سورة، بصوت {reciter}"
+
+msgctxt "keepSura"
+msgid "Keep {sura}"
+msgstr "احفظ {sura}"
+
+msgctxt "removeSura"
+msgid "Remove {sura}"
+msgstr "احذف {sura}"
+
+#. In the player's save menu: download every sura of the juz' shown; {juz} is its number (1–30)
+msgctxt "keepJuz"
+msgid "Keep juz' {juz}"
+msgstr "احفظ الجزء {juz}"
+
+msgctxt "keepAll"
+msgid "Keep the whole Quran"
+msgstr "احفظ القرآن كاملًا"
+
+#. {reciter} is the reciter's name
+msgctxt "keepAllConfirm"
+msgid "Download the whole Quran read by {reciter}? It's about a gigabyte, so better on Wi-Fi; you can go on reading meanwhile."
+msgstr "أتنزّل القرآن كاملًا بصوت {reciter}؟ حجمه نحو غيغابايت، فالأفضل عبر Wi-Fi، ويمكنك متابعة القراءة في الأثناء."
+
+#. {reciter} is the reciter's name
+msgctxt "removeAll"
+msgid "Remove all of {reciter}'s recitation from this device"
+msgstr "احذف تلاوة {reciter} كلها من هذا الجهاز"
+
+msgctxt "removeAllConfirm"
+msgid "Remove every sura read by {reciter} from this device?"
+msgstr "أتحذف كل السور بصوت {reciter} من هذا الجهاز؟"
 
 msgctxt "findPlace"
 msgid "Sura, page or juz"
