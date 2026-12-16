@@ -235,11 +235,12 @@ export class Player {
       this.#stopTicking();
       return;
     }
-    // from the selected verse, else where it stopped, else the page's first verse
+    // from the selected verse, else where it stopped, else the page's first verse: each if it's on the page shown
     const page = this.#quran.page(this.#reader.page);
-    const onPage = (index: number) => index >= page[0].index && index <= page.at(-1)!.index;
-    const start =
-      this.#reader.selected ?? (this.#verse !== null && onPage(this.#verse) ? this.#verse : page[0].index);
+    const onPage = (index: number | null): index is number =>
+      index !== null && index >= page[0].index && index <= page.at(-1)!.index;
+    const selected = this.#reader.selected;
+    const start = onPage(selected) ? selected : onPage(this.#verse) ? this.#verse : page[0].index;
     const resume =
       start === this.#verse && this.#audio.getAttribute("src") !== null && this.#audio.currentTime > 0;
     if (resume) {
@@ -357,9 +358,14 @@ export class Player {
     this.#drawSave();
   }
 
-  /** The verse the label names: the one being read, else where play would start. */
+  /** The verse the label names: the one being read, else where play would start: the verse selected, if it's on
+   *  the page shown (a selection stays when the page turns), else the page's first. */
   #shown(): number {
-    return this.#verse ?? this.#reader.selected ?? this.#quran.page(this.#reader.page)[0].index;
+    if (this.#verse !== null) return this.#verse;
+    const page = this.#quran.page(this.#reader.page);
+    const selected = this.#reader.selected;
+    const onPage = selected !== null && selected >= page[0].index && selected <= page.at(-1)!.index;
+    return onPage ? selected : page[0].index;
   }
 
   /** Whether the reciter's file of a sura is kept on the device. */
