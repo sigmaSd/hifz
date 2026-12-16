@@ -125,16 +125,19 @@ async function start() {
     for (const b of modeButtons) b.setAttribute("aria-pressed", String(b.dataset.mode === reader.mode));
     selBar.hidden = reader.selected === null;
     $("sel-ref").textContent = selRef();
-    // a fitted page has no room under it: the bar floats over the page, at its top if the verse is under it
-    const verse = [...document.querySelectorAll("#reader .v.selected")].at(-1)?.getClientRects();
-    if (!selBar.hidden && verse?.length) {
+    // a fitted page has no room under it: the bar floats over the page, at its top if the verse is under it.
+    // Measured once the page shows the selection (the reader marks it after telling its listeners).
+    requestAnimationFrame(() => {
+      const verse = [...document.querySelectorAll("#reader .v.selected")].at(-1)?.getClientRects();
+      if (selBar.hidden || !verse?.length) return;
       const pane = $("reader-pane").getBoundingClientRect();
+      selBar.classList.remove("top");
       const barTop = pane.bottom - 12 - selBar.offsetHeight;
       selBar.classList.toggle(
         "top",
         $("reader-pane").classList.contains("fitted") && verse[verse.length - 1].bottom > barTop - 4,
       );
-    }
+    });
   });
   $("sel-close").addEventListener("click", () => reader.select(null));
   reader.onChange(() => study.pageChanged());

@@ -39,6 +39,49 @@ export function phone(hooks: PhoneHooks) {
   swipe(document.getElementById("reader-pane")!, document.getElementById("reader")!, hooks);
   grip(document.getElementById("sheet-grip")!, document.getElementById("chat-pane")!, hooks);
   back(hooks.layers);
+  uncover(document.getElementById("reader")!, document.getElementById("chat-pane")!);
+}
+
+/**
+ * The verse the companion is talking about (the one selected, or the ones it opened) kept in sight above its
+ * sheet: the page moved up as far as that needs, its top kept on the screen, and back down when the sheet
+ * goes. `translate`, not `transform`: the swipe moves the page with that.
+ */
+function uncover(page: HTMLElement, sheet: HTMLElement) {
+  let shift = 0;
+  const place = () => {
+    const open = isPhone() && sheet.classList.contains("active") && !document.body.classList.contains("chat-max");
+    const verses = open ? [...page.querySelectorAll<HTMLElement>(".v.selected, .v.focus")] : [];
+    let next = 0;
+    if (verses.length > 0) {
+      const tabs = document.querySelector<HTMLElement>(".tabs")?.offsetHeight ?? 0;
+      const sheetTop = innerHeight - tabs - sheet.offsetHeight;
+      const rects = verses.flatMap((v) => [...v.getClientRects()]);
+      // where they'd be unmoved
+      const top = Math.min(...rects.map((r) => r.top)) + shift;
+      const bottom = Math.max(...rects.map((r) => r.bottom)) + shift;
+      const paneTop = page.parentElement!.getBoundingClientRect().top + shift;
+      next = Math.max(0, Math.min(bottom - (sheetTop - 12), top - paneTop - 4));
+    }
+    if (next === shift) return;
+    shift = next;
+    page.style.translate = shift ? `0 ${-shift}px` : "";
+  };
+  let queued = false;
+  const later = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      place();
+    });
+  };
+  // the sheet opened, closed, dragged or made full; the page drawn again (a verse selected, another page)
+  new MutationObserver(later).observe(sheet, { attributes: true, attributeFilter: ["class", "style"] });
+  new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(later).observe(page, { childList: true, subtree: true, attributeFilter: ["class"] });
+  sheet.addEventListener("transitionend", later);
+  addEventListener("resize", later);
 }
 
 /** The bottom bar's buttons, in the place of the top bar's (data-for: the top bar's button's id). */

@@ -19,6 +19,8 @@ import { librarySetup, withLibrary } from "../library-setup.ts";
 import { DatabaseSync } from "node:sqlite";
 import { chatServer, remote, speech, type AgentSpec, type ChatServer } from "@sigmasd/acp-chat";
 import { libraryReader, type Library } from "../library.ts";
+import { shamelaTools } from "../shamela.ts";
+import type { Tool } from "@sigmasd/acp-chat/tools";
 import { serve } from "./node-http.ts";
 import {
   checkShamela,
@@ -79,6 +81,8 @@ type Companion = {
   /** The library to read in the page (opened read-only here too): its books, and the passages cited. */
   books: Library | null;
   speech: string | null;
+  /** The companion's library tools, for the user's phone (shareLibrary): made the first time it asks. */
+  tools(): Tool[] | null;
   close(): void;
 };
 
@@ -112,7 +116,8 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     const chat = chatServer({
       agents: options.agents(),
       cwd: work,
-      setup: companionSetup(config, options.tools),
+      // no library here: the computer's, its tools through Hifz there (the Android app)
+      setup: companionSetup(config, options.tools, config.shamela ? null : (options.remoteLibrary?.() ?? null)),
       ...(dictation
         ? {
             // the main PC's speech model first, over Tailscale (llamatop's), when one of the user's computers
@@ -147,8 +152,10 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
             : []),
         ]
       : [];
+    let tools: Tool[] | null = null;
     return {
       chat,
+      tools: () => (databases.length >= 2 ? (tools ??= shamelaTools(databases[0], databases[1])) : null),
       library: config.shamela,
       books: databases.length >= 2 ? libraryReader(databases[0], databases[1], databases[2] ?? null) : null,
       speech: dictation,
@@ -240,6 +247,41 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     shared = await onTailnet(
       (req, res) => {
         const url = new URL(req.url ?? "/", "http://hifz");
+        const send = (status: number, body: unknown) => {
+          res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(body));
+        };
+        // the companion's library tools (app/shamela-tools.ts, SHAMELA_REMOTE): their list, and a call
+        if (url.pathname === "/tools" && req.method === "GET") {
+          const tools = current.tools();
+          if (!tools) return send(503, { error: "No classical library here." });
+          return send(
+            200,
+            tools.map((tool) => ({
+              name: tool.name,
+              description: tool.description,
+              input: tool.input,
+              optional: tool.optional,
+            })),
+          );
+        }
+        if (url.pathname.startsWith("/tools/") && req.method === "POST") {
+          const tool = current.tools()?.find((t) => t.name === url.pathname.slice("/tools/".length));
+          if (!tool) return send(404, { error: "No such tool." });
+          const chunks: Buffer[] = [];
+          req.on("data", (chunk: Buffer) => chunks.push(chunk));
+          req.on("end", () => {
+            void (async () => {
+              try {
+                const args = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>;
+                send(200, { text: await tool.run(args) });
+              } catch (error) {
+                send(200, { error: (error as Error).message });
+              }
+            })();
+          });
+          return;
+        }
         const answer =
           req.method === "GET" && !url.pathname.startsWith("/library/setup")
             ? libraryRoute(url, current.books)

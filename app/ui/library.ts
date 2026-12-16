@@ -149,19 +149,35 @@ export class Library {
     pane.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !(event.target as HTMLElement).closest("input")) this.close();
     });
-    // the library's button: its books, or (none on this computer) its setup
-    get<Shelf[]>("/library/shelves")
-      .then((shelves) => {
-        this.#shelves = shelves;
-        toggle.hidden = false;
-      })
-      .catch(async (error: unknown) => {
-        if (!(error instanceof Unavailable) || error.key !== "noLibrary") return;
-        const setup = await fetch("/library/setup").catch(() => null);
-        if (!setup?.ok) return;
-        this.#missing = true;
-        toggle.hidden = false;
-      });
+    // the library's button: its books, or (none on this computer) its setup. Out of reach (the Android app's
+    // computer off, or Hifz closed there): looked for again every half minute, and when the page is shown again
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      clearTimeout(again);
+      get<Shelf[]>("/library/shelves")
+        .then((shelves) => {
+          this.#shelves = shelves;
+          this.#missing = false;
+          toggle.hidden = false;
+          document.removeEventListener("visibilitychange", shown);
+        })
+        .catch(async (error: unknown) => {
+          if (!(error instanceof Unavailable)) return;
+          if (error.key !== "noLibrary") {
+            again = setTimeout(look, 30_000);
+            return;
+          }
+          const setup = await fetch("/library/setup").catch(() => null);
+          if (!setup?.ok) return;
+          this.#missing = true;
+          toggle.hidden = false;
+        });
+    };
+    const shown = () => {
+      if (document.visibilityState === "visible" && toggle.hidden) look();
+    };
+    document.addEventListener("visibilitychange", shown);
+    look();
   }
 
   /** No library on this computer: the button sets it up. */

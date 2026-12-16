@@ -1007,6 +1007,37 @@ acp-chat {
   .mushaf {
     padding-inline: 4px;
   }
+  /* The selected verse's actions: one row, scrolled sideways, so the bar hides as little of the page as it can */
+  .fitted .selection {
+    inset-inline: 8px;
+    bottom: 8px;
+    width: auto;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .fitted .selection.top {
+    top: 8px;
+  }
+  .selection > * {
+    flex: none;
+  }
+  .selection button {
+    white-space: nowrap;
+  }
+  /* its close button kept in reach while the row is scrolled */
+  #sel-close {
+    position: sticky;
+    inset-inline-end: 0;
+    background: var(--panel);
+    box-shadow: 0 0 8px 8px var(--panel);
+  }
+  /* the page moved up from under the companion's sheet (phone.ts uncover) */
+  #reader {
+    transition: translate 0.25s ease;
+  }
   /* The companion: a sheet over the mushaf, from the bottom bar up; its grip drags it */
   .split > #chat-pane {
     display: flex !important;

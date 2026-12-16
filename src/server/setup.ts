@@ -81,19 +81,21 @@ export function checkShamela(folder: string): string | null {
   return missing.length > 0 ? `${folder} has no ${missing.join(" or ")}` : null;
 }
 
-export function companionSetup(config: Config, tool: ToolCommand): Setup {
+/** The companion's setup: its tools, and the library's when it's here or on the user's computer (`remote`, its
+ *  Hifz's address over Tailscale: the Android app). */
+export function companionSetup(config: Config, tool: ToolCommand, remote: string | null = null): Setup {
   const toolServers: ToolServer[] = [{ name: SERVER, ...tool("chat-tools"), tools: TOOL_NAMES }];
-  if (config.shamela) {
+  const library: Record<string, string> | null = config.shamela
+    ? { SHAMELA_DATA: config.shamela }
+    : remote
+      ? { SHAMELA_REMOTE: remote }
+      : null;
+  if (library) {
     const run = tool("shamela-tools");
-    toolServers.push({
-      name: "shamela",
-      ...run,
-      env: { ...run.env, SHAMELA_DATA: config.shamela },
-      tools: SHAMELA_TOOLS,
-    });
+    toolServers.push({ name: "shamela", ...run, env: { ...run.env, ...library }, tools: SHAMELA_TOOLS });
   }
   return {
-    instructions: config.shamela ? `${INSTRUCTIONS}\n\n${SHAMELA_INSTRUCTIONS}` : INSTRUCTIONS,
+    instructions: library ? `${INSTRUCTIONS}\n\n${SHAMELA_INSTRUCTIONS}` : INSTRUCTIONS,
     toolServers,
   };
 }
