@@ -45,9 +45,16 @@ async function start() {
   await import("@sigmasd/acp-chat/element");
   // before it has listed its agents (it asks once it's defined, and the answer comes later): the "no agent" line
   if (android) ($("companion") as unknown as AcpChat).strings = androidWords(android);
+  // the mushaf's font, before its first page: drawn in another, its lines would break and be drawn out wrong
+  // until it came (style.css swaps it in); fetched beside quran.json, waited for 3 s at most
+  const font = Promise.race([
+    document.fonts.load('30px "KFGQPC Qaloon"').catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
   const res = await fetch("/quran/quran.json");
   if (!res.ok) throw new Error(`quran.json: ${res.status}`);
   const quran = new Quran((await res.json()) as QuranData);
+  await font;
   const reader = new MushafReader(quran, $("reader"), $("reader-pane"));
   // the page fitted to the window, or at its full size, scrolled: chosen in the style menu (app/ui/fit.ts)
   const fit = new PageFit(reader, $("reader-pane"), $("reader"));
