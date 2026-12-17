@@ -50,7 +50,8 @@
     "devIcon": "app/icon-dev.png",
     "entry": "dist/app/android.mjs",
     "permissions": [
-      "microphone"
+      "microphone",
+      "background"
     ],
     "files": [
       "dist/app",

@@ -69,6 +69,8 @@ export type HifzOptions = {
   prepare?: SiteOptions["prepare"];
   desktop?: SiteOptions["desktop"];
   android?: SiteOptions["android"];
+  /** Told when the companion starts an answer; what it returns, when the answer ends (the phone's notification). */
+  answering?: () => (() => void) | void;
   /** The library's books for the user's own devices on the tailnet (the Android app reads them there): its
    *  routes only, read-only, on LIBRARY_PORT. Without Tailscale, nothing. */
   shareLibrary?: boolean;
@@ -177,6 +179,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
         : {}),
       // every chat saved as it goes, to reopen and go on with (the History in the panel)
       store: `${options.data}/chats`,
+      ...(options.answering ? { answering: options.answering } : {}),
       log,
     });
     const databases = config.shamela

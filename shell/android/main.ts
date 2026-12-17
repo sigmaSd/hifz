@@ -38,6 +38,19 @@ if (!data) {
 mkdirSync(data, { recursive: true });
 const configFile = join(data, "config.json");
 
+// The nodeapk shell's own calls (its preload): busy keeps the app running in the background, a notification
+// saying so, until the function it returns is called (package.json's "background" permission).
+declare global {
+  var nodeapk: { busy?: (text: string) => () => void } | undefined;
+}
+// what the notification says while the companion answers, in the phone's language (LANG, from the shell)
+const ANSWERING: Record<string, string> = {
+  ar: "يكتب الجواب…",
+  fr: "Rédige une réponse…",
+  en: "Writing an answer…",
+};
+const answeringText = ANSWERING[(process.env.LANG ?? "").slice(0, 2)] ?? ANSWERING.en!;
+
 const page = join(APP_DIR, "app", "ui", "dist");
 const mushaf = dataFolder(data, join(APP_DIR, "data", "tanzil"), page);
 const riwaya = riwayaIn(loadConfig(configFile));
@@ -103,6 +116,9 @@ const hifz = await startHifz({
     const reciter = RECITERS.find((r) => path === `/recitations/${r.id}.json`);
     if (reciter && !(await mushaf.timings(reciter))) console.error(`${reciter.id}: timings not fetched`);
   },
+  // the phone freezes the app seconds after it leaves the screen (MIUI), and the answer with it: kept
+  // running, with a notification, while the companion writes
+  answering: () => globalThis.nodeapk?.busy?.(answeringText),
   android: {
     computer,
     setComputer: (url) => {
