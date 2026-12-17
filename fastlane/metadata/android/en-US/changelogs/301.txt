@@ -1,0 +1,1 @@
+• Built the way F-Droid builds it; nothing changes in the app since 0.3.0 (Hafs 'an Asim beside Qalun 'an Nafi').

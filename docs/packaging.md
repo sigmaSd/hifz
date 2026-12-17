@@ -94,7 +94,9 @@ lists it with the NonFreeAssets anti-feature for them.
 nodeapk and node-android are submodules (`vendor/`), so that the APK is built from their sources, as F-Droid
 builds it (`git submodule update --init` once). Node itself is node-android's release named by
 `vendor/nodeapk/src/android/runtime.ts` (24.22.3-1); F-Droid builds it from source with
-`vendor/node-android/build.sh`, byte for byte the same.
+`vendor/node-android/build.sh`, from its own git checkout of Node's tag (`NODE_SRC`), byte for byte the same.
+F-Droid's recipe downloads everything before the build (`pnpm install`, `tools/fetch-mushaf.ts`, and
+`nodeapk fetch` for kotlinc), so that the build itself needs no network.
 
 Release builds come from a fresh clone (a checkout's leftovers in `app/ui/public` would land in the APK):
 
