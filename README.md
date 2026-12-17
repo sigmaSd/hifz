@@ -86,7 +86,8 @@ and the manual downloads: [docs/development.md](docs/development.md). Packages a
 ## Credits
 
 Quran text and font: the riwaya of Qalun 'an Nafi', King Fahd Glorious Quran Printing Complex (its Qalun
-package 3.0: the font, and the text with its printed lines), fetched by each copy, not redistributed. Sura names: [Tanzil](https://tanzil.net) (CC BY 3.0).
+package 3.0: the font, and the text with its printed lines), fetched by each desktop copy, and carried in the
+Android app. Sura names: [Tanzil](https://tanzil.net) (CC BY 3.0).
 Recitations and their timings: [mp3quran.net](https://www.mp3quran.net). The library:
 [Maktabati/shamela-bm25](https://huggingface.co/datasets/Maktabati/shamela-bm25), downloaded by each user.
 Hifz is GPL-3.0-or-later.

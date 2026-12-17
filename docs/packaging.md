@@ -83,6 +83,34 @@ first launch. `--no-window` starts it without a window (screenshots: `tools/scre
 Always upload a `latest*.yml` together with the packages it describes: it carries their sizes and hashes, and
 an update whose hash doesn't match is refused. A tag push rebuilds and `--clobber`s anything uploaded by hand.
 
+## Android
+
+The APK is built by [nodeapk](https://github.com/sigmaSd/nodeapk) from `shell/android/main.ts` (the `nodeapk`
+block in `package.json`: the app id `io.github.sigmasd.hifz`, its `versionCode`, the microphone). Unlike the
+desktop packages it **holds the mushaf**: the King Fahd Complex's text and font, built into `app/ui/dist` by
+`tools/build-data.ts`, since the phone has no first launch with a computer's network to fetch them. F-Droid
+lists it with the NonFreeAssets anti-feature for them.
+
+nodeapk and node-android are submodules (`vendor/`), so that the APK is built from their sources, as F-Droid
+builds it (`git submodule update --init` once). Node itself is node-android's release named by
+`vendor/nodeapk/src/android/runtime.ts` (24.22.3-1); F-Droid builds it from source with
+`vendor/node-android/build.sh`, byte for byte the same.
+
+Release builds come from a fresh clone (a checkout's leftovers in `app/ui/public` would land in the APK):
+
+```bash
+git clone --recursive https://github.com/sigmaSd/hifz.git && cd hifz
+pnpm install --frozen-lockfile && node tools/fetch-qalun.ts && node tools/build-data.ts
+pnpm exec vp build && pnpm exec vp pack
+NODEAPK_KEYSTORE_PASSWORD=… node vendor/nodeapk/src/cli.ts build . --keystore ~/dev/sign-keys/hifz/hifz.keystore \
+  --out hifz-<version>.apk
+```
+
+The key is kept outside the repository; every APK must be signed with it, or phones refuse to update over the
+last one. Before publishing, build again with `--unsigned` in another fresh clone and check that F-Droid can
+put the signature on it: `python tools/fdroid-match.py hifz-<version>.apk unsigned.apk` (fdroidserver
+installed, apksigner on PATH). The APK goes to the release by hand: `gh release upload v<version> <apk>`.
+
 ## Updates, as the user sees them
 
 - **AppImage, Windows, macOS**: the app downloads a new version and checks its hash. The window then says

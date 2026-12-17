@@ -1,0 +1,2 @@
+• Hifz is now io.github.sigmasd.hifz, the name it has on F-Droid, and its APK is built so that F-Droid can ship it with the same signature as the GitHub releases.
+• Coming from 0.2.0: this installs as a new app beside the old one. Your place, study progress and recitations kept for offline stay in the old one; uninstall it when you're ready.

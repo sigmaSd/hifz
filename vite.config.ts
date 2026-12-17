@@ -64,6 +64,8 @@ export default defineConfig({
       "dist/**",
       "data/**",
       "local/**",
+      // nodeapk and node-android, submodules (the APK is built from their sources, as F-Droid builds it)
+      "vendor/**",
       // the .po files go to Poedit and Weblate as they write them
       "locales/**",
       "pnpm-lock.yaml",
@@ -71,7 +73,14 @@ export default defineConfig({
     ],
   },
   lint: {
-    ignorePatterns: ["app/ui/dist/**", "app/ui/public/quran/**", "dist/**", "data/**", "local/**"],
+    ignorePatterns: [
+      "app/ui/dist/**",
+      "app/ui/public/quran/**",
+      "dist/**",
+      "data/**",
+      "local/**",
+      "vendor/**",
+    ],
     options: { typeAware: true, typeCheck: true },
     rules: {
       // deliberate here: the page starts work it doesn't wait for (each catches and shows its own errors)

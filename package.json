@@ -1,6 +1,6 @@
 {
   "name": "hifz",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "A Quran reader for memorizing (hifz), with a study companion (Claude, Codex or opencode, on your own subscription) that can open, read and compare verses.",
   "homepage": "https://github.com/sigmaSd/hifz",
@@ -43,7 +43,7 @@
   "packageManager": "pnpm@12.29.0",
   "desktopName": "hifz.desktop",
   "nodeapk": {
-    "id": "dev.sigmasd.hifz",
+    "id": "io.github.sigmasd.hifz",
     "name": "حفظ",
     "icon": "app/icon.png",
     "entry": "dist/app/android.mjs",
@@ -54,7 +54,8 @@
       "dist/app",
       "app/ui/dist",
       "data/tanzil"
-    ]
+    ],
+    "versionCode": 201
   },
   "productName": "Hifz"
 }

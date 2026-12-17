@@ -1,0 +1,31 @@
+A Quran reader for memorizing. The mushaf is the riwaya of Qalun 'an Nafi', in the King Fahd Complex's text and font, laid out page by page and line by line as its Madinah mushaf is printed. Arabic interface, English one tap away.
+
+The mushaf
+• All 604 pages, by sura, page or juz', each page fitted to the screen. Swipe to turn the page; Hifz opens where you left off.
+• Test yourself: show only each verse's first word, or hide everything, and tap a verse to reveal it.
+• Study: today's new page, the pages due for review, and your mistakes.
+• Listen to al-Husary, al-Hudhaifi or ad-Dokali reciting in Qalun, verse by verse, with a verse or a page on repeat. Keep a sura, a juz' or the whole Quran on the phone to listen without a connection.
+• A plain page, or one like a mushaf printed in Tunisia, light or dark.
+
+With your computer
+A phone can't run Claude or a big model by itself, so Hifz uses your computer's, over Tailscale (a private network between your own devices):
+• The companion explains a verse, finds the verses that look like it, or tests you. It answers with Claude, Codex or opencode on your own subscription, or with a model running on your computer (llamatop): whichever your computer offers, without setting anything else up. It never quotes the Quran from memory: every quote is checked letter by letter against the mushaf.
+• The classical library: 8,589 books of tafsir, hadith and qira'at (al-Maktaba al-Shamela's), kept on your computer. The companion searches them and cites them, and a citation opens the book at its page.
+• Dictate your question in Arabic or English, written down by the speech model on your computer.
+
+Getting started
+1. Install Tailscale on the phone and on your computer, signed in to the same account.
+2. On the computer, open what the companion should use:
+   – llamatop (https://github.com/sigmaSd/llamatop) for local models; or
+   – Llama Chat's desktop app (https://github.com/sigmaSd/llama-chat), for Claude Code, Codex or opencode signed in on that computer;
+   – and Hifz for the computer (https://github.com/sigmaSd/hifz/releases) for the library.
+3. On the phone, open the companion and type your computer's name, as Tailscale shows it. That's all: the models and the books appear by themselves.
+
+Without Tailscale, the mushaf, tests, study and recitations work as usual.
+
+Good to know
+• Hifz can't hear you recite: a teacher still needs to check your recitation.
+• The recitations stream from mp3quran.net unless kept on the phone.
+• The Quran text and its font are the King Fahd Glorious Quran Printing Complex's, which reserves its rights and grants their free use.
+
+Hifz is free software (GPL-3.0-or-later). The Android app runs Hifz's own server with Node.js on the phone.
