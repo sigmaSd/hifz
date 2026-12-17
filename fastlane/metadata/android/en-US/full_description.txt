@@ -17,7 +17,7 @@ Getting started
 1. Install Tailscale on the phone and on your computer, signed in to the same account.
 2. On the computer, open what the companion should use:
    – llamatop (https://github.com/sigmaSd/llamatop) for local models; or
-   – Llama Chat's desktop app (https://github.com/sigmaSd/llama-chat), for Claude Code, Codex or opencode signed in on that computer;
+   – Llama Chat's desktop app (https://github.com/sigmaSd/llama-chat/releases?q=desktop), for Claude Code, Codex or opencode signed in on that computer;
    – and Hifz for the computer (https://github.com/sigmaSd/hifz/releases) for the library.
 3. On the phone, open the companion and type your computer's name, as Tailscale shows it. That's all: the models and the books appear by themselves.
 
