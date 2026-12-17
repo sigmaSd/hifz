@@ -130,6 +130,23 @@ const SAVE_MENU = `(async () => {
 /** A phone's screen, in CSS px. */
 const PHONE = { width: 390, height: 844 };
 const PHONE_SHOTS: Shot[] = [
+  // 0.3.0: Hafs (run with "riwaya": "hafs" in the config): Al-Fatiha, its basmala the first verse; the settings
+  // menu, the riwaya first
+  { name: "phone-hafs", path: "/#p=1", theme: "light", ...PHONE },
+  {
+    name: "phone-settings",
+    path: "/#p=50",
+    theme: "light",
+    before: `(async () => {
+      document.getElementById("theme").click();
+      await new Promise((r) => setTimeout(r, 400));
+      // the scratch data folder's path: the phone's own instead
+      const walk = document.createTreeWalker(document.getElementById("themes"), NodeFilter.SHOW_TEXT);
+      for (let t = walk.nextNode(); t; t = walk.nextNode())
+        t.textContent = t.textContent.replace(/\\/\\S+\\/themes/,"/data/user/0/io.github.sigmasd.hifz/files/themes");
+    })()`,
+    ...PHONE,
+  },
   // 0.2.0: the Android app
   { name: "phone-mushaf", path: "/#p=50", theme: "light", ...PHONE },
   {
