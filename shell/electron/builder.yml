@@ -47,13 +47,13 @@ linux:
   executableName: hifz
   maintainer: Bedis Nbiba
   synopsis: A Quran reader for memorizing, with an AI companion
-  description: The mushaf of Qalun 'an Nafi', page by page, with test modes, a review schedule and recitations. A companion (Claude, Codex or opencode, on your own subscription) explains and tests you, quoting only the verified text.
+  description: The mushaf of Qalun 'an Nafi' or Hafs 'an Asim, page by page, with test modes, a review schedule and recitations. A companion (Claude, Codex or opencode, on your own subscription) explains and tests you, quoting only the verified text.
   syncDesktopName: true # the window belongs to hifz.desktop (package.json desktopName)
   desktop:
     entry:
       Name: Hifz
       Comment: A Quran reader for memorizing, with an AI companion
-      Keywords: quran;mushaf;hifz;memorize;qalun;
+      Keywords: quran;mushaf;hifz;memorize;qalun;hafs;
 appImage:
   artifactName: Hifz-${version}-${arch}.AppImage
 # the current AppImage runtime (libfuse 3 built in), as in MedStation and Tandem: the old default needs FUSE 2,

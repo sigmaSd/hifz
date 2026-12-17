@@ -18,7 +18,12 @@ export const UI_SOURCE = {
   studyDue: { one: "{n} page to review today", other: "{n} pages to review today" },
   listen: "Listen",
   language: "Language",
-  // the mushaf's style (app/ui/themes.ts): a menu from the bar
+  // the settings (app/ui/themes.ts): a menu from the bar, the riwaya read and the mushaf's style
+  settings: "Settings",
+  riwaya: "Riwaya",
+  riwayaFetching: "Fetching {riwaya}…",
+  riwayaFailed: "{riwaya} couldn't be fetched. Are you online?",
+  riwayaMissing: "Not on this computer",
   theme: "Mushaf style",
   themePlain: "Plain",
   themeTunisian: "Tunisian mushaf",
@@ -187,7 +192,7 @@ export const UI_SOURCE = {
   getOriginal: "Show the books' own spelling",
   sourceNoteOriginal: "From the copy of al-Maktaba al-Shamela on this computer, in the books' own spelling.",
   // the marks beside the Arabic quoted in the companion's answers (src/quotes.ts): a short note, and its tooltip
-  quoteExactTitle: "letter for letter as in the verified text (Qalun 'an Nafi').",
+  quoteExactTitle: "letter for letter as in the verified text ({riwaya}).",
   quoteNoMarks: "no marks",
   quoteNoMarksTitle: "the verse's words, written without its marks: read it in the mushaf.",
   quoteDiffers: "differs from {ref}",
@@ -234,7 +239,15 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
     "Under a sura's name at its start in the mushaf: its number in the mushaf's order (23 for Al-Mu'minun)",
   appName: "The app's name, in the browser tab",
   pageJuz: "Under the sura's name in the bar: the mushaf page shown and its juz",
-  theme: "A menu in the bar: how the mushaf page looks (plain, or like a printed mushaf)",
+  settings: "A menu in the bar: the riwaya the mushaf is in, and how its page looks",
+  riwaya:
+    "In the settings menu, the heading over the readings to choose from (Qalun 'an Nafi', Hafs 'an Asim): the riwaya the mushaf is in",
+  riwayaFetching:
+    "In the settings menu, while a riwaya's mushaf is downloaded the first time it's chosen; {riwaya} is its name (Hafs 'an Asim)",
+  riwayaFailed: "In the settings menu; {riwaya} is the name of a riwaya (Hafs 'an Asim)",
+  riwayaMissing:
+    "In the settings menu, beside a riwaya that can't be chosen: its mushaf isn't on this computer, and can't be fetched from here",
+  theme: "In the settings menu, the heading over the styles: how the mushaf page looks (plain, or like a printed mushaf)",
   themeTunisian: "A style of the page: dressed like a mushaf printed in Tunisia (its frame, its header)",
   themesShow: "In the mushaf style menu: opens the folder where the reader puts styles of their own",
   themesHint: "In the mushaf style menu, in a browser; {folder} is a folder on this computer",
@@ -282,7 +295,7 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   originalFiles: "{done} and {total} are numbers of files (96 in all)",
   getOriginal: "A button under a library page in the index's spelling: it offers the books' own",
   quoteExactTitle:
-    "The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); Qalun 'an Nafi' is the mushaf's riwaya",
+    "The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); {riwaya} is the mushaf's riwaya (Qalun 'an Nafi')",
   quoteNoMarks: "Beside a verse quoted without its vowel marks (after ✓)",
   quoteDiffers:
     "Beside a quote that claims to be a verse but differs from it (after ⚠); {ref} is a verse like 2:255",

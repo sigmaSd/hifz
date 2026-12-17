@@ -14,6 +14,7 @@
 // /library/setup… sets the library up from the page (src/library-setup.ts).
 // /desktop/… only in the desktop app: its version, and the update it found (shell/electron/updates.ts).
 // /user-themes/ the reader's own mushaf themes (docs/themes.md): their names, and their files.
+// /riwaya     the riwaya the reader reads (src/riwayat.ts): which, and another chosen (src/server/hifz.ts).
 
 import { timingSafeEqual } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -52,7 +53,13 @@ export type SiteOptions = {
   remoteLibrary?: () => string | null;
   /** Recitations kept on this device, for listening offline (src/server/offline.ts). */
   offline?: Offline;
+  /** The riwaya read, and another chosen (src/server/hifz.ts). */
+  riwayat?: { state(): RiwayaState; choose(id: string): Promise<void> };
 };
+
+/** What the page is told of the riwayat (GET /riwaya): the one read, those ready to read, and whether one
+ *  that isn't can be fetched here. */
+export type RiwayaState = { current: string; ready: string[]; canFetch: boolean };
 
 /** The ports on the user's computers the Android app reaches over Tailscale: llamatop's gateway, acp-chat's
  *  (Llama Chat: Claude, Codex, opencode), and Hifz's library (src/server/hifz.ts shareLibrary). */
@@ -222,6 +229,22 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
     }
 
     // recitations kept for offline: which, more of them, fewer, and their audio
+    const riwayat = options.riwayat;
+    if (url.pathname === "/riwaya" && riwayat) {
+      const fresh = { ...HEADERS, "cache-control": "no-store" };
+      if (request.method === "GET") return Response.json(riwayat.state(), { headers: fresh });
+      if (request.method === "POST") {
+        const { id } = (await request.json().catch(() => ({}))) as { id?: unknown };
+        if (typeof id !== "string") return text(400, "Which riwaya?");
+        try {
+          await riwayat.choose(id);
+        } catch (error) {
+          return Response.json({ error: (error as Error).message }, { status: 502, headers: fresh });
+        }
+        return Response.json(riwayat.state(), { headers: fresh });
+      }
+    }
+
     const offline = options.offline;
     if (offline && url.pathname.startsWith("/recitations/")) {
       if (url.pathname === "/recitations/saved" && request.method === "GET")

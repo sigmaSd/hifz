@@ -1,52 +1,54 @@
 // The data the reader is made from, fetched and built where it's used: from the checkout by tools/ (into
-// app/ui/public/), and by the desktop app on its first launch (into its data folder: shell/electron/main.ts).
-// Neither the Quran text nor its font is in the repository or the installers: the King Fahd Complex reserves
-// its rights and grants free use, so each copy fetches them, checked against a pinned checksum.
+// app/ui/public/), and by the desktop app (into its data folder: shell/electron/main.ts), each riwaya the first
+// time it's read (src/riwayat.ts: which there are, and where each one's package is). Neither the Quran text
+// nor its font is in the repository or the desktop installers: the King Fahd Complex reserves its rights and
+// grants free use, so each copy fetches them, checked against a pinned checksum.
 //
-//   fetchQalun   the mushaf: the Complex's Qalun package, version 3.0 (qalun-3.0.zip, from its own site, the
-//                checksum its download page gives): its font, and a Word file with the whole text laid out as
-//                its Madinah Qalun mushaf is printed, page by page and line by line. A file that differs is
-//                refused: the text a memorizer learns from must be exactly the Complex's.
-//   buildQuran   that text as the one JSON file the page loads (QuranData): the verses, the pages, each page's
-//                printed lines.
-//   qalunFont    its font, to serve beside it.
-//   fetchTimings a recitation's verse timings from mp3quran.net, checked against the mushaf.
+//   fetchPackage  a riwaya's mushaf: the Complex's package for it (qalun-3.0.zip, hafs-3.0.zip, from its own
+//                 site, the checksum its download page gives): its font, and a Word file with the whole text
+//                 laid out as its Madinah mushaf is printed, page by page and line by line. A file that
+//                 differs is refused: the text a memorizer learns from must be exactly the Complex's.
+//   buildQuran    that text as the one JSON file the page loads (QuranData): the verses, the pages, each
+//                 page's printed lines.
+//   packageFont   its font, to serve beside it.
+//   fetchTimings  a recitation's verse timings from mp3quran.net, checked against its riwaya's mushaf.
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { normalizeArabic, type PageLine, type QuranData } from "./quran.ts";
 import type { Reciter, Timings } from "./recitation.ts";
+import { riwayaOf, type Riwaya } from "./riwayat.ts";
 import { unzip } from "./zip.ts";
 
-/** The Complex's Qalun package: https://qurancomplex.gov.sa/fonts/qalun ("رواية قالون عن نافع المدني"). */
-const QALUN = {
-  url: "https://qurancomplex.gov.sa/files/fonts/qalun-3.0.zip",
-  sha256: "db8b4aa65797431af98fed3cfb5ed9b402c2f6adef3dbf631dc277f9e7884bae",
-};
-/** The file fetchQalun puts in its folder, as fetched. */
-export const QALUN_ZIP = "qalun-3.0.zip";
-/** What the built mushaf was made from and how: a copy built otherwise is built again (dataFolder). */
-const BUILD = `${QALUN.sha256} lines-1`;
+/** The file fetchPackage puts in its folder, as fetched: the package's own name (qalun-3.0.zip). */
+export const packageFile = (riwaya: Riwaya): string => riwaya.package.url.slice(riwaya.package.url.lastIndexOf("/") + 1);
+/** What a riwaya's built mushaf was made from and how: a copy built otherwise is built again (dataFolder). */
+const built = (riwaya: Riwaya) => `${riwaya.package.sha256} lines-2`;
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
-/** Fetches the Complex's Qalun package into `folder` (kept if it's already there with the right checksum). */
-export async function fetchQalun(folder: string, say: (line: string) => void = () => {}): Promise<void> {
+/** Fetches a riwaya's package into `folder` (kept if it's already there with the right checksum). */
+export async function fetchPackage(
+  riwaya: Riwaya,
+  folder: string,
+  say: (line: string) => void = () => {},
+): Promise<void> {
   mkdirSync(folder, { recursive: true });
-  const file = join(folder, QALUN_ZIP);
-  if (existsSync(file) && sha256(readFileSync(file)) === QALUN.sha256) {
-    say(`${QALUN_ZIP}: already here, checksum right`);
+  const name = packageFile(riwaya);
+  const file = join(folder, name);
+  const { url, sha256: expected } = riwaya.package;
+  if (existsSync(file) && sha256(readFileSync(file)) === expected) {
+    say(`${name}: already here, checksum right`);
     return;
   }
-  const response = await fetch(QALUN.url);
-  if (!response.ok) throw new Error(`${QALUN.url}: ${response.status} ${response.statusText}`);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status} ${response.statusText}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   const got = sha256(bytes);
-  if (got !== QALUN.sha256)
-    throw new Error(`${QALUN_ZIP}: checksum ${got}, expected ${QALUN.sha256}; not saved`);
+  if (got !== expected) throw new Error(`${name}: checksum ${got}, expected ${expected}; not saved`);
   writeFileSync(file, bytes);
-  say(`${QALUN_ZIP}: ${bytes.length.toLocaleString()} bytes, checksum right`);
+  say(`${name}: ${bytes.length.toLocaleString()} bytes, checksum right`);
 }
 
 /** The package's one file ending in `ext`. */
@@ -57,45 +59,7 @@ function packaged(zip: string, ext: string): Uint8Array {
 }
 
 /** The mushaf's font, from the package. */
-export const qalunFont = (zip: string): Uint8Array => packaged(zip, ".ttf");
-
-/**
- * Where a juz' starts, [sura, aya]. The Word file doesn't say: these are the starts in the Complex's earlier
- * Qalun data (v10, 2021: its "jozz" column), but for the two that 3.0 moves with its hizb signs (۞): the 20th
- * from 27:58 to 27:61, the 22nd from 33:31 to 33:28. Checked against the text: each starts a sura, or with ۞.
- */
-const JUZ: [number, number][] = [
-  [1, 1],
-  [2, 141],
-  [2, 251],
-  [3, 91],
-  [4, 24],
-  [4, 147],
-  [5, 84],
-  [6, 112],
-  [7, 87],
-  [8, 41],
-  [9, 94],
-  [11, 6],
-  [12, 53],
-  [15, 1],
-  [17, 1],
-  [18, 74],
-  [21, 1],
-  [23, 1],
-  [25, 21],
-  [27, 61],
-  [29, 46],
-  [33, 28],
-  [36, 27],
-  [39, 31],
-  [41, 46],
-  [46, 1],
-  [51, 31],
-  [58, 1],
-  [67, 1],
-  [78, 1],
-];
+export const packageFont = (zip: string): Uint8Array => packaged(zip, ".ttf");
 
 /** A Word file's text, page by page, line by line: a page break, a line break or a paragraph's end closes a
  *  line; empty lines left out. */
@@ -123,17 +87,18 @@ function wordPages(xml: string): string[][] {
 }
 
 /**
- * The mushaf as the page loads it, from the Complex's package (`zip`, qalun-3.0.zip: its Word file) and
- * Tanzil's metadata (`tanzil`: data/tanzil, for the sura names and Meccan/Medinan).
+ * A riwaya's mushaf as the page loads it, from the Complex's package for it (`zip`, qalun-3.0.zip: its Word
+ * file) and Tanzil's metadata (`tanzil`: data/tanzil, for the sura names and Meccan/Medinan).
  *
- * The mushaf is the riwaya of Qalun 'an Nafi' (the reading of Tunisia, Libya and parts of Mauritania), as the
- * Complex prints it: 604 pages of 15 lines (8 on the first two). Its verse numbers are the Madinan count (6,214
- * verses: Al-Fatiha's basmala isn't a verse, Al-Baqara has 285). The Word file has each printed line on a line
- * of its own: a sura's heading, the basmala, or verses, each ending with its number (۝ and the digits). The
- * verses' letters and marks are copied as they are; only the spaces change: the lines are joined with one, the
- * numbers taken off (the reader draws its own), and a non-breaking space (after a ۞) becomes an ordinary one.
+ * The Complex prints each riwaya's Madinah mushaf in 604 pages of 15 lines (8 on the first two), numbered by
+ * the riwaya's count (Qalun's the Madinan, 6,214 verses: Al-Fatiha's basmala isn't a verse, Al-Baqara has 285;
+ * Hafs's the Kufan, 6,236: Al-Fatiha's basmala is its first verse). The Word file has each printed line on a
+ * line of its own: a sura's heading, the basmala, or verses, each ending with its number (۝ and the digits);
+ * a basmala with a number is a verse, like any line of verses. The verses' letters and marks are copied as they
+ * are; only the spaces change: the lines are joined with one, the numbers taken off (the reader draws its own),
+ * and a non-breaking space (after a ۞) becomes an ordinary one.
  */
-export function buildQuran(zip: string, tanzil: string): QuranData {
+export function buildQuran(riwaya: Riwaya, zip: string, tanzil: string): QuranData {
   const fail = (message: string): never => {
     throw new Error(`${zip}: ${message}`);
   };
@@ -171,7 +136,7 @@ export function buildQuran(zip: string, tanzil: string): QuranData {
   );
 
   // The lines read in order: each sura's heading ("سُورَةُ" and its name) opens it, the basmala follows (but
-  // for At-Tawba), then its verses, each closed by its number.
+  // for At-Tawba; numbered, it's the sura's first verse), then its verses, each closed by its number.
   const uthmani: string[] = [];
   const counts: number[] = [];
   const lines: PageLine[][] = [];
@@ -190,7 +155,7 @@ export function buildQuran(zip: string, tanzil: string): QuranData {
         return;
       }
       const previous = out.at(-1) ?? lines.at(-1)?.at(-1);
-      if (typeof previous === "object" && !Array.isArray(previous) && sura !== 9) {
+      if (typeof previous === "object" && !Array.isArray(previous) && sura !== 9 && !line.includes("۝")) {
         if (normalizeArabic(line) !== basmalaLetters)
           fail(`${where}: not the basmala after sura ${sura}'s heading`);
         out.push("basmala");
@@ -221,7 +186,8 @@ export function buildQuran(zip: string, tanzil: string): QuranData {
   });
   if (words.length) fail("the text ends inside a verse");
   if (sura !== 114) fail(`${sura} suras, expected 114`);
-  if (uthmani.length !== 6214) fail(`${uthmani.length} verses, expected 6214`);
+  if (uthmani.length !== riwaya.count.verses)
+    fail(`${uthmani.length} verses, expected ${riwaya.count.verses} (the ${riwaya.count.name} count)`);
 
   type SuraRow = [number, number, number, number, string, string, string, string];
   let start = 0;
@@ -237,26 +203,26 @@ export function buildQuran(zip: string, tanzil: string): QuranData {
     { length: 604 },
     (_, k) => pageStarts[k] ?? fail(`no verse starts on page ${k + 1}`),
   );
-  for (const [s, a] of JUZ) {
+  if (riwaya.juz.length !== 30) fail(`${riwaya.juz.length} juz' starts, expected 30`);
+  for (const [s, a] of riwaya.juz) {
     const ok =
       s <= 114 && a <= counts[s - 1] && (a === 1 || uthmani[suras[s - 1].start + a - 1].startsWith("۞"));
     if (!ok) fail(`a juz' starts at ${s}:${a}, but that verse isn't a sura's first and has no ۞`);
   }
 
-  // The basmala, shown above every sura but At-Tawba (it isn't a verse in this count): its words as this
-  // mushaf writes them, from 27:30, where they are part of a verse.
+  // The basmala, shown above every sura but At-Tawba (and Al-Fatiha where it's that sura's first verse): its
+  // words as this mushaf writes them, from 27:30, where they are part of a verse.
   const inNaml = uthmani[suras[26].start + 29].split(" ");
   const basmala = inNaml.slice(-4).join(" ");
   if (normalizeArabic(basmala) !== basmalaLetters) fail("27:30 doesn't end with the basmala");
 
   return {
-    source:
-      "Riwaya of Qalun 'an Nafi': King Fahd Glorious Quran Printing Complex, Qalun package 3.0 (its Word file: the text and the printed lines). Sura names: Tanzil (CC BY 3.0).",
-    riwaya: "Qalun 'an Nafi'",
+    source: `Riwaya of ${riwaya.name.en}: King Fahd Glorious Quran Printing Complex, ${packageFile(riwaya)} (its Word file: the text and the printed lines). Sura names: Tanzil (CC BY 3.0).`,
+    riwaya: riwaya.id,
     basmala,
     suras,
     pages,
-    juz: JUZ,
+    juz: riwaya.juz,
     lines,
     uthmani,
     simple: uthmani.map(normalizeArabic),
@@ -267,11 +233,13 @@ export function buildQuran(zip: string, tanzil: string): QuranData {
 const TIMING_REQUESTS = 6;
 
 /**
- * A recitation's verse timings from mp3quran.net, each sura's timed verses exactly the mushaf's (a recording
- * timed by Hafs's numbering is refused). mp3quran's terms: "we allow any visitor or developer to copy any
- * material or use any link" (https://www.mp3quran.net/eng/privacy, "Copyrights").
+ * A recitation's verse timings from mp3quran.net, each sura's timed verses exactly those of its riwaya's mushaf
+ * (`quran`: a recording timed by another count is refused). mp3quran's terms: "we allow any visitor or
+ * developer to copy any material or use any link" (https://www.mp3quran.net/eng/privacy, "Copyrights").
  */
 export async function fetchTimings(quran: QuranData, reciter: Reciter): Promise<Timings> {
+  if (quran.riwaya !== reciter.riwaya)
+    throw new Error(`${reciter.id} reads ${reciter.riwaya}: its timings can't be checked against ${quran.riwaya}`);
   type Timing = { ayah: number; start_time: number; end_time: number };
   const suras: number[][] = [];
   // a few suras at a time: one after another, the 114 requests took about 30 s before the first verse played
@@ -289,7 +257,7 @@ export async function fetchTimings(quran: QuranData, reciter: Reciter): Promise<
     }
   };
   await Promise.all(Array.from({ length: TIMING_REQUESTS }, worker));
-  return { id: reciter.id, read: reciter.read, suras };
+  return { id: reciter.id, riwaya: reciter.riwaya, read: reciter.read, suras };
 
   async function timedSura(sura: number): Promise<number[]> {
     const url = `https://www.mp3quran.net/api/v3/ayat_timing?surah=${sura}&read=${reciter.read}`;
@@ -316,50 +284,65 @@ export async function fetchTimings(quran: QuranData, reciter: Reciter): Promise<
 }
 
 /**
- * The desktop app's copy of the data (its data folder: shell/electron/main.ts), laid out as the page asks for
- * it, served beside the built page (src/server/site.ts `more`):
+ * The app's copy of the data (the desktop app's data folder: shell/electron/main.ts; the Android app's), laid
+ * out as the page asks for it, served beside the built page (src/server/site.ts `more`), each riwaya's made
+ * the first time it's read:
  *
- *   <folder>/kfgqpc/                  the Complex's package, as fetched
- *   <folder>/web/quran/quran.json     the mushaf (buildQuran)
- *   <folder>/web/quran/built          what it was built from (BUILD): an older copy is built again
- *   <folder>/web/fonts/qalun.ttf      its font
- *   <folder>/web/recitations/<id>.json  a reciter's timings, fetched the first time the player needs them
+ *   <folder>/kfgqpc/<package>.zip         a riwaya's package from the Complex, as fetched
+ *   <folder>/web/quran/<riwaya>.json      its mushaf (buildQuran)
+ *   <folder>/web/quran/<riwaya>.built     what that was built from: an older copy is built again
+ *   <folder>/web/fonts/<riwaya>.ttf       its font
+ *   <folder>/web/recitations/<id>.json    a reciter's timings, fetched the first time the player needs them
+ *
+ * A page built with the mushafs in it (`bundled`, app/ui/dist: the Android app carries them, tools/build-data.ts)
+ * needs none of that: its copy is the one read.
  */
-export function dataFolder(folder: string, tanzil: string) {
+export function dataFolder(folder: string, tanzil: string, bundled?: string) {
   const web = join(folder, "web");
-  const quranFile = join(web, "quran", "quran.json");
+  const inBundle = (riwaya: Riwaya) => (bundled ? join(bundled, "quran", `${riwaya.id}.json`) : null);
   const fetching = new Map<string, Promise<void>>();
-  return {
+  const mushaf = {
     web,
-    quranFile,
-    /** Whether the mushaf is here, built as this version builds it (one from an earlier version: not). */
-    ready: () => {
+    /** The riwaya's mushaf, as the tools read it (there once it's ready). */
+    quranFile(riwaya: Riwaya): string {
+      const carried = inBundle(riwaya);
+      return carried && existsSync(carried) ? carried : join(web, "quran", `${riwaya.id}.json`);
+    },
+    /** Whether the riwaya's mushaf is here, built as this version builds it (one from an earlier one: not). */
+    ready(riwaya: Riwaya): boolean {
+      const carried = inBundle(riwaya);
+      if (carried && existsSync(carried)) return true;
       try {
-        return readFileSync(join(web, "quran", "built"), "utf8") === BUILD;
+        return readFileSync(join(web, "quran", `${riwaya.id}.built`), "utf8") === built(riwaya);
       } catch {
         return false;
       }
     },
-    /** Fetches the Complex's package, checks it, and builds the mushaf from it. */
-    async prepare(say: (line: string) => void = () => {}) {
+    /** Fetches the riwaya's package from the Complex, checks it, and builds its mushaf from it. */
+    async prepare(riwaya: Riwaya, say: (line: string) => void = () => {}) {
       const sources = join(folder, "kfgqpc");
-      await fetchQalun(sources, say);
-      const zip = join(sources, QALUN_ZIP);
-      const data = buildQuran(zip, tanzil);
+      await fetchPackage(riwaya, sources, say);
+      const zip = join(sources, packageFile(riwaya));
+      const data = buildQuran(riwaya, zip, tanzil);
       mkdirSync(join(web, "quran"), { recursive: true });
       mkdirSync(join(web, "fonts"), { recursive: true });
-      writeFileSync(join(web, "fonts", "qalun.ttf"), qalunFont(zip));
-      writeFileSync(quranFile, JSON.stringify(data));
-      writeFileSync(join(web, "quran", "built"), BUILD); // last: it says the rest is there
+      writeFileSync(join(web, "fonts", `${riwaya.id}.ttf`), packageFont(zip));
+      writeFileSync(join(web, "quran", `${riwaya.id}.json`), JSON.stringify(data));
+      // last: it says the rest is there
+      writeFileSync(join(web, "quran", `${riwaya.id}.built`), built(riwaya));
+      // the mushaf as Hifz kept it before it had riwayat (Qalun's), under names of its own: not read any more
+      for (const old of ["quran.json", "built"]) rmSync(join(web, "quran", old), { force: true });
     },
     /** A reciter's timings, fetched once (the player asks for /recitations/<id>.json): false when it can't be. */
     async timings(reciter: Reciter): Promise<boolean> {
       const file = join(web, "recitations", `${reciter.id}.json`);
       if (existsSync(file)) return true;
+      const riwaya = riwayaOf(reciter.riwaya);
+      if (!riwaya || !mushaf.ready(riwaya)) return false;
       let pending = fetching.get(reciter.id);
       if (!pending) {
         pending = (async () => {
-          const quran = JSON.parse(readFileSync(quranFile, "utf8")) as QuranData;
+          const quran = JSON.parse(readFileSync(mushaf.quranFile(riwaya), "utf8")) as QuranData;
           const timings = await fetchTimings(quran, reciter);
           mkdirSync(join(web, "recitations"), { recursive: true });
           writeFileSync(file, JSON.stringify(timings));
@@ -374,4 +357,8 @@ export function dataFolder(folder: string, tanzil: string) {
       }
     },
   };
+  return mushaf;
 }
+
+/** A data folder (dataFolder): what the server asks of it. */
+export type Mushafs = ReturnType<typeof dataFolder>;

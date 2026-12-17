@@ -7,10 +7,10 @@ styles, [themes.md](themes.md).
 ## Run it from the source
 
 Needs Node 24+, [Vite+](https://viteplus.dev) (`vp`), and Claude Code signed in (or Codex, or opencode on PATH).
-The first time, fetch the Qalun text and font (about 2.9 MB, checked against pinned checksums):
+The first time, fetch the riwayat's texts and fonts (about 1.9 MB, checked against pinned checksums):
 
 ```bash
-node tools/fetch-qalun.ts
+node tools/fetch-mushaf.ts
 ```
 
 ```bash
@@ -31,14 +31,30 @@ listens on 127.0.0.1, answers only to its own address, and only to a browser tha
 (src/server/site.ts); in the desktop app, only to its own window. Its state is in `local/` (the token, the
 saved chats, the agents' empty working folder).
 
+## The riwayat
+
+The mushaf is Qalun 'an Nafi' or Hafs 'an Asim, chosen in the settings menu (⚙): the config's `"riwaya"`
+(`local/config.json`, or `config.json` in the app's data folder; none is Qalun). Each riwaya is data in
+`src/riwayat.ts`, its text and font the Complex's package for it; the desktop app fetches a riwaya's the first
+time it's chosen, the Android app carries both. The companion's tools read the riwaya chosen, and it starts
+afresh when it changes.
+
+Verse numbers are each riwaya's own (Qalun the Madinan count, 6,214 verses; Hafs the Kufan, 6,236), so
+everything that keeps a verse keeps its riwaya: the study, the page read and the view (Qalun's under the
+names they had before, Hafs's with `.hafs` after them), the chats (about `hifz` or `hifz.hafs`: a chat's quotes
+are checked against its own riwaya), the reciters (each one a riwaya's) and their timings.
+
 ## The recitations
 
-"استماع" (listen) opens the player: a known reciter in Qalun 'an Nafi' (Mahmoud Khalil al-Husary, Ali
-al-Hudhaifi, or ad-Dokali Muhammad al-Alim), from the selected verse or the page's first, verse after verse.
-The verse being read is shown in the mushaf, the page turns as it goes, and it can repeat one verse or the
-page. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found with Qalun
-recordings timed in its own numbering) and are checked against the mushaf: the desktop app fetches a reciter's the first time it plays them (`pnpm start`
-fetches all three once, `pnpm recitations` again). The audio streams from mp3quran's CDN when played, which is the one outside
+"استماع" (listen) opens the player: a known reciter in the riwaya read (in Qalun 'an Nafi': Mahmoud Khalil
+al-Husary, Ali al-Hudhaifi, or ad-Dokali Muhammad al-Alim; in Hafs 'an Asim: al-Husary, Muhammad Siddiq
+al-Minshawi, Abdul Basit Abdus Samad or Mishary al-Afasy), from the selected verse or the page's first, verse
+after verse. The verse being read is shown in the mushaf, the page turns as it goes, and it can repeat one
+verse or the page. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found
+with Qalun recordings timed in its own numbering) and are checked against the riwaya's mushaf, sura by sura
+(al-Hudhaifi's and ash-Shuraim's Hafs recordings are timed with a verse missing: refused): the desktop app
+fetches a reciter's the first time it plays them (`pnpm start` fetches them all once, `pnpm recitations`
+again). The audio streams from mp3quran's CDN when played, which is the one outside
 address the page may reach. mp3quran: "we allow any visitor or developer to copy any material or use any
 link".
 
@@ -118,9 +134,10 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 
 | Where | What |
 | --- | --- |
-| `data/kfgqpc/` | The mushaf: the King Fahd Complex's Qalun package 3.0 (`qalun-3.0.zip`, from its site, checked against the SHA-256 its download page gives): its Qalun font, and a Word file with the whole text laid out page by page, line by line, as its Madinah Qalun mushaf is printed. Fetched by `tools/fetch-qalun.ts` (not committed: the Complex reserves its rights and grants free use) |
-| `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, and a reference to compare the Qalun text against |
-| `tools/build-data.ts` | Turns them into `app/ui/public/quran/quran.json` and puts the font beside it (generated) |
+| `src/riwayat.ts` | The riwayat, as data: each one's package from the Complex, its verse count, its juz' starts, its reciters, what the companion is told of it. Another riwaya is another entry |
+| `data/kfgqpc/` | The mushafs: the King Fahd Complex's package for each riwaya, 3.0 (`qalun-3.0.zip`, `hafs-3.0.zip`, from its site, checked against the SHA-256 its download page gives): its font, and a Word file with the whole text laid out page by page, line by line, as its Madinah mushaf is printed. Fetched by `tools/fetch-mushaf.ts` (not committed: the Complex reserves its rights and grants free use; `tools/fetch-qalun.ts`, the name F-Droid's recipe runs, does the same) |
+| `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, the Hafs juz' starts, and a reference to compare the texts against |
+| `tools/build-data.ts` | Turns them into `app/ui/public/quran/<riwaya>.json` and puts each font beside it, `fonts/<riwaya>.ttf` (generated) |
 | `src/quran.ts` | Pages, references, search (diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
 | `src/companion.ts` | The companion's instructions and tools, on the verified text |
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
@@ -146,4 +163,4 @@ Checks: `vp lint`, `vp test`. Releases: [packaging.md](packaging.md), with hand-
 the tools it called and the quotes it wrote; the answers go to `local/eval/`. The companion's lockdown is acp-chat's: check it after updating an agent with
 acp-chat's `node tools/probe.ts --root <this folder>`.
 
-Quran text: riwaya of Qalun 'an Nafi', King Fahd Glorious Quran Printing Complex (Qalun package 3.0: font, and text with its printed lines). Sura names: Tanzil Quran Text, Copyright (C) 2007-2025 Tanzil Project, CC BY 3.0, https://tanzil.net
+Quran text: riwayat of Qalun 'an Nafi' and Hafs 'an Asim, King Fahd Glorious Quran Printing Complex (Qalun and Hafs packages 3.0: fonts, and texts with their printed lines). Sura names: Tanzil Quran Text, Copyright (C) 2007-2025 Tanzil Project, CC BY 3.0, https://tanzil.net

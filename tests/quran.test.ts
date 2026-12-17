@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test";
 import { normalizeArabic, parseRef } from "../src/quran.ts";
-import { quran } from "./_quran.ts";
+import { hafs, quran } from "./_quran.ts";
 
 test("text: every verse of the Qalun text (the Madinan count), 604 pages covering all of them", () => {
-  expect(quran.data.riwaya).toBe("Qalun 'an Nafi'");
+  expect(quran.data.riwaya).toBe("qalun");
   expect(quran.verseCount).toBe(6214);
   expect(quran.data.suras[0].ayas).toBe(7);
   expect(quran.data.suras[1].ayas).toBe(285);
@@ -16,6 +16,24 @@ test("text: every verse of the Qalun text (the Madinan count), 604 pages coverin
   expect(quran.page(604).at(-1)).toMatchObject({ sura: 114, aya: 6 });
 });
 
+test("text: every verse of the Hafs text (the Kufan count), 604 pages covering all of them", () => {
+  expect(hafs.data.riwaya).toBe("hafs");
+  expect(hafs.verseCount).toBe(6236);
+  expect(hafs.data.suras[0].ayas).toBe(7);
+  expect(hafs.data.suras[1].ayas).toBe(286);
+  let total = 0;
+  for (let p = 1; p <= 604; p++) total += hafs.page(p).length;
+  expect(total).toBe(6236);
+  expect(hafs.page(604).at(-1)).toMatchObject({ sura: 114, aya: 6 });
+  // Al-Fatiha's basmala is its first verse: its heading, then that verse; no basmala drawn above it
+  expect(hafs.lines(1)[0]).toEqual({ sura: 1 });
+  expect(hafs.lines(1)[1]).toEqual({ verses: [{ index: 0, from: 0, to: 4, last: true }] });
+  expect(normalizeArabic(hafs.data.uthmani[0])).toBe(normalizeArabic(hafs.data.basmala));
+  expect(hafs.display(hafs.verse(0)).basmala).toBe(false);
+  for (let s = 2; s <= 114; s++) expect(hafs.display(hafs.verse(hafs.index(s, 1))).basmala).toBe(s !== 9);
+  expect(hafs.lines(2)[1]).toEqual({ basmala: true });
+});
+
 test("text: the basmala goes above every sura but At-Tawba, and isn't part of any first verse", () => {
   for (let s = 1; s <= 114; s++) expect(quran.display(quran.verse(quran.index(s, 1))).basmala).toBe(s !== 9);
   expect(quran.data.basmala.split(" ")).toHaveLength(4);
@@ -24,32 +42,40 @@ test("text: the basmala goes above every sura but At-Tawba, and isn't part of an
   expect(normalizeArabic(quran.data.uthmani[0]).startsWith(normalizeArabic(quran.data.basmala))).toBe(false);
 });
 
-test("lines: each page as printed, 15 lines (8 on the first two), every word of every verse on one line, in order", () => {
-  const next = [0, 0];
-  let runOver = 0;
-  for (let p = 1; p <= 604; p++) {
-    const lines = quran.lines(p);
-    expect(lines).toHaveLength(p <= 2 ? 8 : 15);
-    for (const line of lines) {
-      if (!("verses" in line)) continue;
-      for (const v of line.verses) {
-        expect([v.index, v.from]).toEqual(next);
-        const words = quran.data.uthmani[v.index].split(" ").length;
-        expect(v.to <= words && v.last === (v.to === words)).toBe(true);
-        next.splice(0, 2, ...(v.last ? [v.index + 1, 0] : [v.index, v.to]));
+for (const [name, q] of [
+  ["Qalun", quran],
+  ["Hafs", hafs],
+] as const)
+  test(`lines (${name}): each page as printed, 15 lines (8 on the first two), every word of every verse on one line, in order`, () => {
+    const next = [0, 0];
+    let runOver = 0;
+    for (let p = 1; p <= 604; p++) {
+      const lines = q.lines(p);
+      expect(lines).toHaveLength(p <= 2 ? 8 : 15);
+      for (const line of lines) {
+        if (!("verses" in line)) continue;
+        for (const v of line.verses) {
+          expect([v.index, v.from]).toEqual(next);
+          const words = q.data.uthmani[v.index].split(" ").length;
+          expect(v.to <= words && v.last === (v.to === words)).toBe(true);
+          next.splice(0, 2, ...(v.last ? [v.index + 1, 0] : [v.index, v.to]));
+        }
       }
+      const first = q.shownOn(p)[0];
+      if (first !== q.page(p)[0].index) runOver++;
     }
-    const first = quran.shownOn(p)[0];
-    if (first !== quran.page(p)[0].index) runOver++;
-  }
-  expect(next).toEqual([6214, 0]);
-  // some verses run over a page's end: their end is shown on the next page, before the page's first verse
-  expect(runOver).toBeGreaterThan(0);
-  // a sura's heading, then its basmala (At-Tawba's without one)
+    expect(next).toEqual([q.verseCount, 0]);
+    // Qalun's print has verses that run over a page's end (their end shown on the next page, before the page's
+    // first verse); Hafs's ends every page with a verse
+    expect(runOver > 0).toBe(q === quran);
+    // At-Tawba's heading is followed by its first verse, no basmala
+    const tawba = q.lines(q.pageOf(9, 1));
+    const k = tawba.findIndex((l) => "sura" in l && l.sura === 9);
+    expect("verses" in tawba[k + 1]).toBe(true);
+  });
+
+test("lines: Qalun's Al-Fatiha has a heading, then its basmala, not a verse", () => {
   expect(quran.lines(1).slice(0, 2)).toEqual([{ sura: 1 }, { basmala: true }]);
-  const tawba = quran.lines(quran.pageOf(9, 1));
-  const k = tawba.findIndex((l) => "sura" in l && l.sura === 9);
-  expect("verses" in tawba[k + 1]).toBe(true);
 });
 
 test("search: the letters with a vowel attached are their letter (the Complex's Qalun text since 3.0)", () => {

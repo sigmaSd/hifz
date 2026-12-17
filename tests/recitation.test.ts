@@ -13,7 +13,7 @@ import {
 } from "../src/recitation.ts";
 
 // sura 1 of a made-up recording: the basmala first (0–5 s), then three verses
-const timings: Timings = { id: "test", read: 0, suras: [[5000, 9000, 9000, 15000, 15020, 21000]] };
+const timings: Timings = { id: "test", riwaya: "qalun", read: 0, suras: [[5000, 9000, 9000, 15000, 15020, 21000]] };
 
 test("recitation: a verse's span in its file, and the verse read at a moment", () => {
   expect(verseSpan(timings, 1, 2)).toEqual({ start: 9, end: 15 });

@@ -63,7 +63,7 @@ jobs:
       - run: pnpm install --frozen-lockfile ${{ matrix.install }}
       - name: The mushaf, for the tests (not packaged)
         shell: bash
-        run: node tools/fetch-qalun.ts && node tools/build-data.ts
+        run: node tools/fetch-mushaf.ts && node tools/build-data.ts
       - run: pnpm exec vp test
       - run: pnpm exec vp build
       - run: pnpm exec vp pack

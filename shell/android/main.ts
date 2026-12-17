@@ -3,8 +3,9 @@
 // window (shell/electron/main.ts).
 //
 // The nodeapk contract: listen on 127.0.0.1 and print one ready line, `nodeapk: <url>`; keep state in
-// NODEAPK_DATA. The first launch fetches the mushaf (the King Fahd Complex's text and font, 2.9 MB) into it,
-// as the desktop app does: until then the shell shows the app's icon.
+// NODEAPK_DATA. The APK carries the mushafs (the King Fahd Complex's text and font for each riwaya, built into
+// app/ui/dist by tools/build-data.ts); one it doesn't carry is fetched into NODEAPK_DATA, as the desktop app
+// does: until then the shell shows the app's icon.
 //
 // What a phone can't do, it doesn't offer: no Claude, Codex or opencode (they're programs for a computer), no
 // dictation (its engine is a native library), no classical library of its own (30 GB). One of the user's
@@ -22,6 +23,7 @@ import { local, type AgentSpec } from "@sigmasd/acp-chat";
 import { dataFolder } from "../../src/data.ts";
 import { RECITERS } from "../../src/recitation.ts";
 import { startHifz } from "../../src/server/hifz.ts";
+import { loadConfig, riwayaIn } from "../../src/server/setup.ts";
 import { steadyPort } from "../../src/server/port.ts";
 import { GATEWAY_PORT, LIBRARY_PORT, LLAMATOP_PORT } from "../../src/server/site.ts";
 
@@ -36,10 +38,12 @@ if (!data) {
 mkdirSync(data, { recursive: true });
 const configFile = join(data, "config.json");
 
-const mushaf = dataFolder(data, join(APP_DIR, "data", "tanzil"));
-if (!mushaf.ready()) {
+const page = join(APP_DIR, "app", "ui", "dist");
+const mushaf = dataFolder(data, join(APP_DIR, "data", "tanzil"), page);
+const riwaya = riwayaIn(loadConfig(configFile));
+if (!mushaf.ready(riwaya)) {
   try {
-    await mushaf.prepare(console.log);
+    await mushaf.prepare(riwaya, console.log);
   } catch (error) {
     // the shell shows this, with the exit code
     console.error(`The mushaf couldn't be fetched (are you online?): ${(error as Error).message}`);
@@ -75,11 +79,11 @@ const agents = (): AgentSpec[] => {
 
 const token = randomBytes(24).toString("hex");
 const hifz = await startHifz({
-  page: join(APP_DIR, "app", "ui", "dist"),
+  page,
   more: mushaf.web,
   data,
   configFile,
-  quranFile: mushaf.quranFile,
+  mushafs: mushaf,
   token,
   // the same each launch: the page's storage (the page read, the study's progress…) belongs to its address
   port: await steadyPort(join(data, "port")),
@@ -87,7 +91,6 @@ const hifz = await startHifz({
   tools: (script) => ({
     command: node,
     args: [join(SCRIPTS, `${script}.mjs`)],
-    env: { HIFZ_QURAN: mushaf.quranFile },
   }),
   speech: false,
   // no library here: the computer's, when Hifz is open there

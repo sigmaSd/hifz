@@ -95,7 +95,7 @@ export class PageFit {
       if (typing() && this.#pane.clientWidth === width && this.#pane.clientHeight < height!) return;
       this.refresh();
     }).observe(pane);
-    // the Qalun font, loaded after the first page is drawn (and should it have loaded before this listens, once
+    // the mushaf's font, loaded after the first page is drawn (and should it have loaded before this listens, once
     // the fonts are ready: a page measured in a stand-in font would stay unfitted)
     document.fonts.addEventListener("loadingdone", () => this.refresh());
     void document.fonts.ready.then(() => this.refresh());

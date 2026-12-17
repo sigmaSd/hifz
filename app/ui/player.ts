@@ -2,15 +2,17 @@
 // the page's first) verse after verse, the verse being read highlighted in the mushaf and the page turned
 // as it goes; repeat reads one verse again and again, or the page from its start. The audio is one file per
 // sura on mp3quran's CDN; a verse is played by seeking to its timing (src/recitation.ts), checked about ten
-// times a second. The reciter and the repeat are kept in the browser. A sura can be kept on the device, to
+// times a second. The reciters are those of the mushaf's riwaya (src/riwayat.ts), whose numbering their
+// timings follow; the one chosen (for each riwaya) and the repeat are kept in the browser. A sura can be kept
+// on the device, to
 // listen offline (src/server/offline.ts): its file is played from there then.
 
 import type { Quran } from "../../src/quran.ts";
 import type { OfflineState } from "../../src/server/offline.ts";
+import { FIRST, storageKey } from "../../src/riwayat.ts";
 import {
   audioUrl,
   nextVerse,
-  RECITERS,
   verseAt,
   verseSpan,
   type Reciter,
@@ -21,7 +23,6 @@ import { isArabic, num, suraName, t, type Key } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import type { MushafReader } from "./reader.ts";
 
-const KEY = "hifz.player";
 const REPEATS: [Repeat, Key][] = [
   ["off", "repeatOff"],
   ["verse", "repeatVerse"],
@@ -38,7 +39,10 @@ export class Player {
   #label: HTMLElement;
   #progress: HTMLElement;
   #error: HTMLElement;
-  #reciter: Reciter = RECITERS[0];
+  /** The riwaya's reciters, and where the one chosen is kept. */
+  #reciters: Reciter[];
+  #key: string;
+  #reciter: Reciter;
   #repeat: Repeat = "off";
   #timings = new Map<string, Promise<Timings>>();
   /** The verse being read (index in the mushaf), and the page (range) it started on, for "repeat page". */
@@ -64,9 +68,12 @@ export class Player {
     this.#reader = reader;
     this.#row = row;
     this.#toggle = toggle;
+    this.#reciters = reader.riwaya.reciters;
+    this.#reciter = this.#reciters[0];
+    this.#key = storageKey("hifz.player", reader.riwaya);
     try {
-      const kept = JSON.parse(localStorage.getItem(KEY) ?? "{}") as { reciter?: string; repeat?: Repeat };
-      this.#reciter = RECITERS.find((r) => r.id === kept.reciter) ?? RECITERS[0];
+      const kept = JSON.parse(localStorage.getItem(this.#key) ?? "{}") as { reciter?: string; repeat?: Repeat };
+      this.#reciter = this.#reciters.find((r) => r.id === kept.reciter) ?? this.#reciters[0];
       if (REPEATS.some(([r]) => r === kept.repeat)) this.#repeat = kept.repeat!;
     } catch {
       // nothing kept, or storage blocked
@@ -96,10 +103,10 @@ export class Player {
     reciter.className = "player-reciter";
     reciter.setAttribute("aria-label", t("reciter"));
     reciter.title = t("reciter");
-    for (const r of RECITERS) reciter.add(new Option(isArabic() ? r.name.ar : r.name.en, r.id));
+    for (const r of this.#reciters) reciter.add(new Option(isArabic() ? r.name.ar : r.name.en, r.id));
     reciter.value = this.#reciter.id;
     reciter.addEventListener("change", () => {
-      this.#reciter = RECITERS.find((r) => r.id === reciter.value) ?? RECITERS[0];
+      this.#reciter = this.#reciters.find((r) => r.id === reciter.value) ?? this.#reciters[0];
       this.#keep();
       // the same verse, read by the other reciter
       const playing = !this.#audio.paused && this.#verse !== null;
@@ -211,7 +218,7 @@ export class Player {
 
   #keep(): void {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ reciter: this.#reciter.id, repeat: this.#repeat }));
+      localStorage.setItem(this.#key, JSON.stringify({ reciter: this.#reciter.id, repeat: this.#repeat }));
     } catch {
       // storage blocked: for this visit
     }
@@ -223,6 +230,10 @@ export class Player {
       timings = fetch(`/recitations/${reciter.id}.json`).then((r) => {
         if (!r.ok) throw new Error(`${r.status}`);
         return r.json() as Promise<Timings>;
+      }).then((found) => {
+        // timed in this riwaya's numbering (a file from before Hifz had riwayat says none: the first's)
+        if ((found.riwaya ?? FIRST.id) !== reciter.riwaya) throw new Error(`${reciter.id}: another riwaya's timings`);
+        return found;
       });
       this.#timings.set(reciter.id, timings);
       timings.catch(() => this.#timings.delete(reciter.id)); // asked again next time

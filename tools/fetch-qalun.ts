@@ -1,8 +1,5 @@
-// `node tools/fetch-qalun.ts`: fetches the mushaf's package (text and font) into data/kfgqpc/, checked against a pinned
-// checksum (src/data.ts fetchQalun: where they come from and why). The files aren't committed: the Complex
-// reserves its rights, and grants free use, so each user fetches them.
+// `node tools/fetch-qalun.ts`: the name F-Droid's recipe for the Android app runs (fdroiddata,
+// metadata/io.github.sigmasd.hifz.yml), from before Hifz had more than Qalun: it fetches every riwaya's
+// package, as tools/fetch-mushaf.ts does.
 
-import { fileURLToPath } from "node:url";
-import { fetchQalun } from "../src/data.ts";
-
-await fetchQalun(fileURLToPath(new URL("../data/kfgqpc/", import.meta.url)), console.log);
+import "./fetch-mushaf.ts";

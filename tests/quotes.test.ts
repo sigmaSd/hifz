@@ -4,7 +4,7 @@
 import { expect, test } from "vite-plus/test";
 import { quoteChecker } from "../src/quotes.ts";
 import { arabicDigits } from "../src/quran.ts";
-import { quran } from "./_quran.ts";
+import { hafs, quran } from "./_quran.ts";
 
 const check = quoteChecker(quran);
 const verse = (sura: number, aya: number) => quran.data.uthmani[quran.index(sura, aya)];
@@ -131,4 +131,20 @@ test("quotes: a classical source's words count however they're spelled; marks th
   expect(check(marked, [source])).toMatchObject({ ok: true, note: "marks added" });
   // and without that source: a vocalized quote found nowhere
   expect(check(marked, [])).toMatchObject({ ok: false, note: "not found" });
+});
+
+test("quotes: checked against the chat's riwaya, in its numbering, and the mark says which riwaya", () => {
+  const inHafs = quoteChecker(hafs);
+  // Ayat al-Kursi: 2:255 in Hafs, its first sentence there a part of it; in Qalun that sentence is 2:253, and
+  // the whole of Hafs's 2:255 is no one verse of Qalun's
+  const kursi = hafs.data.uthmani[hafs.index(2, 255)];
+  expect(inHafs(kursi, [])).toMatchObject({
+    ok: true,
+    href: "#v=2:255",
+    title: expect.stringContaining("(Hafs 'an Asim)"),
+  });
+  const sentence = kursi.split(" ").slice(0, 7).join(" ");
+  expect(inHafs(sentence, [])).toMatchObject({ ok: true, href: "#v=2:255" });
+  expect(check(kursi, [])?.ok).toBe(false);
+  expect(check(v, [])).toMatchObject({ title: expect.stringContaining("(Qalun 'an Nafi')") });
 });

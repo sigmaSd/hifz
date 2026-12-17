@@ -12,6 +12,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { claude, codex, local as localModel, opencode } from "@sigmasd/acp-chat";
+import { FIRST } from "../src/riwayat.ts";
 import { startHifz, type Hifz } from "../src/server/hifz.ts";
 import { checkoutTools } from "../src/server/setup.ts";
 
@@ -29,8 +30,9 @@ for (let index = 0; index < argv.length; index++) {
 }
 
 const page = `${root}app/ui/dist`;
-const quranFile = `${root}app/ui/public/quran/quran.json`;
-for (const needed of [`${page}/index.html`, quranFile]) {
+// each riwaya's mushaf, built by tools/build-data.ts (a riwaya whose package wasn't fetched isn't offered)
+const quranFile = (id: string) => `${root}app/ui/public/quran/${id}.json`;
+for (const needed of [`${page}/index.html`, quranFile(FIRST.id)]) {
   if (!existsSync(needed)) {
     console.error(`${needed} is missing: run \`pnpm start\`, which builds it first.`);
     process.exit(1);
@@ -47,7 +49,10 @@ try {
     page,
     data: local,
     configFile: `${local}/config.json`,
-    quranFile,
+    mushafs: {
+      quranFile: (riwaya) => quranFile(riwaya.id),
+      ready: (riwaya) => existsSync(quranFile(riwaya.id)),
+    },
     token,
     port,
     agents: () => [

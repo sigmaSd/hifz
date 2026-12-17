@@ -19,7 +19,7 @@ test("study: dates move by local days, across months and years", () => {
 });
 
 test("study: a new page is recent for a week, then old and due by its interval", () => {
-  const study = emptyStudy();
+  const study = emptyStudy("qalun");
   memorize(study, 1, day1);
   memorize(study, 2, day1);
   // the day it's memorized: nothing to review yet, and the next new page is 3
@@ -36,7 +36,7 @@ test("study: a new page is recent for a week, then old and due by its interval",
 });
 
 test("study: good doubles the wait, hard and slips bring it back to tomorrow", () => {
-  const study = emptyStudy();
+  const study = emptyStudy("qalun");
   memorize(study, 10, day1);
   review(study, 10, "good", day1);
   expect(study.pages[10]).toMatchObject({ interval: 2, due: addDays(day1, 2), reviews: 1 });
@@ -57,7 +57,7 @@ test("study: good doubles the wait, hard and slips bring it back to tomorrow", (
 });
 
 test("study: the next page follows the last memorized, wrapping to the first gap", () => {
-  const study = emptyStudy();
+  const study = emptyStudy("qalun");
   expect(todays(study, day1).next).toBe(1);
   memorize(study, 604, day1);
   expect(todays(study, day1).next).toBe(1);
@@ -67,16 +67,28 @@ test("study: the next page follows the last memorized, wrapping to the first gap
 });
 
 test("study: what the browser kept is read back; anything else starts afresh", () => {
-  const study = emptyStudy();
+  const study = emptyStudy("qalun");
   memorize(study, 5, day1);
-  expect(parseStudy(JSON.stringify(study))).toEqual(study);
-  expect(parseStudy(null)).toEqual(emptyStudy());
-  expect(parseStudy("{bad")).toEqual(emptyStudy());
-  expect(parseStudy(JSON.stringify({ version: 2 }))).toEqual(emptyStudy());
+  expect(parseStudy(JSON.stringify(study), "qalun", true)).toEqual(study);
+  expect(parseStudy(null, "qalun", true)).toEqual(emptyStudy("qalun"));
+  expect(parseStudy("{bad", "qalun", true)).toEqual(emptyStudy("qalun"));
+  expect(parseStudy(JSON.stringify({ version: 2 }), "qalun", true)).toEqual(emptyStudy("qalun"));
+});
+
+test("study: each riwaya's own; one kept before Hifz had riwayat is the first riwaya's", () => {
+  const before = { version: 1, pages: { 5: { since: day1, due: day1, interval: 1, reviews: 0 } }, slips: [] };
+  // Qalun's, as kept until now: still there, now saying whose it is
+  expect(parseStudy(JSON.stringify(before), "qalun", true)).toEqual({ ...before, riwaya: "qalun" });
+  // another riwaya doesn't take it, nor one that says it's another's
+  expect(parseStudy(JSON.stringify(before), "hafs", false)).toEqual(emptyStudy("hafs"));
+  const hafs = emptyStudy("hafs");
+  memorize(hafs, 7, day1);
+  expect(parseStudy(JSON.stringify(hafs), "hafs", false)).toEqual(hafs);
+  expect(parseStudy(JSON.stringify(hafs), "qalun", true)).toEqual(emptyStudy("qalun"));
 });
 
 test("study: pages known from before are old at once, their reviews spread over two weeks", () => {
-  const study = emptyStudy();
+  const study = emptyStudy("qalun");
   memorize(study, 3, day1);
   memorizeKnown(study, 2, 50, day1);
   expect(study.pages[3].since).toBe(day1); // already marked: kept

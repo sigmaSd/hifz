@@ -1,7 +1,7 @@
 # Hifz
 
 A Quran reader for memorizing, with an AI companion beside it that explains verses and tests you. The mushaf
-is the riwaya of **Qalun 'an Nafi'**, in the King Fahd Complex's text and font. Arabic interface, English one
+is the riwaya of **Qalun 'an Nafi'** or of **Hafs 'an Asim**, in the King Fahd Complex's text and font. Arabic interface, English one
 click away.
 
 **Download for Linux, Windows, macOS and Android: <https://github.com/sigmaSd/hifz/releases/latest>**
@@ -16,8 +16,8 @@ click away.
   ([docs/themes.md](docs/themes.md)).
 - **Test yourself**: show only each verse's first word, or hide everything, and tap a verse to reveal it.
 - **Study**: today's new page, the pages due for review, and your mistakes.
-- **Listen** to al-Husary, al-Hudhaifi or ad-Dokali reciting in Qalun, verse by verse, with a verse or a page
-  on repeat.
+- **Listen** to al-Husary, al-Hudhaifi or ad-Dokali reciting in Qalun, or al-Husary, al-Minshawi, Abdul
+  Basit or al-Afasy in Hafs, verse by verse, with a verse or a page on repeat.
 - **Ask the companion** (Claude, Codex or opencode, on your own subscription, or a model running on your
   computer) for a verse's meaning, the verses
   that look like it, or a test. It never quotes the Quran from memory, and every quote is checked letter by
@@ -51,7 +51,8 @@ click away.
    [opencode](https://opencode.ai). Or run a model on your computer (llamatop, llama-server, Ollama or LM
    Studio), or with llamatop on another of your computers over Tailscale: Hifz finds it by itself and offers
    it as **Local model**.
-3. **Open Hifz.** The first launch downloads the mushaf (2.9 MB).
+3. **Open Hifz.** The first launch downloads the mushaf (1 MB), in Qalun 'an Nafi'; Hafs 'an Asim is in the
+   settings (⚙).
 
 The rest sets itself up when you first use it:
 - the microphone downloads the speech model (1.4 GB) and needs ffmpeg;
@@ -72,7 +73,7 @@ vp install
 ```
 
 ```bash
-node tools/fetch-qalun.ts
+node tools/fetch-mushaf.ts
 ```
 
 ```bash
@@ -85,8 +86,8 @@ and the manual downloads: [docs/development.md](docs/development.md). Packages a
 
 ## Credits
 
-Quran text and font: the riwaya of Qalun 'an Nafi', King Fahd Glorious Quran Printing Complex (its Qalun
-package 3.0: the font, and the text with its printed lines), fetched by each desktop copy, and carried in the
+Quran text and font: the riwayat of Qalun 'an Nafi' and Hafs 'an Asim, King Fahd Glorious Quran Printing
+Complex (its Qalun and Hafs packages 3.0: the fonts, and the texts with their printed lines), fetched by each desktop copy, and carried in the
 Android app. Sura names: [Tanzil](https://tanzil.net) (CC BY 3.0).
 Recitations and their timings: [mp3quran.net](https://www.mp3quran.net). The library:
 [Maktabati/shamela-bm25](https://huggingface.co/datasets/Maktabati/shamela-bm25), downloaded by each user.
