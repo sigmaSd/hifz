@@ -1071,6 +1071,11 @@ acp-chat {
   .split > #chat-pane.dragging {
     transition: none;
   }
+  /* the line under the grip and the chat's head drag the sheet too (phone.ts grip): not a scroll */
+  .companion-from,
+  acp-chat::part(head) {
+    touch-action: none;
+  }
   .sheet-grip {
     display: block;
     flex: none;

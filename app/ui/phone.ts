@@ -50,6 +50,8 @@ export function phone(hooks: PhoneHooks) {
 function uncover(page: HTMLElement, sheet: HTMLElement) {
   let shift = 0;
   const place = () => {
+    // not while the sheet is dragged: the page would jump at every move; where it's let go
+    if (sheet.classList.contains("dragging")) return;
     const open =
       isPhone() && sheet.classList.contains("active") && !document.body.classList.contains("chat-max");
     const verses = open ? [...page.querySelectorAll<HTMLElement>(".v.selected, .v.focus")] : [];
@@ -215,37 +217,110 @@ function swipe(pane: HTMLElement, page: HTMLElement, hooks: PhoneHooks) {
   pane.addEventListener("pointercancel", () => void end());
 }
 
-/** The sheet's grip: dragged up, the sheet takes the screen; down, it goes back to its height, or away; a tap
- *  switches between the two heights. */
+/**
+ * The sheet's grip: dragged up, the sheet takes the screen; down, it goes back to its height, or away; a tap
+ * switches between the two heights. The line under it (which computer) and the chat's own head drag it too, once
+ * the finger has moved (a tap there is still a tap on what's there).
+ *
+ * While dragged, the sheet is as tall as it can be and moved down by what it isn't (`transform`): moving it is
+ * then the compositor's work, where changing its height laid the whole chat out again at every move, which
+ * lagged. Let go, its height and place go back to the stylesheet's, together, so it settles smoothly.
+ */
 function grip(handle: HTMLElement, sheet: HTMLElement, hooks: PhoneHooks) {
-  let start: { y: number; height: number } | null = null;
+  let start: { y: number; height: number; full: number; fromGrip: boolean } | null = null;
   let moved = 0;
-  handle.addEventListener("pointerdown", (e) => {
-    start = { y: e.clientY, height: sheet.getBoundingClientRect().height };
+  let dragging = false;
+  /** Where a drag may start: the grip, or a part of the head that isn't a button or a field. */
+  const draggable = (e: PointerEvent) => {
+    const path = e.composedPath() as Element[];
+    if (path.includes(handle)) return "grip";
+    for (const node of path) {
+      if (!(node instanceof Element)) continue;
+      if (node.matches("button, a, input, select, textarea, [role=button]")) return null;
+      if (node.matches(".companion-from, [part~=head]")) return "head";
+      if (node === sheet) return null;
+    }
+    return null;
+  };
+  const follow = () => {
+    const height = Math.min(start!.full, Math.max(0, start!.height + moved));
+    sheet.style.transform = `translateY(${start!.full - height}px)`;
+  };
+  sheet.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const from = draggable(e);
+    if (!from) return;
+    const rect = sheet.getBoundingClientRect();
+    // as tall as it goes: up to the screen's top
+    start = { y: e.clientY, height: rect.height, full: rect.bottom, fromGrip: from === "grip" };
     moved = 0;
-    handle.setPointerCapture(e.pointerId);
-    sheet.classList.add("dragging");
+    dragging = false;
+    if (from === "grip") begin(e.pointerId);
   });
-  handle.addEventListener("pointermove", (e) => {
+  const begin = (pointer: number) => {
+    dragging = true;
+    try {
+      sheet.setPointerCapture(pointer); // the finger may leave the sheet and still carry it
+    } catch {
+      // the pointer's gone already
+    }
+    sheet.classList.add("dragging");
+    sheet.style.height = `${start!.full}px`;
+    follow();
+  };
+  sheet.addEventListener("pointermove", (e) => {
     if (!start) return;
     moved = start.y - e.clientY; // up: bigger
-    sheet.style.height = `${Math.max(0, start.height + moved)}px`;
+    if (!dragging) {
+      if (Math.abs(moved) < 8) return;
+      begin(e.pointerId);
+    }
+    follow();
   });
-  const end = () => {
+  const end = (e: PointerEvent) => {
     if (!start) return;
-    const height = start.height + moved;
+    const { height, fromGrip } = start;
+    const was = dragging;
     start = null;
+    dragging = false;
+    if (!was) return;
+    e.preventDefault();
+    const now = height + moved;
     sheet.classList.remove("dragging");
     sheet.style.removeProperty("height");
-    if (Math.abs(moved) < 8) return hooks.sheetFull(!hooks.sheetIsFull()); // a tap
+    sheet.style.removeProperty("transform");
+    if (Math.abs(moved) < 8) {
+      if (fromGrip) hooks.sheetFull(!hooks.sheetIsFull()); // a tap on the grip
+      return;
+    }
     const usual = innerHeight * 0.6;
-    if (height < usual * 0.6) {
+    if (now < usual * 0.6) {
       hooks.sheetFull(false);
       hooks.sheet(false);
-    } else hooks.sheetFull(height > usual * 1.2);
+    } else hooks.sheetFull(now > usual * 1.2);
   };
-  handle.addEventListener("pointerup", end);
-  handle.addEventListener("pointercancel", end);
+  sheet.addEventListener("pointerup", end);
+  sheet.addEventListener("pointercancel", end);
+  // a drag that started on the head isn't a click on it as well (the click comes right after the pointerup)
+  let quietUntil = 0;
+  sheet.addEventListener(
+    "pointerup",
+    () => {
+      if (dragging) quietUntil = performance.now() + 400;
+    },
+    true,
+  );
+  sheet.addEventListener(
+    "click",
+    (e) => {
+      if (performance.now() < quietUntil) {
+        quietUntil = 0;
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+    true,
+  );
 }
 
 /** Each layer opened on a phone gets a step in the history, so Back closes it (the latest first); one closed

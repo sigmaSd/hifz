@@ -83,6 +83,7 @@ export class MushafReader {
   #playing: number | null = null;
   #el: HTMLElement;
   #scroller: HTMLElement;
+  /** The verses the companion showed (open), highlighted until the page changes or the page is tapped. */
   #focus: [number, number] | null = null;
   #revealed = new Set<number>();
   #listeners: (() => void)[] = [];
@@ -93,7 +94,11 @@ export class MushafReader {
     this.#scroller = scroller;
     el.addEventListener("click", (e) => {
       const v = (e.target as HTMLElement).closest<HTMLElement>(".v");
+      // the companion's highlight (open) goes at the first tap on the page: it pointed, it was seen
+      const pointed = this.#focus !== null;
+      this.#focus = null;
       if (v) this.#tap(Number(v.dataset.i));
+      else if (pointed) this.#render();
     });
   }
 
