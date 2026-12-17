@@ -56,14 +56,17 @@ function uncover(page: HTMLElement, sheet: HTMLElement) {
       isPhone() && sheet.classList.contains("active") && !document.body.classList.contains("chat-max");
     const verses = open ? [...page.querySelectorAll<HTMLElement>(".v.selected, .v.focus")] : [];
     let next = 0;
+    // where the page is now, mid-move included (its translate is animated): what to take back off each
+    // position to have it unmoved
+    const now = -(Number(getComputedStyle(page).translate.split(" ")[1]?.replace("px", "")) || 0);
     if (verses.length > 0) {
       const tabs = document.querySelector<HTMLElement>(".tabs")?.offsetHeight ?? 0;
       const sheetTop = innerHeight - tabs - sheet.offsetHeight;
       const rects = verses.flatMap((v) => [...v.getClientRects()]);
       // where they'd be unmoved
-      const top = Math.min(...rects.map((r) => r.top)) + shift;
-      const bottom = Math.max(...rects.map((r) => r.bottom)) + shift;
-      const paneTop = page.parentElement!.getBoundingClientRect().top + shift;
+      const top = Math.min(...rects.map((r) => r.top)) + now;
+      const bottom = Math.max(...rects.map((r) => r.bottom)) + now;
+      const paneTop = page.parentElement!.getBoundingClientRect().top;
       next = Math.max(0, Math.min(bottom - (sheetTop - 12), top - paneTop - 4));
     }
     if (next === shift) return;
@@ -83,7 +86,9 @@ function uncover(page: HTMLElement, sheet: HTMLElement) {
   new MutationObserver(later).observe(sheet, { attributes: true, attributeFilter: ["class", "style"] });
   new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(later).observe(page, { childList: true, subtree: true, attributeFilter: ["class"] });
+  // again once the sheet, or the page, has stopped moving: measured mid-move, the sheet's height isn't its own yet
   sheet.addEventListener("transitionend", later);
+  page.addEventListener("transitionend", later);
   addEventListener("resize", later);
 }
 
