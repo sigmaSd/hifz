@@ -18,7 +18,8 @@
     "dist": "node tools/dist-check.ts && vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml",
     "appimage": "vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml --linux AppImage",
     "install-app": "vp run appimage && node tools/install.ts",
-    "install-dev": "node tools/install-dev.ts"
+    "install-dev": "node tools/install-dev.ts",
+    "android-dev": "vp build && vp pack && node vendor/nodeapk/src/cli.ts build . --dev --install"
   },
   "dependencies": {
     "@agentclientprotocol/claude-agent-acp": "^0.117.1",
@@ -46,6 +47,7 @@
     "id": "io.github.sigmasd.hifz",
     "name": "حفظ",
     "icon": "app/icon.png",
+    "devIcon": "app/icon-dev.png",
     "entry": "dist/app/android.mjs",
     "permissions": [
       "microphone"

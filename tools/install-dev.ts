@@ -37,7 +37,8 @@ exec node_modules/.bin/electron . "$@"
 await chmod(bin, 0o755);
 
 await mkdir(iconDir, { recursive: true });
-await copyFile(`${root}/app/icon.svg`, `${iconDir}/hifz.svg`);
+// the dev icon (orange, not green): never mistaken for an installed release
+await copyFile(`${root}/app/icon-dev.svg`, `${iconDir}/hifz.svg`);
 // only refresh an existing cache: creating one could hide icons other apps install later
 const hicolor = `${home}/.local/share/icons/hicolor`;
 if (
@@ -52,7 +53,7 @@ await writeFile(
   desktop,
   `[Desktop Entry]
 Type=Application
-Name=Hifz
+Name=Hifz Dev
 Comment=A Quran reader for memorizing, with an AI companion
 Exec=${bin} %U
 Icon=hifz

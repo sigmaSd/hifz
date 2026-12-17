@@ -111,6 +111,10 @@ last one. Before publishing, build again with `--unsigned` in another fresh clon
 put the signature on it: `python tools/fdroid-match.py hifz-<version>.apk unsigned.apk` (fdroidserver
 installed, apksigner on PATH). The APK goes to the release by hand: `gh release upload v<version> <apk>`.
 
+For working on it, `vp run android-dev` builds this checkout as **حفظ Dev** (`io.github.sigmasd.hifz.dev`,
+the orange icon, `app/icon-dev.png`, signed with nodeapk's debug key) and installs it on the phone connected
+through adb, beside the release app. The desktop's `vp run install-dev` uses the same orange icon.
+
 ## Updates, as the user sees them
 
 - **AppImage, Windows, macOS**: the app downloads a new version and checks its hash. The window then says
