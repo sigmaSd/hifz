@@ -60,7 +60,7 @@ Icon=hifz
 Terminal=false
 StartupWMClass=hifz
 Categories=Education;
-Keywords=quran;mushaf;hifz;memorize;qalun;
+Keywords=quran;mushaf;hifz;memorize;qalun;hafs;
 `,
 );
 console.log(`Hifz in the menu now runs ${root}:\n  ${bin}\n  ${desktop}`);

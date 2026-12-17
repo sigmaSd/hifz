@@ -7,10 +7,11 @@
 //
 // The companion is made afresh whenever what it's made from changes (the config, the Quran data the tools
 // read): the agents are stopped and the next message starts new ones, so nothing runs on old settings or an
-// old text.
+// old text. The config names the riwaya the reader shows (src/riwayat.ts), chosen from the page (/riwaya):
+// the companion's tools read that riwaya's mushaf.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, unwatchFile, watchFile } from "node:fs";
+import { existsSync, mkdirSync, statSync, unwatchFile, watchFile } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { homedir } from "node:os";
 import { listen as onTailnet, type TailnetListener } from "@sigmasd/tailnet";
@@ -21,19 +22,22 @@ import { chatServer, remote, speech, type AgentSpec, type ChatServer } from "@si
 import { libraryReader, type Library } from "../library.ts";
 import { shamelaTools } from "../shamela.ts";
 import type { Tool } from "@sigmasd/acp-chat/tools";
+import { FIRST, RIWAYAT, riwayaOf, type Riwaya } from "../riwayat.ts";
 import { serve } from "./node-http.ts";
 import {
   checkShamela,
   companionSetup,
   DICTATION_LANGUAGES,
   loadConfig,
+  riwayaIn,
   SPEECH_MODEL,
   SPEECH_SOURCES,
+  withRiwaya,
   type ToolCommand,
 } from "./setup.ts";
 import { libraryRoute } from "./library.ts";
 import { offlineRecitations } from "./offline.ts";
-import { LIBRARY_PORT, site, type SiteOptions } from "./site.ts";
+import { LIBRARY_PORT, site, type RiwayaState, type SiteOptions } from "./site.ts";
 
 export type HifzOptions = {
   /** The built page (app/ui/dist). */
@@ -44,8 +48,8 @@ export type HifzOptions = {
   data: string;
   /** The config (the classical library, a speech model). */
   configFile: string;
-  /** The Quran data the tools read: watched, so a new one starts the companion afresh. */
-  quranFile: string;
+  /** Each riwaya's mushaf, as the tools read it (its file watched: a new one starts the companion afresh). */
+  mushafs: Mushafs;
   /** What the guard's cookie must carry. */
   token: string;
   /** 0: any free port. */
@@ -76,8 +80,21 @@ export type HifzOptions = {
 
 export type Hifz = { port: number; describe(): string; close(): void };
 
+/**
+ * Where each riwaya's mushaf is (the built data the tools and the page read), and whether it's there: the
+ * desktop and Android apps' data folder (src/data.ts dataFolder), which can fetch and build one that isn't
+ * (`prepare`), or the checkout's app/ui/public (tools/build-data.ts builds them).
+ */
+export type Mushafs = {
+  quranFile(riwaya: Riwaya): string;
+  ready(riwaya: Riwaya): boolean;
+  prepare?(riwaya: Riwaya, say?: (line: string) => void): Promise<void>;
+};
+
 type Companion = {
   chat: ChatServer;
+  /** The riwaya its tools read. */
+  riwaya: Riwaya;
   library: string | undefined;
   /** The library to read in the page (opened read-only here too): its books, and the passages cited. */
   books: Library | null;
@@ -97,8 +114,15 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
   const themes = join(options.data, "themes");
   mkdirSync(themes, { recursive: true });
 
+  /** The riwaya the config names, when its mushaf is here; else the first. */
+  const reading = (): Riwaya => {
+    const chosen = riwayaIn(loadConfig(options.configFile));
+    return options.mushafs.ready(chosen) ? chosen : FIRST;
+  };
+
   function companion(): Companion {
     const config = loadConfig(options.configFile);
+    const riwaya = reading();
     const missing = config.shamela ? checkShamela(config.shamela) : null;
     if (missing)
       throw new Error(
@@ -119,8 +143,9 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       cwd: work,
       // no library here: the computer's, its tools through Hifz there (the Android app)
       setup: companionSetup(
-        config,
+        { ...config, riwaya: riwaya.id },
         options.tools,
+        options.mushafs.quranFile(riwaya),
         config.shamela ? null : (options.remoteLibrary?.() ?? null),
       ),
       ...(!dictation && options.android
@@ -167,6 +192,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     let tools: Tool[] | null = null;
     return {
       chat,
+      riwaya,
       tools: () => (databases.length >= 2 ? (tools ??= shamelaTools(databases[0], databases[1])) : null),
       library: config.shamela,
       books: databases.length >= 2 ? libraryReader(databases[0], databases[1], databases[2] ?? null) : null,
@@ -180,6 +206,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
 
   const describe = (c: Companion) =>
     [
+      `Riwaya: ${c.riwaya.name.en}`,
       c.library ? `Classical library: ${c.library}` : `No classical library (${options.configFile})`,
       c.speech
         ? `Dictation: ${c.speech}${existsSync(c.speech) ? "" : " (not downloaded yet: the microphone offers it)"}`
@@ -190,26 +217,59 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
             : "No dictation here",
     ].join("\n");
 
-  let current = companion();
   const watched = [
     [options.configFile, "The config"],
-    [options.quranFile, "The Quran data"],
+    ...RIWAYAT.map((riwaya) => [options.mushafs.quranFile(riwaya), `${riwaya.name.en}'s Quran data`] as const),
   ] as const;
+  /** Each watched file's mtime (0: not there), as the companion was made from them. */
+  const stamps = () =>
+    new Map<string, number>(watched.map(([file]) => [file, statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0]));
+  let seen = stamps();
+  let current = companion();
+  /** The companion made again, on what's there now. */
+  const afresh = (what: string) => {
+    try {
+      const files = stamps();
+      const fresh = companion();
+      const old = current;
+      current = fresh;
+      seen = files;
+      old.close();
+      say(`${what} changed: the companion starts afresh. ${describe(fresh)}`);
+    } catch (error) {
+      say(`${what} changed, but the companion keeps its setup: ${(error as Error).message}`);
+    }
+  };
   for (const [file, what] of watched) {
     // polled: it notices a file that appears, is replaced or goes, as editors and the build do
     watchFile(file, { interval: 1500 }, (now, before) => {
       if (now.mtimeMs === before.mtimeMs && now.size === before.size) return;
-      try {
-        const fresh = companion();
-        const old = current;
-        current = fresh;
-        old.close();
-        say(`${what} changed: the companion starts afresh. ${describe(fresh)}`);
-      } catch (error) {
-        say(`${what} changed, but the companion keeps its setup: ${(error as Error).message}`);
-      }
+      // what the companion was made from already (a riwaya chosen here), or another riwaya's text: nothing new
+      if (now.mtimeMs === seen.get(file)) return;
+      if (file !== options.configFile && file !== options.mushafs.quranFile(current.riwaya)) return;
+      afresh(what);
     });
   }
+
+  // the riwaya the reader reads, chosen in the page's settings: fetched first if it isn't here (the desktop
+  // app's), then named in the config; the companion starts afresh on its text, and the page loads again
+  const riwayat = {
+    state: (): RiwayaState => ({
+      current: current.riwaya.id,
+      ready: RIWAYAT.filter((r) => options.mushafs.ready(r)).map((r) => r.id),
+      canFetch: options.mushafs.prepare !== undefined,
+    }),
+    async choose(id: string) {
+      const riwaya = riwayaOf(id);
+      if (!riwaya) throw new Error(`No riwaya ${id}`);
+      if (!options.mushafs.ready(riwaya)) {
+        if (!options.mushafs.prepare) throw new Error(`${riwaya.name.en}'s mushaf isn't here`);
+        await options.mushafs.prepare(riwaya, say);
+      }
+      withRiwaya(options.configFile, riwaya);
+      afresh("The riwaya");
+    },
+  };
 
   // the classical library set up from the page, where it isn't: into the config's folder if it names one,
   // else ~/Shamela (the desktop app lets the user pick another); the server opens it once it's named
@@ -257,6 +317,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     ...(options.android ? { android: options.android } : {}),
     ...(options.remoteLibrary ? { remoteLibrary: options.remoteLibrary } : {}),
     offline,
+    riwayat,
   });
 
   // the books for the user's phone: its Hifz has no library of its own (shell/android/main.ts)

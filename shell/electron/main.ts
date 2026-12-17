@@ -3,9 +3,10 @@
 // here, in the window's session). All the Electron code is in this folder; the rest of hifz doesn't know it's
 // there, and the checkout still runs in a browser (app/serve.ts).
 //
-// The first launch fetches the mushaf (the King Fahd Complex's text and font, 2.9 MB, checked against pinned
-// checksums: src/data.ts) into the data folder: it isn't in the installer, as it isn't in the repository. The
-// recitations' timings come the first time the player needs each.
+// The first launch fetches the mushaf (the King Fahd Complex's text and font for the riwaya read, Qalun's
+// until another is chosen, checked against pinned checksums: src/data.ts) into the data folder: it isn't in the
+// installer, as it isn't in the repository. Another riwaya comes when it's chosen in the page's settings, the
+// recitations' timings the first time the player needs each.
 //
 //   --dev        print a link that opens the page in a normal browser (testing)
 //   --no-window  start without the window (testing, screenshots; Ctrl+C stops it)
@@ -19,7 +20,9 @@ import { findProgram } from "@sigmasd/acp-chat";
 import { app, BrowserWindow, dialog, Menu, session, shell } from "electron";
 import { dataFolder } from "../../src/data.ts";
 import { RECITERS } from "../../src/recitation.ts";
+import type { Riwaya } from "../../src/riwayat.ts";
 import { startHifz, type Hifz } from "../../src/server/hifz.ts";
+import { loadConfig, riwayaIn } from "../../src/server/setup.ts";
 import { steadyPort } from "../../src/server/port.ts";
 import { AS_NODE, desktopAgents } from "./agents.ts";
 import { appMenu } from "./menu.ts";
@@ -78,13 +81,13 @@ function journal() {
 }
 
 /** A small window saying what the first launch is doing, in both of the page's languages. */
-function waitingWindow(): BrowserWindow {
+function waitingWindow(riwaya: Riwaya): BrowserWindow {
   const dark = background() !== "#f6f4ee";
   const html = `<!doctype html><meta charset="utf-8"><title>Hifz</title>
 <body style="margin:0;height:100vh;display:grid;place-content:center;gap:10px;text-align:center;font:15px/1.6 system-ui,sans-serif;background:${background()};color:${dark ? "#e6e8e3" : "#1f2421"}">
 <div dir="rtl" style="font-size:18px">جارٍ تحميل المصحف لأول مرة…</div>
 <div>Fetching the mushaf, the first time…</div>
-<div style="opacity:.65;font-size:13px">2.9 MB · King Fahd Complex, Qalun 'an Nafi'</div></body>`;
+<div style="opacity:.65;font-size:13px">King Fahd Complex · ${riwaya.name.en} · <span dir="rtl">${riwaya.name.ar}</span></div></body>`;
   const win = new BrowserWindow({
     width: 460,
     height: 220,
@@ -100,10 +103,14 @@ function waitingWindow(): BrowserWindow {
 }
 
 /** The mushaf fetched and built, asked again until it is or the user gives up (then hifz quits). */
-async function fetchMushaf(data: ReturnType<typeof dataFolder>, waiting: BrowserWindow | null) {
+async function fetchMushaf(
+  data: ReturnType<typeof dataFolder>,
+  riwaya: Riwaya,
+  waiting: BrowserWindow | null,
+) {
   for (;;) {
     try {
-      await data.prepare(console.log);
+      await data.prepare(riwaya, console.log);
       return true;
     } catch (error) {
       console.error(error);
@@ -138,11 +145,15 @@ async function main() {
   );
 
   const userData = app.getPath("userData");
-  const data = dataFolder(userData, join(APP_DIR, "data", "tanzil"));
+  // a page built with the mushafs in it (from a checkout that has them: tools/build-data.ts) reads its own
+  const page = join(APP_DIR, "app", "ui", "dist");
+  const data = dataFolder(userData, join(APP_DIR, "data", "tanzil"), page);
+  const configFile = join(userData, "config.json");
   let waiting: BrowserWindow | null = null;
-  if (!data.ready()) {
-    waiting = NO_WINDOW ? null : waitingWindow();
-    if (!(await fetchMushaf(data, waiting))) {
+  const riwaya = riwayaIn(loadConfig(configFile));
+  if (!data.ready(riwaya)) {
+    waiting = NO_WINDOW ? null : waitingWindow(riwaya);
+    if (!(await fetchMushaf(data, riwaya, waiting))) {
       quitting = true;
       app.quit();
       return;
@@ -154,19 +165,19 @@ async function main() {
   let hifz: Hifz;
   try {
     hifz = await startHifz({
-      page: join(APP_DIR, "app", "ui", "dist"),
+      page,
       more: data.web,
       data: userData,
-      configFile: join(userData, "config.json"),
-      quranFile: data.quranFile,
+      configFile,
+      mushafs: data,
       token,
       port: await steadyPort(join(userData, "port")),
       agents: () => desktopAgents(SCRIPTS, userData),
-      // the tool servers, bundled, on Electron's Node; the Quran's in the data folder
+      // the tool servers, bundled, on Electron's Node (the Quran's in the data folder: the server says which)
       tools: (script) => ({
         command: process.execPath,
         args: [join(SCRIPTS, `${script}.mjs`)],
-        env: { ...AS_NODE, HIFZ_QURAN: data.quranFile },
+        env: { ...AS_NODE },
       }),
       // dictation (transcribe.cpp), when the speech model is there: acp-chat forks its engine on Electron as
       // Node, and it decodes recordings with the user's ffmpeg, found where installers put it

@@ -47,9 +47,9 @@ for (let index = 0; index < argv.length; index++) {
   }
 }
 
-const quran = new Quran(
-  JSON.parse(readFileSync(`${root}app/ui/public/quran/quran.json`, "utf8")) as QuranData,
-);
+// the questions are about the Qalun mushaf, its verse numbers
+const quranFile = `${root}app/ui/public/quran/qalun.json`;
+const quran = new Quran(JSON.parse(readFileSync(quranFile, "utf8")) as QuranData);
 const check = quoteChecker(quran);
 const { questions } = JSON.parse(readFileSync(`${root}eval/questions.json`, "utf8")) as {
   questions: Question[];
@@ -139,7 +139,7 @@ const spec = specs[options.agent as keyof typeof specs]({
 });
 const agent = await Agent.start(spec, {
   cwd: work,
-  setup: companionSetup(config, checkoutTools(root)),
+  setup: companionSetup({ ...config, riwaya: "qalun" }, checkoutTools(root), quranFile),
 });
 console.log(`${agent.name}${options.model ? ` \u00B7 ${options.model}` : ""}: ${asked.length} questions\n`);
 

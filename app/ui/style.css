@@ -1,10 +1,5 @@
 /* The one stylesheet: an app shell (only the panes scroll), the mushaf page, the chat panel's colours. Light and dark follow
    the system. */
-@font-face {
-  font-family: "KFGQPC Qaloon";
-  src: url("/fonts/qalun.ttf") format("truetype");
-  font-display: swap;
-}
 /* Characters the books use that a phone's fonts may not draw (Android 16 has neither): the honorific ligatures (ﷺ, and
    the ones Unicode 14 added, such as U+FDFF "azza wa jall") and Shamela's page brackets. Each file is only these
    characters, cut from Fedora's Noto Naskh Arabic (weight 400) and STIX Two Math with pyftsubset: fonts/OFL.txt. */
@@ -32,8 +27,9 @@
   --mark: #fbeec0;
   --hidden: #ddd8ca;
   --danger: #b42318;
-  /* the King Fahd Complex's Qalun font, made for this text (its marks); Amiri Quran for any other Arabic */
-  --ar: "KFGQPC Qaloon", "Amiri Quran", "Amiri", serif;
+  /* the King Fahd Complex's font of the riwaya read, made for its text (its marks: app/ui/riwaya.ts loads it);
+     Amiri Quran for any other Arabic */
+  --ar: "Hifz Mushaf", "Amiri Quran", "Amiri", serif;
   --ui: "Hifz Marks", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -396,7 +392,7 @@ button.primary {
   color: var(--muted);
 }
 
-/* A menu from the bar (the mushaf's style: app/ui/themes.ts), under its end */
+/* A menu from the bar (the settings: app/ui/themes.ts), under its end */
 .menu {
   position: absolute;
   z-index: 20;
@@ -439,6 +435,12 @@ button.primary {
 .save-menu {
   position: fixed;
   width: 18rem;
+}
+.menu-heading {
+  margin: 6px 10px 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
 }
 .menu-hint {
   margin: 4px 10px;

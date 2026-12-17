@@ -1,4 +1,4 @@
-// Checks the Arabic the companion writes against the verified text (the riwaya of Qalun). Its tools return verses exactly, but the
+// Checks the Arabic the companion writes against the verified text (of the chat's riwaya). Its tools return verses exactly, but the
 // model writes its answer itself: it may retype a verse rather than copy it (seen on 1 December 2026, the
 // same letters with one encoded differently), or quote one from memory. acp-chat's panel hands each
 // right-to-left passage of a finished answer to `quoteChecker`, and shows the verdict beside it.
@@ -17,6 +17,7 @@ import type { Verdict } from "@sigmasd/acp-chat/element";
 import { UI_SOURCE } from "../app/ui/strings.ts";
 import { fill } from "./i18n.ts";
 import { normalizeArabic, type Quran } from "./quran.ts";
+import { FIRST, riwayaOf } from "./riwayat.ts";
 import { chunkWith } from "./shamela.ts";
 
 /** Pause marks (\u06D6 \u06D7 \u06D8 \u06D9 \u06DA \u06DB \u06DC), \u06DE and \u06E9: signs for recitation, not part of the words. */
@@ -55,6 +56,7 @@ export function quoteChecker(
   quran: Quran,
   say: Say = english,
 ): (passage: string, sources: string[]) => Verdict | null {
+  const riwaya = riwayaOf(quran.data.riwaya) ?? FIRST;
   let verses: string[] | null = null;
   let skeletons: [string, string][] | null = null;
 
@@ -172,7 +174,7 @@ export function quoteChecker(
       // the mark alone: the answer gives the reference itself, nearly always; the title says which
       note: unmarked ? say("quoteNoMarks") : "",
       href: `#v=${first}`,
-      title: `${verified.map(refs).join(", ")} \u2014 ${say(unmarked ? "quoteNoMarksTitle" : "quoteExactTitle")}`,
+      title: `${verified.map(refs).join(", ")} \u2014 ${say(unmarked ? "quoteNoMarksTitle" : "quoteExactTitle", { riwaya: riwaya.name.en })}`,
     };
   };
 }

@@ -70,7 +70,32 @@ msgctxt "language"
 msgid "Language"
 msgstr "اللغة"
 
-#. A menu in the bar: how the mushaf page looks (plain, or like a printed mushaf)
+#. A menu in the bar: the riwaya the mushaf is in, and how its page looks
+msgctxt "settings"
+msgid "Settings"
+msgstr "الإعدادات"
+
+#. In the settings menu, the heading over the readings to choose from (Qalun 'an Nafi', Hafs 'an Asim): the riwaya the mushaf is in
+msgctxt "riwaya"
+msgid "Riwaya"
+msgstr "الرواية"
+
+#. In the settings menu, while a riwaya's mushaf is downloaded the first time it's chosen; {riwaya} is its name (Hafs 'an Asim)
+msgctxt "riwayaFetching"
+msgid "Fetching {riwaya}…"
+msgstr "جارٍ تحميل رواية {riwaya}…"
+
+#. In the settings menu; {riwaya} is the name of a riwaya (Hafs 'an Asim)
+msgctxt "riwayaFailed"
+msgid "{riwaya} couldn't be fetched. Are you online?"
+msgstr "تعذّر تحميل رواية {riwaya}. هل أنت متصل بالإنترنت؟"
+
+#. In the settings menu, beside a riwaya that can't be chosen: its mushaf isn't on this computer, and can't be fetched from here
+msgctxt "riwayaMissing"
+msgid "Not on this computer"
+msgstr "غير موجودة على هذا الحاسوب"
+
+#. In the settings menu, the heading over the styles: how the mushaf page looks (plain, or like a printed mushaf)
 msgctxt "theme"
 msgid "Mushaf style"
 msgstr "مظهر المصحف"
@@ -728,10 +753,10 @@ msgctxt "sourceNoteOriginal"
 msgid "From the copy of al-Maktaba al-Shamela on this computer, in the books' own spelling."
 msgstr "من نسخة المكتبة الشاملة على هذا الحاسوب، بنص الكتب كما كُتب."
 
-#. The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); Qalun 'an Nafi' is the mushaf's riwaya
+#. The tooltip of ✓ beside a verse quoted in an answer, after its reference (2:255 — …); {riwaya} is the mushaf's riwaya (Qalun 'an Nafi')
 msgctxt "quoteExactTitle"
-msgid "letter for letter as in the verified text (Qalun 'an Nafi')."
-msgstr "حرفًا بحرف كما في النص الموثق (رواية قالون عن نافع)."
+msgid "letter for letter as in the verified text ({riwaya})."
+msgstr "حرفًا بحرف كما في النص الموثق (رواية {riwaya})."
 
 #. Beside a verse quoted without its vowel marks (after ✓)
 msgctxt "quoteNoMarks"

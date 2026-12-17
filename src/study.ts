@@ -7,6 +7,9 @@
 //   recent   pages memorized in the last RECENT_DAYS days: every day, until they settle
 //   old      older pages whose review is due: each good review doubles the wait (up to MAX_DAYS), a hard one
 //            brings it back to tomorrow, and a slip in a test does too
+//
+// Each riwaya has a study of its own: its pages hold other verses than another's, and a slip's verse is
+// numbered in its mushaf.
 
 export type PageState = {
   /** The day it was memorized (YYYY-MM-DD, local). */
@@ -22,12 +25,19 @@ export type PageState = {
 
 export type Slip = { index: number; page: number; day: string };
 
-export type Study = { version: 1; pages: Record<string, PageState>; slips: Slip[] };
+export type Study = {
+  version: 1;
+  /** The riwaya whose mushaf its pages and verses are (src/riwayat.ts): kept since Hifz has riwayat, the first
+   *  one's when it isn't. */
+  riwaya?: string;
+  pages: Record<string, PageState>;
+  slips: Slip[];
+};
 
 export const RECENT_DAYS = 7;
 export const MAX_DAYS = 90;
 
-export const emptyStudy = (): Study => ({ version: 1, pages: {}, slips: [] });
+export const emptyStudy = (riwaya: string): Study => ({ version: 1, riwaya, pages: {}, slips: [] });
 
 /** A local date as YYYY-MM-DD. */
 export function dayOf(date: Date): string {
@@ -125,13 +135,19 @@ export function todays(
   return { next, recent: recent.sort((a, b) => a - b), old: old.sort((a, b) => a - b) };
 }
 
-/** Reads what the browser kept; anything unreadable starts afresh. */
-export function parseStudy(text: string | null): Study {
+/**
+ * Reads what the browser kept for the riwaya (`first`: whether it's the one studies from before Hifz had
+ * riwayat belong to); anything unreadable, or another riwaya's, starts afresh.
+ */
+export function parseStudy(text: string | null, riwaya: string, first: boolean): Study {
   try {
     const study = JSON.parse(text ?? "") as Partial<Study>;
-    if (study?.version === 1 && study.pages && Array.isArray(study.slips)) return study as Study;
+    if (study?.version === 1 && study.pages && Array.isArray(study.slips)) {
+      const of = study.riwaya ?? (first ? riwaya : undefined);
+      if (of === riwaya) return { ...(study as Study), riwaya };
+    }
   } catch {
     // nothing kept, or not ours
   }
-  return emptyStudy();
+  return emptyStudy(riwaya);
 }

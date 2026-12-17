@@ -1,14 +1,15 @@
-// The Quran as the app knows it: the verified text of the riwaya of Qalun 'an Nafi' (loaded from quran.json,
-// built by tools/build-data.ts from the King Fahd Complex's data) and everything computed from it — references, pages, search, similar verses.
+// The Quran as the app knows it: the verified text of one riwaya (src/riwayat.ts; loaded from its
+// quran/<riwaya>.json, built by tools/build-data.ts from the King Fahd Complex's data) and everything computed
+// from it — references, pages, search, similar verses. Verse numbers and indexes are that riwaya's own.
 // Pure and synchronous, so the page and the tests use the same code; the companion's tools (src/companion.ts)
 // answer from here, never from the model's memory.
 
-/** What quran.json holds. Verses are numbered 0–6235 in mushaf order ("index"). */
+/** What quran/<riwaya>.json holds. Verses are numbered from 0 in mushaf order ("index"). */
 export interface QuranData {
   source: string;
-  /** Whose reading this text is: "Qalun 'an Nafi'". */
+  /** Whose reading this text is: its id in src/riwayat.ts ("qalun", "hafs"). */
   riwaya: string;
-  /** The basmala as this mushaf writes it, shown above every sura but At-Tawba (not a verse in this count). */
+  /** The basmala as this mushaf writes it, shown above every sura but At-Tawba (and a sura it's a verse of). */
   basmala: string;
   suras: { start: number; ayas: number; name: string; tname: string; ename: string; type: string }[];
   /** First verse of each of the 604 pages of the mushaf, as [sura, aya]. */
@@ -194,9 +195,23 @@ export class Quran {
     return out;
   }
 
-  /** The verse's text for display, and whether the basmala goes above it (each sura's start but At-Tawba's). */
+  /**
+   * The verse's text for display, and whether the basmala goes above it: each sura's start that's printed
+   * under one, all but At-Tawba's (and Al-Fatiha's in a count where its basmala is its first verse).
+   */
   display(v: Verse): { basmala: boolean; text: string } {
-    return { basmala: v.aya === 1 && v.sura !== 9, text: v.text };
+    return { basmala: v.aya === 1 && this.#basmalaAbove().has(v.sura), text: v.text };
+  }
+
+  #underBasmala: Set<number> | null = null;
+  #basmalaAbove(): Set<number> {
+    if (this.#underBasmala) return this.#underBasmala;
+    const out = new Set<number>();
+    const all = this.data.lines.flat();
+    all.forEach((line, k) => {
+      if (typeof line === "object" && !Array.isArray(line) && all[k + 1] === "basmala") out.add(line.sura);
+    });
+    return (this.#underBasmala = out);
   }
 
   /** Verses whose letters contain the query (diacritics, hamza shapes and spacing ignored), in mushaf order. */

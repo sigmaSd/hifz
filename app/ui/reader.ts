@@ -10,8 +10,10 @@
 import { arabicDigits, type Quran } from "../../src/quran.ts";
 import { isArabic, num, t } from "./i18n.ts";
 import type { TestMode } from "../../src/companion.ts";
+import { FIRST, riwayaOf, storageKey, type Riwaya } from "../../src/riwayat.ts";
 
-const KEY = "hifz.page";
+/** Where the page read is kept: each riwaya its own (its pages aren't the other's). */
+const keyOf = (riwaya: Riwaya) => storageKey("hifz.page", riwaya);
 
 /** "The first juz'" … "the thirtieth", as a printed mushaf heads its pages. */
 const JUZ = [
@@ -54,18 +56,18 @@ const element = (tag: string, className: string, text = "") => {
   return el;
 };
 
-const remember = (page: number) => {
+const remember = (riwaya: Riwaya, page: number) => {
   try {
-    localStorage.setItem(KEY, String(page));
+    localStorage.setItem(keyOf(riwaya), String(page));
   } catch {
     /* storage blocked: the page just won't be remembered */
   }
 };
 
-/** The last page read, or 1. */
-export function rememberedPage(): number {
+/** The last page read in the riwaya's mushaf, or 1. */
+export function rememberedPage(riwaya: Riwaya): number {
   try {
-    const n = Number(localStorage.getItem(KEY));
+    const n = Number(localStorage.getItem(keyOf(riwaya)));
     return n >= 1 && n <= 604 ? n : 1;
   } catch {
     return 1;
@@ -74,6 +76,8 @@ export function rememberedPage(): number {
 
 export class MushafReader {
   readonly quran: Quran;
+  /** Whose reading the mushaf is (src/riwayat.ts). */
+  readonly riwaya: Riwaya;
   page = 1;
   mode: TestMode = "show";
   /** Verse index the user selected, or null. */
@@ -89,6 +93,7 @@ export class MushafReader {
 
   constructor(quran: Quran, el: HTMLElement, scroller: HTMLElement) {
     this.quran = quran;
+    this.riwaya = riwayaOf(quran.data.riwaya) ?? FIRST;
     this.#el = el;
     this.#scroller = scroller;
     el.addEventListener("click", (e) => {
@@ -109,7 +114,7 @@ export class MushafReader {
       this.#focus = null;
     }
     this.page = page;
-    remember(page);
+    remember(this.riwaya, page);
     this.#render();
     if (scroll === "top") this.#scroller.scrollTop = 0;
   }
@@ -264,7 +269,7 @@ export class MushafReader {
       span.append(cover);
     }
     if (last) {
-      // the verse's end and its number, as the Complex's text writes them (the Qalun font draws the ornament)
+      // the verse's end and its number, as the Complex's text writes them (the riwaya's font draws the ornament)
       const { aya } = this.quran.ref(index);
       span.append(element("span", "num", `\u00A0\u06DD${arabicDigits(aya)}`));
     }

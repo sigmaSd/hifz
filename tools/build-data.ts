@@ -1,24 +1,36 @@
-// Turns the mushaf's verified text into the one JSON file the page loads (app/ui/public/quran/quran.json,
-// generated, not committed), and puts its font beside it (app/ui/public/fonts/): src/data.ts buildQuran.
-// The text is the King Fahd Complex's Qalun package (data/kfgqpc/, fetched by tools/fetch-qalun.ts), the sura
-// names Tanzil's (data/tanzil). Run by `pnpm start` / `pnpm ui`; on its own: `node tools/build-data.ts`.
+// Turns each riwaya's verified text into the one JSON file the page loads for it (app/ui/public/quran/<id>.json,
+// generated, not committed), and puts its font beside it (app/ui/public/fonts/<id>.ttf): src/data.ts
+// buildQuran. The texts are the King Fahd Complex's packages (data/kfgqpc/, fetched by
+// tools/fetch-mushaf.ts), the sura names Tanzil's (data/tanzil). Run by `pnpm start` / `pnpm ui`; on its own:
+// `node tools/build-data.ts`. A riwaya whose package isn't here is left out, but the first (Qalun) is needed.
 
 import { fileURLToPath } from "node:url";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { buildQuran, QALUN_ZIP, qalunFont } from "../src/data.ts";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { buildQuran, packageFile, packageFont } from "../src/data.ts";
+import { FIRST, RIWAYAT } from "../src/riwayat.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const zip = `${root}data/kfgqpc/${QALUN_ZIP}`;
-if (!existsSync(zip)) {
-  console.error("The Qalun text isn't here yet: run `node tools/fetch-qalun.ts` first.");
-  process.exit(1);
-}
+const out = `${root}app/ui/public`;
+mkdirSync(`${out}/quran`, { recursive: true });
+mkdirSync(`${out}/fonts`, { recursive: true });
+// what this wrote before Hifz had riwayat
+rmSync(`${out}/quran/quran.json`, { force: true });
 
-const data = buildQuran(zip, `${root}data/tanzil`);
-mkdirSync(`${root}app/ui/public/quran`, { recursive: true });
-writeFileSync(`${root}app/ui/public/quran/quran.json`, JSON.stringify(data));
-mkdirSync(`${root}app/ui/public/fonts`, { recursive: true });
-writeFileSync(`${root}app/ui/public/fonts/qalun.ttf`, qalunFont(zip));
-console.log(
-  `quran.json: ${data.riwaya}, ${data.suras.length} suras, ${data.pages.length} pages, ${data.uthmani.length} verses`,
-);
+for (const riwaya of RIWAYAT) {
+  const zip = `${root}data/kfgqpc/${packageFile(riwaya)}`;
+  if (!existsSync(zip)) {
+    const say = `${riwaya.name.en}: ${packageFile(riwaya)} isn't here yet: run \`node tools/fetch-mushaf.ts\` first.`;
+    if (riwaya === FIRST) {
+      console.error(say);
+      process.exit(1);
+    }
+    console.warn(`${say} Left out.`);
+    continue;
+  }
+  const data = buildQuran(riwaya, zip, `${root}data/tanzil`);
+  writeFileSync(`${out}/quran/${riwaya.id}.json`, JSON.stringify(data));
+  writeFileSync(`${out}/fonts/${riwaya.id}.ttf`, packageFont(zip));
+  console.log(
+    `${riwaya.id}.json: ${riwaya.name.en}, ${data.suras.length} suras, ${data.pages.length} pages, ${data.uthmani.length} verses`,
+  );
+}

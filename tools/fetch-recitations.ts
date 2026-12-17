@@ -3,9 +3,9 @@
 // committed). The audio itself streams from mp3quran's CDN when played: one file per sura, and the player
 // plays a verse by seeking to its timing (src/recitation.ts).
 //
-// Why these three: mp3quran.net is the one source found (December 2026) with Qalun 'an Nafi' recordings by
-// known reciters and per-verse timings in Qalun's own numbering, checked against the mushaf (src/data.ts
-// fetchTimings).
+// Each riwaya's reciters are in src/riwayat.ts; their timings are checked against that riwaya's mushaf
+// (src/data.ts fetchTimings), whose text must be built first (tools/build-data.ts): a riwaya whose isn't is
+// left out.
 //
 //   --if-missing   do nothing when every reciter's file is already there (what `pnpm start` runs)
 
@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fetchTimings } from "../src/data.ts";
 import { RECITERS } from "../src/recitation.ts";
 import type { QuranData } from "../src/quran.ts";
+import { RIWAYAT } from "../src/riwayat.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const out = `${root}app/ui/public/recitations`;
@@ -29,12 +30,20 @@ process.on("uncaughtException", (error) => {
   process.exit(ifMissing ? 0 : 1);
 });
 
-const quran = JSON.parse(readFileSync(`${root}app/ui/public/quran/quran.json`, "utf8")) as QuranData;
 mkdirSync(out, { recursive: true });
-for (const reciter of RECITERS) {
-  const timings = await fetchTimings(quran, reciter);
-  writeFileSync(file(reciter.id), JSON.stringify(timings));
-  console.log(
-    `${reciter.id}: 114 suras, ${timings.suras.reduce((n, s) => n + s.length / 2, 0)} verses timed`,
-  );
+for (const riwaya of RIWAYAT) {
+  const text = `${root}app/ui/public/quran/${riwaya.id}.json`;
+  if (!existsSync(text)) {
+    console.warn(`${riwaya.name.en}: its mushaf isn't built (node tools/build-data.ts): its reciters left out`);
+    continue;
+  }
+  const quran = JSON.parse(readFileSync(text, "utf8")) as QuranData;
+  for (const reciter of riwaya.reciters) {
+    if (ifMissing && existsSync(file(reciter.id))) continue;
+    const timings = await fetchTimings(quran, reciter);
+    writeFileSync(file(reciter.id), JSON.stringify(timings));
+    console.log(
+      `${reciter.id}: 114 suras, ${timings.suras.reduce((n, s) => n + s.length / 2, 0)} verses timed`,
+    );
+  }
 }

@@ -201,3 +201,37 @@ test("site: the reader's own mushaf styles, listed and served from their folder,
   // with no folder: no styles of one's own
   expect(await (await get("/user-themes/")).json()).toEqual({ folder: null, themes: [], canShow: false });
 });
+
+test("site: the riwaya read, and another chosen", async () => {
+  let current = "qalun";
+  const chosen: string[] = [];
+  const withRiwayat = site({
+    folder: join(folder, "page"),
+    token,
+    port: 8787,
+    chat: async () => null,
+    riwayat: {
+      state: () => ({ current, ready: ["qalun"], canFetch: true }),
+      async choose(id) {
+        if (id === "warsh") throw new Error("No riwaya warsh");
+        chosen.push(id);
+        current = id;
+      },
+    },
+  });
+  const ask = (init: RequestInit = {}) =>
+    withRiwayat(
+      new Request("http://127.0.0.1:8787/riwaya", {
+        ...init,
+        headers: { host: "127.0.0.1:8787", cookie: `hifz-token=${token}`, origin: "http://127.0.0.1:8787" },
+      }),
+    );
+  expect(await (await ask()).json()).toEqual({ current: "qalun", ready: ["qalun"], canFetch: true });
+  const post = (body: unknown) => ask({ method: "POST", body: JSON.stringify(body) });
+  expect(await (await post({ id: "hafs" })).json()).toMatchObject({ current: "hafs" });
+  expect(chosen).toEqual(["hafs"]);
+  const refused = await post({ id: "warsh" });
+  expect(refused.status).toBe(502);
+  expect(await refused.json()).toEqual({ error: "No riwaya warsh" });
+  expect((await post({})).status).toBe(400);
+});

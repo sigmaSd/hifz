@@ -6,8 +6,6 @@
     <meta name="color-scheme" content="light dark" />
     <title>حفظ</title>
     <link rel="stylesheet" href="./style.css" />
-    <!-- the mushaf's font, asked for at once: its first page waits for it (app/ui/main.ts) -->
-    <link rel="preload" href="/fonts/qalun.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -78,16 +76,16 @@
         data-t-title="library"
         hidden
       ></button>
-      <!-- the mushaf's style (app/ui/themes.ts) -->
+      <!-- the settings: the riwaya, the mushaf's style (app/ui/themes.ts) -->
       <button
         id="theme"
         class="icon"
-        data-icon="palette"
+        data-icon="settings"
         aria-haspopup="menu"
         aria-controls="themes"
         aria-expanded="false"
-        data-t-label="theme"
-        data-t-title="theme"
+        data-t-label="settings"
+        data-t-title="settings"
       ></button>
       <button id="lang" class="icon lang" data-icon="language" data-t-title="language">
         <span id="lang-name"></span>
@@ -106,7 +104,7 @@
       <div id="picker-list" class="picker-list" role="listbox"></div>
     </div>
 
-    <div id="themes" class="menu" role="menu" data-t-label="theme" hidden></div>
+    <div id="themes" class="menu" role="menu" data-t-label="settings" hidden></div>
 
     <main class="split">
       <aside id="study" class="study" hidden data-t-label="study"></aside>

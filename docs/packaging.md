@@ -100,7 +100,7 @@ Release builds come from a fresh clone (a checkout's leftovers in `app/ui/public
 
 ```bash
 git clone --recursive https://github.com/sigmaSd/hifz.git && cd hifz
-pnpm install --frozen-lockfile && node tools/fetch-qalun.ts && node tools/build-data.ts
+pnpm install --frozen-lockfile && node tools/fetch-mushaf.ts && node tools/build-data.ts
 pnpm exec vp build && pnpm exec vp pack
 NODEAPK_KEYSTORE_PASSWORD=… node vendor/nodeapk/src/cli.ts build . --keystore ~/dev/sign-keys/hifz/hifz.keystore \
   --out hifz-<version>.apk

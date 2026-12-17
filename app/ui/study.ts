@@ -16,9 +16,8 @@ import {
   unmemorize,
   type Study,
 } from "../../src/study.ts";
+import { FIRST, storageKey } from "../../src/riwayat.ts";
 import type { MushafReader } from "./reader.ts";
-
-const KEY = "hifz.study";
 export type Tab = "today" | "page" | "mistakes";
 const TABS: [Tab, Key][] = [
   ["today", "today"],
@@ -51,6 +50,8 @@ export class StudyPanel {
   #el: HTMLElement;
   #toggle: HTMLButtonElement;
   #tab: Tab = "today";
+  /** Where the study is kept: the riwaya's. */
+  #key: string;
   /** Similar verses of each page, once worked out (it takes a moment the first time). */
   #similar = new Map<number, HTMLElement>();
 
@@ -59,13 +60,15 @@ export class StudyPanel {
     this.#reader = reader;
     this.#el = el;
     this.#toggle = toggle;
+    // each riwaya's study its own (src/study.ts)
+    this.#key = storageKey("hifz.study", reader.riwaya);
     let kept: string | null = null;
     try {
-      kept = localStorage.getItem(KEY);
+      kept = localStorage.getItem(this.#key);
     } catch {
       // storage blocked: this visit only
     }
-    this.study = parseStudy(kept);
+    this.study = parseStudy(kept, reader.riwaya.id, reader.riwaya.id === FIRST.id);
     toggle.addEventListener("click", () => (el.hidden ? this.open() : this.close()));
     el.addEventListener("keydown", (event) => {
       if (event.key === "Escape") this.close();
@@ -146,7 +149,7 @@ export class StudyPanel {
   #changed(save = true) {
     if (save) {
       try {
-        localStorage.setItem(KEY, JSON.stringify(this.study));
+        localStorage.setItem(this.#key, JSON.stringify(this.study));
       } catch {
         // storage blocked or full: kept for this visit
       }

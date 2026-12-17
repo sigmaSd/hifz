@@ -1,10 +1,10 @@
-A Quran reader for memorizing. The mushaf is the riwaya of Qalun 'an Nafi', in the King Fahd Complex's text and font, laid out page by page and line by line as its Madinah mushaf is printed. Arabic interface, English one tap away.
+A Quran reader for memorizing. The mushaf is the riwaya of Qalun 'an Nafi' or of Hafs 'an Asim, in the King Fahd Complex's text and font, laid out page by page and line by line as its Madinah mushaf is printed. Arabic interface, English one tap away.
 
 The mushaf
 • All 604 pages, by sura, page or juz', each page fitted to the screen. Swipe to turn the page; Hifz opens where you left off.
 • Test yourself: show only each verse's first word, or hide everything, and tap a verse to reveal it.
 • Study: today's new page, the pages due for review, and your mistakes.
-• Listen to al-Husary, al-Hudhaifi or ad-Dokali reciting in Qalun, verse by verse, with a verse or a page on repeat. Keep a sura, a juz' or the whole Quran on the phone to listen without a connection.
+• Listen to al-Husary, al-Hudhaifi or ad-Dokali reciting in Qalun, or al-Husary, al-Minshawi, Abdul Basit or al-Afasy in Hafs, verse by verse, with a verse or a page on repeat. Keep a sura, a juz' or the whole Quran on the phone to listen without a connection.
 • A plain page, or one like a mushaf printed in Tunisia, light or dark.
 
 With your computer

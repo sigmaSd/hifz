@@ -1,10 +1,15 @@
 // Recitations: who reads, where their audio is, and when each verse is read in it. Each recording is one
 // audio file per sura (on mp3quran's CDN) with the start and end of every verse in it, in the mushaf's own
-// numbering (fetched and checked by tools/fetch-recitations.ts). Pure: the player (app/ui/player.ts) uses it,
+// numbering, the riwaya's (fetched and checked by tools/fetch-recitations.ts). Pure: the player (app/ui/player.ts) uses it,
 // and the tests check it.
 
+import { ALL_RECITERS } from "./riwayat.ts";
+
 export type Reciter = {
+  /** Unique across riwayat: it names the timings' file and the folder of the suras kept on the device. */
   id: string;
+  /** The riwaya it's in (src/riwayat.ts), whose numbering its timings follow. */
+  riwaya: string;
   /** mp3quran's id for the timed recording. */
   read: number;
   name: { ar: string; en: string };
@@ -12,33 +17,14 @@ export type Reciter = {
   folder: string;
 };
 
-/** The Qalun 'an Nafi' recordings with verse timings, the first the default (the slowest: for memorizing). */
-export const RECITERS: Reciter[] = [
-  {
-    id: "husary",
-    read: 270,
-    name: { ar: "محمود خليل الحصري", en: "Mahmoud Khalil al-Husary" },
-    folder: "https://cdn.mp3quran.net/audio/mahmoud-husary/r5/",
-  },
-  {
-    id: "hudhaifi",
-    read: 75,
-    name: { ar: "علي الحذيفي", en: "Ali al-Hudhaifi" },
-    folder: "https://cdn.mp3quran.net/audio/ali-hudhaifi/r2/",
-  },
-  {
-    id: "dokali",
-    read: 208,
-    name: { ar: "الدوكالي محمد العالم", en: "ad-Dokali Muhammad al-Alim" },
-    folder: "https://cdn.mp3quran.net/audio/dokali-alim/r1/",
-  },
-];
+/** Every recording, of every riwaya (src/riwayat.ts lists each one's). */
+export const RECITERS: Reciter[] = ALL_RECITERS;
 
 /** Where audio may come from: the page's CSP allows these, nothing else. */
 export const AUDIO_ORIGINS = [...new Set(RECITERS.map((r) => new URL(r.folder).origin))];
 
 /** A recording's timings: per sura, [start, end] of each verse in milliseconds from the file's start, flat. */
-export type Timings = { id: string; read: number; suras: number[][] };
+export type Timings = { id: string; riwaya: string; read: number; suras: number[][] };
 
 export const audioUrl = (reciter: Reciter, sura: number) =>
   `${reciter.folder}${String(sura).padStart(3, "0")}.mp3`;
