@@ -20,11 +20,15 @@ test("setup: the library's tools and instructions only when it's configured", ()
   });
   expect(full.instructions).toContain(shamelaInstructions(qalun));
   // the desktop app's: Electron as Node, its env kept beside the library's
-  const desktop = companionSetup({ shamela: "/srv/shamela" }, (script) => ({
-    command: "/opt/Hifz/hifz",
-    args: [`/res/${script}.mjs`],
-    env: { ELECTRON_RUN_AS_NODE: "1" },
-  }), "/q/qalun.json");
+  const desktop = companionSetup(
+    { shamela: "/srv/shamela" },
+    (script) => ({
+      command: "/opt/Hifz/hifz",
+      args: [`/res/${script}.mjs`],
+      env: { ELECTRON_RUN_AS_NODE: "1" },
+    }),
+    "/q/qalun.json",
+  );
   expect(desktop.toolServers[1]).toMatchObject({
     command: "/opt/Hifz/hifz",
     args: ["/res/shamela-tools.mjs"],
@@ -36,7 +40,11 @@ test("setup: the companion is told of the config's riwaya, and its tools read th
   const first = companionSetup({}, checkoutTools("/app/"), "/q/qalun.json");
   expect(first.instructions).toContain(qalun.companion.mushaf);
   expect(first.toolServers[0]).toMatchObject({ env: { HIFZ_QURAN: "/q/qalun.json" } });
-  const other = companionSetup({ riwaya: "hafs", shamela: "/srv/shamela" }, checkoutTools("/app/"), "/q/hafs.json");
+  const other = companionSetup(
+    { riwaya: "hafs", shamela: "/srv/shamela" },
+    checkoutTools("/app/"),
+    "/q/hafs.json",
+  );
   expect(other.instructions).toContain(hafs.companion.mushaf);
   expect(other.instructions).not.toContain(qalun.companion.mushaf);
   expect(other.instructions).toContain(shamelaInstructions(hafs));

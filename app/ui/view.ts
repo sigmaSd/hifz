@@ -59,7 +59,11 @@ export function savedView(riwaya: Riwaya): View | null {
 
 /** Keeps the view `read` gives of the riwaya's mushaf as it changes; returns what to call when something else
  *  changed it. */
-export function keepView(riwaya: Riwaya, read: () => Omit<View, "riwaya">, scroller: HTMLElement): () => void {
+export function keepView(
+  riwaya: Riwaya,
+  read: () => Omit<View, "riwaya">,
+  scroller: HTMLElement,
+): () => void {
   const write = () => {
     try {
       localStorage.setItem(keyOf(riwaya), JSON.stringify({ riwaya: riwaya.id, ...read() }));

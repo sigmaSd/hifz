@@ -72,7 +72,10 @@ export class Player {
     this.#reciter = this.#reciters[0];
     this.#key = storageKey("hifz.player", reader.riwaya);
     try {
-      const kept = JSON.parse(localStorage.getItem(this.#key) ?? "{}") as { reciter?: string; repeat?: Repeat };
+      const kept = JSON.parse(localStorage.getItem(this.#key) ?? "{}") as {
+        reciter?: string;
+        repeat?: Repeat;
+      };
       this.#reciter = this.#reciters.find((r) => r.id === kept.reciter) ?? this.#reciters[0];
       if (REPEATS.some(([r]) => r === kept.repeat)) this.#repeat = kept.repeat!;
     } catch {
@@ -227,14 +230,17 @@ export class Player {
   #timingsOf(reciter: Reciter): Promise<Timings> {
     let timings = this.#timings.get(reciter.id);
     if (!timings) {
-      timings = fetch(`/recitations/${reciter.id}.json`).then((r) => {
-        if (!r.ok) throw new Error(`${r.status}`);
-        return r.json() as Promise<Timings>;
-      }).then((found) => {
-        // timed in this riwaya's numbering (a file from before Hifz had riwayat says none: the first's)
-        if ((found.riwaya ?? FIRST.id) !== reciter.riwaya) throw new Error(`${reciter.id}: another riwaya's timings`);
-        return found;
-      });
+      timings = fetch(`/recitations/${reciter.id}.json`)
+        .then((r) => {
+          if (!r.ok) throw new Error(`${r.status}`);
+          return r.json() as Promise<Timings>;
+        })
+        .then((found) => {
+          // timed in this riwaya's numbering (a file from before Hifz had riwayat says none: the first's)
+          if ((found.riwaya ?? FIRST.id) !== reciter.riwaya)
+            throw new Error(`${reciter.id}: another riwaya's timings`);
+          return found;
+        });
       this.#timings.set(reciter.id, timings);
       timings.catch(() => this.#timings.delete(reciter.id)); // asked again next time
     }

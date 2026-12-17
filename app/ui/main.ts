@@ -190,7 +190,10 @@ async function start() {
   };
   // The chat goes on from one visit to the next: the latest saved one about this riwaya is opened again (the
   // History has the rest, the other riwayat's too, named so)
-  const about = { key: chatKey(riwaya), label: `${t("appName")} · ${isArabic() ? riwaya.name.ar : riwaya.name.en}` };
+  const about = {
+    key: chatKey(riwaya),
+    label: `${t("appName")} · ${isArabic() ? riwaya.name.ar : riwaya.name.en}`,
+  };
   chat.reopen(about.key).then((found) => {
     if (found) return;
     chat.start("", undefined, about);

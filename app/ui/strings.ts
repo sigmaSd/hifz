@@ -247,7 +247,8 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   riwayaFailed: "In the settings menu; {riwaya} is the name of a riwaya (Hafs 'an Asim)",
   riwayaMissing:
     "In the settings menu, beside a riwaya that can't be chosen: its mushaf isn't on this computer, and can't be fetched from here",
-  theme: "In the settings menu, the heading over the styles: how the mushaf page looks (plain, or like a printed mushaf)",
+  theme:
+    "In the settings menu, the heading over the styles: how the mushaf page looks (plain, or like a printed mushaf)",
   themeTunisian: "A style of the page: dressed like a mushaf printed in Tunisia (its frame, its header)",
   themesShow: "In the mushaf style menu: opens the folder where the reader puts styles of their own",
   themesHint: "In the mushaf style menu, in a browser; {folder} is a folder on this computer",

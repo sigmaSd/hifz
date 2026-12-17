@@ -13,7 +13,9 @@ import { FIRST, riwayaOf, type Riwaya } from "./riwayat.ts";
 export const SERVER = "hifz";
 
 /** What the agent is told: the companion's instructions, for the mushaf of `riwaya` (src/riwayat.ts). */
-export const instructions = (riwaya: Riwaya) => `You are a study companion inside a Quran memorization (hifz) app. Beside you, the user has the mushaf open in a reader; you can drive it with your tools.
+export const instructions = (
+  riwaya: Riwaya,
+) => `You are a study companion inside a Quran memorization (hifz) app. Beside you, the user has the mushaf open in a reader; you can drive it with your tools.
 
 ${riwaya.companion.mushaf} Your tools answer from this mushaf. The user can switch the reader to another riwaya; the line about the reader at the start of their messages names the one it shows.
 
@@ -102,8 +104,7 @@ export function tools(quran: Quran): Tool[] {
     },
     {
       name: "get_verses",
-      description:
-        `The exact text (riwaya of ${riwaya.name.en}, King Fahd Complex) of verses sura:from_aya to to_aya, at most 40 verses, with their mushaf page. The only source of Quran text you may quote.`,
+      description: `The exact text (riwaya of ${riwaya.name.en}, King Fahd Complex) of verses sura:from_aya to to_aya, at most 40 verses, with their mushaf page. The only source of Quran text you may quote.`,
       input: {
         sura: integer("Sura number, 1-114"),
         from_aya: integer("First verse"),
@@ -122,8 +123,7 @@ export function tools(quran: Quran): Tool[] {
     },
     {
       name: "get_page",
-      description:
-        `All verses on a page of the ${riwaya.name.en} mushaf (1-604, the King Fahd Complex's printing), exact text. Memorizers usually work page by page.`,
+      description: `All verses on a page of the ${riwaya.name.en} mushaf (1-604, the King Fahd Complex's printing), exact text. Memorizers usually work page by page.`,
       input: { page: integer("Page number, 1-604") },
       run: (input) => {
         const p = number(input, "page", 1, 604);

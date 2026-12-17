@@ -99,7 +99,8 @@ export class Themes {
       b.addEventListener("click", () => this.choose(theme));
       return b;
     };
-    const heading = (text: string) => Object.assign(document.createElement("p"), { className: "menu-heading", textContent: text });
+    const heading = (text: string) =>
+      Object.assign(document.createElement("p"), { className: "menu-heading", textContent: text });
     const items: HTMLElement[] = [heading(t("riwaya")), ...RIWAYAT.map((riwaya) => this.#riwayaItem(riwaya))];
     const fetching = this.#fetching;
     if (fetching) {

@@ -34,7 +34,9 @@ mkdirSync(out, { recursive: true });
 for (const riwaya of RIWAYAT) {
   const text = `${root}app/ui/public/quran/${riwaya.id}.json`;
   if (!existsSync(text)) {
-    console.warn(`${riwaya.name.en}: its mushaf isn't built (node tools/build-data.ts): its reciters left out`);
+    console.warn(
+      `${riwaya.name.en}: its mushaf isn't built (node tools/build-data.ts): its reciters left out`,
+    );
     continue;
   }
   const quran = JSON.parse(readFileSync(text, "utf8")) as QuranData;

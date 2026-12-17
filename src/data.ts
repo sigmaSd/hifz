@@ -22,7 +22,8 @@ import { riwayaOf, type Riwaya } from "./riwayat.ts";
 import { unzip } from "./zip.ts";
 
 /** The file fetchPackage puts in its folder, as fetched: the package's own name (qalun-3.0.zip). */
-export const packageFile = (riwaya: Riwaya): string => riwaya.package.url.slice(riwaya.package.url.lastIndexOf("/") + 1);
+export const packageFile = (riwaya: Riwaya): string =>
+  riwaya.package.url.slice(riwaya.package.url.lastIndexOf("/") + 1);
 /** What a riwaya's built mushaf was made from and how: a copy built otherwise is built again (dataFolder). */
 const built = (riwaya: Riwaya) => `${riwaya.package.sha256} lines-2`;
 
@@ -239,7 +240,9 @@ const TIMING_REQUESTS = 6;
  */
 export async function fetchTimings(quran: QuranData, reciter: Reciter): Promise<Timings> {
   if (quran.riwaya !== reciter.riwaya)
-    throw new Error(`${reciter.id} reads ${reciter.riwaya}: its timings can't be checked against ${quran.riwaya}`);
+    throw new Error(
+      `${reciter.id} reads ${reciter.riwaya}: its timings can't be checked against ${quran.riwaya}`,
+    );
   type Timing = { ayah: number; start_time: number; end_time: number };
   const suras: number[][] = [];
   // a few suras at a time: one after another, the 114 requests took about 30 s before the first verse played

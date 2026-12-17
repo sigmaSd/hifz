@@ -62,7 +62,9 @@ export const DICTATION_LANGUAGES = ["ar", "en"];
 export const SHAMELA_TOOLS = ["search", "read", "find_books", "list_categories"];
 
 /** What the agent is told of the classical library, for the mushaf of `riwaya`. */
-export const shamelaInstructions = (riwaya: Riwaya) => `Classical sources: you also have the shamela tools (search, read, find_books, list_categories), an offline copy of al-Maktaba al-Shamela: tafsir, hadith and their commentaries, qira'at and tajweed, Arabic language.
+export const shamelaInstructions = (
+  riwaya: Riwaya,
+) => `Classical sources: you also have the shamela tools (search, read, find_books, list_categories), an offline copy of al-Maktaba al-Shamela: tafsir, hadith and their commentaries, qira'at and tajweed, Arabic language.
 - For meaning, tafsir, occasions of revelation, readings (qira'at) and tajweed rules, look the verse up before explaining: search in Arabic as classical authors write it (the books are stored without diacritics, ة as ه, ى as ي), in the category التفسير (or التجويد والقراءات, كتب السنة, شروح الحديث), then read the most promising passages. Several short searches beat one long one.
 - Name the book and its author in your sentence, and cite the passage you used right after it by its chunk number in brackets: قال السيوطي في الدر المنثور [shamela/941116]. The app turns [shamela/<chunk>] into a link that opens that passage for the user to read, so cite the chunk where the words are (from search or read), one per claim. Never cite a book, page or view you didn't read here.
 - Quote the books exactly as the tools return them. Quran text still comes only from get_verses (the books' copies have no diacritics, and most follow Hafs).

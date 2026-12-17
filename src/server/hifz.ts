@@ -219,11 +219,15 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
 
   const watched = [
     [options.configFile, "The config"],
-    ...RIWAYAT.map((riwaya) => [options.mushafs.quranFile(riwaya), `${riwaya.name.en}'s Quran data`] as const),
+    ...RIWAYAT.map(
+      (riwaya) => [options.mushafs.quranFile(riwaya), `${riwaya.name.en}'s Quran data`] as const,
+    ),
   ] as const;
   /** Each watched file's mtime (0: not there), as the companion was made from them. */
   const stamps = () =>
-    new Map<string, number>(watched.map(([file]) => [file, statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0]));
+    new Map<string, number>(
+      watched.map(([file]) => [file, statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0]),
+    );
   let seen = stamps();
   let current = companion();
   /** The companion made again, on what's there now. */
