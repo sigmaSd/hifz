@@ -1,0 +1,1 @@
+• The Android shell is Java now, so F-Droid builds it without downloading anything; nothing changes in the app since 0.3.0 (Hafs 'an Asim beside Qalun 'an Nafi').
