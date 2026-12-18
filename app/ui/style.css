@@ -391,6 +391,45 @@ button.primary {
   margin: 8px 10px;
   color: var(--muted);
 }
+/* a verse found: its place, then its words as the mushaf writes them, on a line of their own */
+.picker-item.verse {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.picker-words {
+  flex-basis: 100%;
+  font-family: var(--ar);
+  font-size: 19px;
+  line-height: 1.7;
+}
+/* the microphone: recite a verse to find it (on while it listens) */
+.picker-mic {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-inline-end: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.picker-mic.on {
+  background: var(--accent);
+  color: var(--bg);
+  animation: picker-listening 1.4s ease-in-out infinite;
+}
+@keyframes picker-listening {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+}
+.picker-status {
+  margin: -4px 14px 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
 
 /* A menu from the bar (the settings: app/ui/themes.ts), under its end */
 .menu {

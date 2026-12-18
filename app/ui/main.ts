@@ -93,11 +93,34 @@ async function start() {
     quran,
     $("picker"),
     $<HTMLButtonElement>("place"),
-    (page) => {
-      library.close();
-      reader.goPage(page);
+    {
+      page: (page) => {
+        library.close();
+        reader.goPage(page);
+      },
+      verse: (sura, aya) => {
+        library.close();
+        reader.open(sura, aya, aya);
+        showTab("reader-pane");
+      },
     },
     () => quran.page(reader.page)[0].sura,
+    // a recitation written down by the companion's speech model (acp-chat's chatServer, under /chat/)
+    {
+      available: async () => {
+        const response = await fetch("/chat/agents");
+        return response.ok && Boolean(((await response.json()) as { transcribe?: boolean }).transcribe);
+      },
+      transcribe: async (audio) => {
+        const response = await fetch("/chat/transcribe?language=ar", {
+          method: "POST",
+          headers: { "content-type": audio.type },
+          body: audio,
+        });
+        if (!response.ok) throw new Error((await response.text()) || response.statusText);
+        return ((await response.json()) as { text: string }).text;
+      },
+    },
   );
   // the bar's arrows are the mushaf's: from the library, they bring it back
   $("next").addEventListener("click", () => {

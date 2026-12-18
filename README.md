@@ -12,6 +12,8 @@ click away.
 
 - **Read and memorize** the 604-page mushaf, by sura, page or juz, each page whole in the window. The arrow
   keys turn the pages, and Hifz opens where you left off.
+- **Find a verse** by typing a few of its words, or by reciting it: Hifz listens until only one verse fits
+  (verses that begin alike stay on the list), and opens it. Reciting needs the speech model.
 - **Choose how the page looks**: plain, or like a mushaf printed in Tunisia, or a style you write yourself
   ([docs/themes.md](docs/themes.md)).
 - **Test yourself**: show only each verse's first word, or hide everything, and tap a verse to reveal it.
@@ -61,7 +63,7 @@ The rest sets itself up when you first use it:
 ## Good to know
 
 - Your agent runs on your own subscription. Your voice and the books stay on your computer.
-- Hifz can't hear you recite: a teacher still needs to check your recitation.
+- Hifz finds the verse you recite, but doesn't check your recitation: a teacher still needs to.
 - AppImage, Windows and macOS copies update themselves; a `.deb` or `.rpm` says when a new version is out.
 
 ## Develop

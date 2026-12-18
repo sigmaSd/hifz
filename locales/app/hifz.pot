@@ -229,7 +229,7 @@ msgid "Remove every sura read by {reciter} from this device?"
 msgstr ""
 
 msgctxt "findPlace"
-msgid "Sura, page or juz"
+msgid "Sura, page, juz or a verse's words"
 msgstr ""
 
 msgctxt "goPage"
@@ -241,7 +241,39 @@ msgid "Juz {juz}"
 msgstr ""
 
 msgctxt "noPlace"
-msgid "No sura matches"
+msgid "Nothing matches"
+msgstr ""
+
+msgctxt "moreVerses"
+msgid "{n} more verse: type more of its words"
+msgid_plural "{n} more verses: type more of their words"
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "recite"
+msgid "Recite a verse to find it"
+msgstr ""
+
+msgctxt "stopReciting"
+msgid "Stop listening"
+msgstr ""
+
+msgctxt "listening"
+msgid "Listening: recite the verse"
+msgstr ""
+
+msgctxt "versesFit"
+msgid "{n} verse fits so far: go on"
+msgid_plural "{n} verses fit so far: go on"
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "notHeard"
+msgid "No verse heard: try again, or type its words"
+msgstr ""
+
+msgctxt "reciteFailed"
+msgid "The recitation couldn't be written down: {error}"
 msgstr ""
 
 msgctxt "loading"

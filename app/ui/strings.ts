@@ -58,10 +58,20 @@ export const UI_SOURCE = {
   removeAll: "Remove all of {reciter}'s recitation from this device",
   removeAllConfirm: "Remove every sura read by {reciter} from this device?",
   // the picker
-  findPlace: "Sura, page or juz",
+  findPlace: "Sura, page, juz or a verse's words",
   goPage: "Page {page}",
   goJuz: "Juz {juz}",
-  noPlace: "No sura matches",
+  noPlace: "Nothing matches",
+  moreVerses: {
+    one: "{n} more verse: type more of its words",
+    other: "{n} more verses: type more of their words",
+  },
+  recite: "Recite a verse to find it",
+  stopReciting: "Stop listening",
+  listening: "Listening: recite the verse",
+  versesFit: { one: "{n} verse fits so far: go on", other: "{n} verses fit so far: go on" },
+  notHeard: "No verse heard: try again, or type its words",
+  reciteFailed: "The recitation couldn't be written down: {error}",
   // the mushaf
   loading: "Loading the Quran…",
   loadFailed: "The Quran text could not be loaded. Reload the page.",

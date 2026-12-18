@@ -139,6 +139,7 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 | `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, the Hafs juz' starts, and a reference to compare the texts against |
 | `tools/build-data.ts` | Turns them into `app/ui/public/quran/<riwaya>.json` and puts each font beside it, `fonts/<riwaya>.ttf` (generated) |
 | `src/quran.ts` | Pages, references, search (diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
+| `src/recite.ts` | The verse being recited, from what the speech model heard so far: aligned against the whole mushaf, words heard wrong tolerated |
 | `src/companion.ts` | The companion's instructions and tools, on the verified text |
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
 | `src/study.ts` | The review schedule and the mistakes (the page keeps them, `app/ui/study.ts`) |
@@ -148,6 +149,7 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 | `src/data.ts` | Fetches the mushaf (checksums), builds `quran.json`, fetches the recitations' timings |
 | `shell/electron/` | The desktop app: the window (our own title bar), the server in its main process, the agents' adapters run on the user's own `claude` / `codex` (acp-chat's `adapter` option), updates, packaging (`builder.yml`) |
 | `tools/eval.ts`, `eval/` | Test questions for the companion, and the script that scores its answers |
+| `tools/eval-recite.ts` | How well a recited verse is found: real recitations through the speech model and `src/recite.ts` |
 | `app/chat-tools.ts` | Serves those tools to the agent (MCP), which starts it as its own process |
 | `app/serve.ts` | The server from the checkout, in a browser: its state in `local/` |
 | `src/server/site.ts` | Who may use it: own address, token cookie, same-origin posts; the page's files |

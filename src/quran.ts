@@ -224,6 +224,34 @@ export class Quran {
   }
 
   /**
+   * The verse as the mushaf writes it, cut to a few words around where `query` (normalized, as search takes it)
+   * is found in it, "…" where it's cut; the verse's first words when the query isn't in it.
+   */
+  excerpt(index: number, query = "", around = 4): string {
+    const written = this.data.uthmani[index].split(" ");
+    const q = normalizeArabic(query);
+    const count = q ? q.split(" ").length : 0;
+    let first = -1;
+    if (q) {
+      const words = this.#wordsOf(index);
+      const at = words.join(" ").indexOf(q);
+      if (at >= 0 && written.length === words.length)
+        first = words.join(" ").slice(0, at).split(" ").length - 1;
+      else {
+        // the two texts split differently here: the written word the query's first word is part of
+        const start = q.split(" ")[0];
+        first = written.findIndex((word) => {
+          const plain = normalizeArabic(word);
+          return plain !== "" && (plain.includes(start) || start.includes(plain));
+        });
+      }
+    }
+    const from = first < 0 ? 0 : Math.max(0, first - around);
+    const to = Math.min(written.length, first < 0 ? around * 2 + 2 : first + count + around);
+    return `${from > 0 ? "… " : ""}${written.slice(from, to).join(" ")}${to < written.length ? " …" : ""}`;
+  }
+
+  /**
    * Verses that share wording with this one (mutashabihat candidates): ranked by the word pairs they share,
    * with the longest run of words they have in common. Verses next to it in the same sura are left out.
    */
