@@ -1,5 +1,5 @@
 // Hifz on Android, run by nodeapk (~/dev/nodeapk): Node runs this file on the phone (bundled by `vp pack` into
-// dist/app/android.mjs), and the app shows the page it serves in a WebView, as the desktop app does in its
+// dist/android/android.mjs), and the app shows the page it serves in a WebView, as the desktop app does in its
 // window (shell/electron/main.ts).
 //
 // The nodeapk contract: listen on 127.0.0.1 and print one ready line, `nodeapk: <url>`; keep state in
@@ -28,9 +28,9 @@ import { loadConfig, riwayaIn } from "../../src/server/setup.ts";
 import { steadyPort } from "../../src/server/port.ts";
 import { GATEWAY_PORT, LIBRARY_PORT, LLAMATOP_PORT } from "../../src/server/site.ts";
 
-// the project's root, as on the desktop: this file runs as dist/app/android.mjs
+// the project's root, as on the desktop: this file runs as dist/android/android.mjs
 const APP_DIR = fileURLToPath(new URL("../../", import.meta.url));
-const SCRIPTS = join(APP_DIR, "dist", "app");
+const SCRIPTS = join(APP_DIR, "dist", "android");
 const data = process.env.NODEAPK_DATA;
 if (!data) {
   console.error("NODEAPK_DATA is not set: this entry is meant to be started by the nodeapk shell");
@@ -40,9 +40,10 @@ mkdirSync(data, { recursive: true });
 const configFile = join(data, "config.json");
 
 // The nodeapk shell's own calls (its preload): busy keeps the app running in the background, a notification
-// saying so, until the function it returns is called (package.json's "background" permission).
+// saying so, until the function it returns is called (package.json's "background" permission); share hands a text
+// to the app the reader chooses.
 declare global {
-  var nodeapk: { busy?: (text: string) => () => void } | undefined;
+  var nodeapk: { busy?: (text: string) => () => void; share?: (text: string) => Promise<void> } | undefined;
 }
 // what the notification says while the companion answers, in the phone's language (LANG, from the shell)
 const ANSWERING: Record<string, string> = {
@@ -155,6 +156,7 @@ const hifz = await startHifz({
         recited = undefined;
       }
     },
+    ...(globalThis.nodeapk?.share ? { share: globalThis.nodeapk.share } : {}),
   },
 });
 console.log(hifz.describe());

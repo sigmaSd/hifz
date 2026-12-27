@@ -4,7 +4,7 @@
 // the printed link.
 //   electron tools/screenshots.ts '<link with ?token=…>' [out-dir] [readme|phone]
 // The phone's (`phone`): the Android app's page at a phone's size, from its entry run on the computer
-// (NODEAPK_DATA=<folder> node dist/app/android.mjs, with "computer" in its config.json for the companion and
+// (NODEAPK_DATA=<folder> node dist/android/android.mjs, with "computer" in its config.json for the companion and
 // the books).
 // Only the page is captured, not the window's buttons around it. Edit SHOTS for the release at hand.
 // No top-level await before app is ready: Electron's ESM entry would hang (app.whenReady().then(main)).

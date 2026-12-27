@@ -247,16 +247,30 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
       say(`${what} changed, but the companion keeps its setup: ${(error as Error).message}`);
     }
   };
-  for (const [file, what] of watched) {
-    // polled: it notices a file that appears, is replaced or goes, as editors and the build do
-    watchFile(file, { interval: 1500 }, (now, before) => {
-      if (now.mtimeMs === before.mtimeMs && now.size === before.size) return;
-      // what the companion was made from already (a riwaya chosen here), or another riwaya's text: nothing new
-      if (now.mtimeMs === seen.get(file)) return;
-      if (file !== options.configFile && file !== options.mushafs.quranFile(current.riwaya)) return;
-      afresh(what);
-    });
-  }
+  // (not on a phone: nothing there changes them but Hifz, and looking every 1.5 s would keep it awake)
+  if (!options.android)
+    for (const [file, what] of watched) {
+      // polled: it notices a file that appears, is replaced or goes, as editors and the build do
+      watchFile(file, { interval: 1500 }, (now, before) => {
+        if (now.mtimeMs === before.mtimeMs && now.size === before.size) return;
+        // what the companion was made from already (a riwaya chosen here), or another riwaya's text: nothing new
+        if (now.mtimeMs === seen.get(file)) return;
+        if (file !== options.configFile && file !== options.mushafs.quranFile(current.riwaya)) return;
+        afresh(what);
+      });
+    }
+  /** The phone's computers, chosen in the page: the companion starts afresh on them at once. */
+  const android = options.android && {
+    ...options.android,
+    setComputer(url: string) {
+      options.android!.setComputer(url);
+      afresh("The config");
+    },
+    setBooks(url: string | null) {
+      options.android!.setBooks(url);
+      afresh("The config");
+    },
+  };
 
   // the riwaya the reader reads, chosen in the page's settings: fetched first if it isn't here (the desktop
   // app's), then named in the config; the companion starts afresh on its text, and the page loads again
@@ -322,7 +336,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     themes,
     ...(options.prepare ? { prepare: options.prepare } : {}),
     ...(options.desktop ? { desktop: options.desktop } : {}),
-    ...(options.android ? { android: options.android } : {}),
+    ...(android ? { android } : {}),
     ...(options.remoteLibrary ? { remoteLibrary: options.remoteLibrary } : {}),
     offline,
     riwayat,

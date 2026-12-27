@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
+import { RECITERS } from "../src/recitation.ts";
 import { offlineRecitations } from "../src/server/offline.ts";
 
 // in the checkout's own ignored folder, not the system's temporary one
@@ -66,4 +67,15 @@ test("one that can't be fetched: said so, nothing left behind", async () => {
   expect(offline.state().failed).toEqual({ reciter: "husary", sura: 2 });
   expect(existsSync(join(folder, "husary", "002.mp3.part"))).toBe(false);
   expect(offline.state().saved).toEqual({});
+});
+
+test("every reciter's saved sura is found again", async () => {
+  const offline = offlineRecitations(folder, fake);
+  for (const { id } of RECITERS) {
+    offline.save(id, [1]);
+    await settled(offline);
+    const saved = offline.route(`/recitations/audio/${id}/001.mp3`, new Request("http://x/"));
+    expect(saved?.status, id).toBe(200);
+    offline.remove(id, [1]);
+  }
 });

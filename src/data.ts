@@ -300,7 +300,7 @@ export async function fetchTimings(quran: QuranData, reciter: Reciter): Promise<
  *   <folder>/web/quran/<riwaya>.json      its mushaf (buildQuran)
  *   <folder>/web/quran/<riwaya>.built     what that was built from: an older copy is built again
  *   <folder>/web/fonts/<riwaya>.ttf       its font
- *   <folder>/web/recitations/<id>.json    a reciter's timings, fetched the first time the player needs them
+ *   <folder>/web/recitations/<id>.json    a reciter's timings, when the page doesn't carry them (it does)
  *
  * A page built with the mushafs in it (`bundled`, app/ui/dist: the Android app carries them, tools/build-data.ts)
  * needs none of that: its copy is the one read.
@@ -341,8 +341,10 @@ export function dataFolder(folder: string, tanzil: string, bundled?: string) {
       // the mushaf as Hifz kept it before it had riwayat (Qalun's), under names of its own: not read any more
       for (const old of ["quran.json", "built"]) rmSync(join(web, "quran", old), { force: true });
     },
-    /** A reciter's timings, fetched once (the player asks for /recitations/<id>.json): false when it can't be. */
+    /** A reciter's timings (the player asks for /recitations/<id>.json): carried with the page, or fetched once;
+     *  false when they can't be. */
     async timings(reciter: Reciter): Promise<boolean> {
+      if (bundled && existsSync(join(bundled, "recitations", `${reciter.id}.json`))) return true;
       const file = join(web, "recitations", `${reciter.id}.json`);
       if (existsSync(file)) return true;
       const riwaya = riwayaOf(reciter.riwaya);

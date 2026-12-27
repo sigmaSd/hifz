@@ -20,15 +20,17 @@ import { chooseRiwaya, currentRiwaya, loadQuran, mushafFont, otherMushafs, riway
 import { isArabic, num, startLanguage, switchLanguage, t } from "./i18n.ts";
 import { fillIcons } from "./icons.ts";
 import { whenIdle } from "./idle.ts";
-import { PlacePicker } from "./picker.ts";
+import { type Listen, PlacePicker } from "./picker.ts";
 import { Library } from "./library.ts";
 import { Player } from "./player.ts";
-import { androidCompanion, androidState, androidWords } from "./android.ts";
-import { phone } from "./phone.ts";
+import { Reciter } from "./reciter.ts";
+import { androidShare, androidCompanion, androidState, androidWords } from "./android.ts";
+import { PHONE, phone, settleSheet } from "./phone.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
 import { StudyPanel } from "./study.ts";
 import { Themes } from "./themes.ts";
+import { VerseMenu } from "./verse-menu.ts";
 import { keepView, savedView } from "./view.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -39,7 +41,7 @@ async function start() {
   $("lang-name").textContent = isArabic() ? "English" : "العربية";
   $("lang").addEventListener("click", switchLanguage);
   // the riwaya read (the server's config), its mushaf and its font fetched at once
-  const riwayat = await riwayaState();
+  const [riwayat, android] = await Promise.all([riwayaState(), androidState()]);
   const riwaya = currentRiwaya(riwayat);
   // the mushaf's style, before its first page is drawn, and the riwaya, in the settings menu (app/ui/themes.ts)
   const themes = new Themes($<HTMLButtonElement>("theme"), $("themes"), {
@@ -51,18 +53,18 @@ async function start() {
   $("companion").setAttribute("hint", t("chatHint"));
   $("companion").setAttribute("heading", t("companion"));
   void desktopPage($("notice"));
-  const android = await androidState();
-  await import("@sigmasd/acp-chat/element");
-  // before it has listed its agents (it asks once it's defined, and the answer comes later): the "no agent" line
-  if (android) ($("companion") as unknown as AcpChat).strings = androidWords(android);
+  // beside the mushaf, which doesn't wait for it to start loading
+  const panel = import("@sigmasd/acp-chat/element").then(() => {
+    // before it has listed its agents (it asks once it's defined, and the answer comes later): the "no agent" line
+    if (android) ($("companion") as unknown as AcpChat).strings = androidWords(android);
+  });
   // the mushaf's font, before its first page: drawn in another, its lines would break and be drawn out wrong
   // until it came (style.css swaps it in); fetched beside its text, waited for 3 s at most
   const font = Promise.race([
     mushafFont(riwaya).catch(() => {}),
     new Promise((resolve) => setTimeout(resolve, 3000)),
   ]);
-  const quran = await loadQuran(riwaya);
-  await font;
+  const [quran] = await Promise.all([loadQuran(riwaya), font, panel]);
   const reader = new MushafReader(quran, $("reader"), $("reader-pane"));
   // the page fitted to the window, or at its full size, scrolled: chosen in the style menu (app/ui/fit.ts)
   const fit = new PageFit(reader, $("reader-pane"), $("reader"));
@@ -89,6 +91,22 @@ async function start() {
   // the Study drawer is over the mushaf: shown, the mushaf comes back
   $("study-open").addEventListener("click", () => library.close());
 
+  // a recitation written down by the companion's speech model (acp-chat's chatServer, under /chat/)
+  const listen: Listen = {
+    available: async () => {
+      const response = await fetch("/chat/agents");
+      return response.ok && Boolean(((await response.json()) as { transcribe?: boolean }).transcribe);
+    },
+    transcribe: async (audio) => {
+      const response = await fetch("/chat/transcribe?language=ar", {
+        method: "POST",
+        headers: { "content-type": audio.type },
+        body: audio,
+      });
+      if (!response.ok) throw new Error((await response.text()) || response.statusText);
+      return ((await response.json()) as { text: string }).text;
+    },
+  };
   // The bar: the place (sura, page, juz) opens the picker; the arrows turn pages
   const picker = new PlacePicker(
     quran,
@@ -106,27 +124,12 @@ async function start() {
       },
     },
     () => quran.page(reader.page)[0].sura,
-    // a recitation written down by the companion's speech model (acp-chat's chatServer, under /chat/)
-    {
-      available: async () => {
-        const response = await fetch("/chat/agents");
-        return response.ok && Boolean(((await response.json()) as { transcribe?: boolean }).transcribe);
-      },
-      transcribe: async (audio) => {
-        const response = await fetch("/chat/transcribe?language=ar", {
-          method: "POST",
-          headers: { "content-type": audio.type },
-          body: audio,
-        });
-        if (!response.ok) throw new Error((await response.text()) || response.statusText);
-        return ((await response.json()) as { text: string }).text;
-      },
-    },
+    listen,
   );
   // the bar's arrows are the mushaf's: from the library, they bring it back
   $("next").addEventListener("click", () => {
     library.close();
-    reader.goPage(reader.page + 1);
+    reader.goPage(reader.page + 1, "left");
   });
   // Listening: a known reciter in the riwaya, verse by verse (app/ui/player.ts)
   // the phone keeps the app running while it recites, its screen off too (shell/android/main.ts)
@@ -137,9 +140,17 @@ async function start() {
   reciting(false); // whatever the page before this one was playing
   const player = new Player(quran, reader, $("player"), $<HTMLButtonElement>("listen"), reciting);
   reader.onChange(() => player.readerChanged());
+  // Reciting: the mushaf follows the reader's voice (app/ui/reciter.ts). One of the two at a time
+  const reciter = new Reciter(quran, reader, $("reciter"), $<HTMLButtonElement>("recite"), listen, () => {
+    library.close();
+    showTab("reader-pane");
+    player.close();
+  });
+  reader.onChange(() => reciter.readerChanged());
+  $("listen").addEventListener("click", () => reciter.close());
   $("prev").addEventListener("click", () => {
     library.close();
-    reader.goPage(reader.page - 1);
+    reader.goPage(reader.page - 1, "left");
   });
   const modeButtons = [...document.querySelectorAll<HTMLButtonElement>(".modes button")];
   for (const b of modeButtons) b.addEventListener("click", () => reader.setMode(b.dataset.mode as "show"));
@@ -148,9 +159,18 @@ async function start() {
     const target = e.composedPath()[0] as HTMLElement;
     if (target.closest?.("input, textarea, select")) return;
     if (library.key(e)) return;
-    if (e.key === "ArrowLeft") reader.goPage(reader.page + 1); // right-to-left book: the next page is on the left
-    if (e.key === "ArrowRight") reader.goPage(reader.page - 1);
+    if (e.key === "ArrowLeft") reader.goPage(reader.page + 1, "left"); // right-to-left book: the next page is on the left
+    if (e.key === "ArrowRight") reader.goPage(reader.page - 1, "left");
   });
+
+  // A verse held under the finger: copied, or shared with another app (the browser's own way, off Android)
+  const verseMenu = new VerseMenu(
+    quran,
+    riwaya,
+    $("reader"),
+    android?.share ? androidShare : "share" in navigator ? (text) => navigator.share({ text }) : null,
+  );
+  reader.onChange(() => verseMenu.close());
 
   // Selected verse
   const selBar = $("selection");
@@ -219,24 +239,31 @@ async function start() {
     return m ? { href: `#src=${m[1]}`, title: t("openSource") } : null;
   };
   // The chat goes on from one visit to the next: the latest saved one about this riwaya is opened again (the
-  // History has the rest, the other riwayat's too, named so)
+  // History has the rest, the other riwayat's too, named so). On a phone, where it's out of sight, only once the
+  // reader comes to it: opening one starts an agent and draws the whole conversation, while the mushaf is wanted
   const about = {
     key: chatKey(riwaya),
     label: `${t("appName")} · ${isArabic() ? riwaya.name.ar : riwaya.name.en}`,
   };
-  chat.reopen(about.key).then((found) => {
-    if (found) return;
-    chat.start("", undefined, about);
-    (chat.shadowRoot?.activeElement as HTMLElement | null)?.blur(); // start() focuses the box: the reader keeps the keys
-  });
+  const others = otherMushafs(riwayat, quran);
+  let begun: Promise<void> | undefined;
+  const beginChat = () =>
+    (begun ??= chat.reopen(about.key).then((found) => {
+      others.load(); // for the chats about them, a press away in the History now
+      if (found) return;
+      const before = chat.shadowRoot?.activeElement;
+      chat.start("", undefined, about);
+      if (!before) (chat.shadowRoot?.activeElement as HTMLElement | null)?.blur(); // start() focuses the box: the reader keeps the keys
+    }));
   // Maximised, the chat has the whole width: the mushaf and its handle make way (style.css, .chat-max)
   chat.addEventListener("maximize", (event) =>
-    document.body.classList.toggle("chat-max", (event as CustomEvent<boolean>).detail),
+    settleSheet($("chat-pane"), () =>
+      document.body.classList.toggle("chat-max", (event as CustomEvent<boolean>).detail),
+    ),
   );
   // Every Arabic passage of a finished answer, checked against the verified text (src/quotes.ts), the one of
   // the chat's riwaya (a chat from History can be about another: its quotes are checked against its own, once
   // that's loaded); its marks in the page's language
-  const mushafOf = otherMushafs(riwayat, quran);
   const checkers = new Map<string, ReturnType<typeof quoteChecker>>();
   let shown = riwaya;
   chat.addEventListener("about", (event) => {
@@ -244,7 +271,7 @@ async function start() {
     shown = chatRiwaya(key) ?? riwaya;
   });
   chat.check = (passage, sources) => {
-    const text = mushafOf(shown);
+    const text = others.of(shown);
     if (!text) return null;
     let check = checkers.get(shown.id);
     if (!check) {
@@ -278,18 +305,25 @@ async function start() {
       const ref = selRef();
       showTab("chat-pane");
       // "Ask…": the agent is told which verse is selected with the message
-      if (b.dataset.ask === "ask") chat.focus();
-      else chat.send(asks[b.dataset.ask ?? ""](ref));
+      void beginChat().then(() => {
+        if (b.dataset.ask === "ask") chat.focus();
+        else chat.send(asks[b.dataset.ask ?? ""](ref));
+      });
     });
 
   // The panes shown: side by side, both; on a phone, the companion is a sheet over the mushaf (app/ui/phone.ts)
   const tabs = [...document.querySelectorAll<HTMLButtonElement>(".tabs button[data-tab]")];
   const showTab = (id: string) => {
-    if (id === "reader-pane") chat.maximized = false; // the mushaf can't be shown while it's hidden
-    for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
-    // the library is in the mushaf's place, on its tab
-    for (const p of document.querySelectorAll(".split > .pane"))
-      p.classList.toggle("active", p.id === id || (id === "reader-pane" && p.id === "library-pane"));
+    if (id !== "reader-pane") void beginChat();
+    const show = () => {
+      if (id === "reader-pane") chat.maximized = false; // the mushaf can't be shown while it's hidden
+      for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
+      // the library is in the mushaf's place, on its tab
+      for (const p of document.querySelectorAll(".split > .pane"))
+        p.classList.toggle("active", p.id === id || (id === "reader-pane" && p.id === "library-pane"));
+    };
+    if (chat.maximized) settleSheet($("chat-pane"), show); // smaller and away in one go
+    else show();
   };
   const chatShown = () => $("chat-pane").classList.contains("active");
   for (const tab of tabs)
@@ -355,24 +389,30 @@ async function start() {
   reader.onChange(viewChanged);
   whenIdle(quran.readySearch());
   chat.addEventListener("maximize", viewChanged);
+  // beside the mushaf, the companion is in sight from the start, or once the window is widened
+  const narrow = matchMedia(PHONE);
+  if (!narrow.matches) void beginChat();
+  else narrow.addEventListener("change", () => !narrow.matches && void beginChat());
 
   // in the Android app: where its companion is (llamatop on one of the reader's computers)
   if (android) androidCompanion($("chat-pane"), android);
 
   phone({
-    turn: (step) => reader.goPage(reader.page + step),
+    turn: (step) => reader.goPage(reader.page + step, "left"),
     canTurn: (step) => reader.page + step >= 1 && reader.page + step <= 604,
     beside: (step, box) => {
       const n = reader.page + step;
       const page = reader.take(n);
       box.append(page);
       fit.dress(page, n);
+      return reader.topOf(n);
     },
     sheet: (open) => showTab(open ? "chat-pane" : "reader-pane"),
     sheetFull: (full) => (chat.maximized = full),
     sheetIsFull: () => chat.maximized,
     layers: [
       { name: "picker", el: $("picker"), isOpen: () => !$("picker").hidden, close: () => picker.close() },
+      { name: "verse", el: verseMenu.el, isOpen: () => verseMenu.isOpen, close: () => verseMenu.close() },
       { name: "themes", el: $("themes"), isOpen: () => !$("themes").hidden, close: () => themes.close() },
       {
         name: "save",

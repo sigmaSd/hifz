@@ -19,7 +19,6 @@ files:
   # what the checkout fetched for its own page: the package fetches its own (src/data.ts)
   - "!app/ui/dist/quran/**"
   - "!app/ui/dist/fonts/**"
-  - "!app/ui/dist/recitations/**"
   - app/icon.png
   - data/tanzil/quran-data.js
   - data/tanzil/quran-simple-clean.txt

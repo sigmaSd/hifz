@@ -332,8 +332,14 @@ button.primary {
 .player-progress > span {
   display: block;
   block-size: 100%;
-  inline-size: 0;
   background: var(--accent);
+  /* ten times a second (app/ui/player.ts): its width would have the page laid out again each time */
+  transform: scaleX(0);
+  transform-origin: left;
+  will-change: transform;
+}
+[dir="rtl"] .player-progress > span {
+  transform-origin: right;
 }
 .player-reciter,
 .player-repeat,
@@ -474,6 +480,16 @@ button.primary {
   background: var(--accent);
   transition: transform 80ms linear;
 }
+/* reciting along (app/ui/reciter.ts): the bars in its row */
+.reciter-voice {
+  flex: 1;
+  max-width: 260px;
+  height: 22px;
+  margin: 0;
+}
+#reciter > .icon:last-child {
+  margin-inline-start: auto;
+}
 .picker-status {
   margin: -4px 14px 6px;
   font-size: 13px;
@@ -537,6 +553,25 @@ button.primary {
   overflow-wrap: anywhere;
 }
 
+/* a verse held under the finger (app/ui/verse-menu.ts), in the place of the phone's own text menu */
+.verse-menu {
+  position: fixed;
+  inset: auto;
+  min-width: 10rem;
+}
+.verse-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+@media (pointer: coarse) {
+  #reader {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 /* Two panes side by side; one at a time on a phone (tabs) */
 .split {
   flex: 1;
@@ -580,6 +615,13 @@ button.primary {
 #reader-pane {
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
+}
+/* the page beside the one shown, as it's turned: by a finger (app/ui/phone.ts), or following (app/ui/turn.ts) */
+.mushaf.beside {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
 }
 .mushaf {
   flex: 1;
@@ -670,12 +712,13 @@ button.primary {
 .v {
   cursor: pointer;
   border-radius: 6px;
-  transition:
-    background 0.15s,
-    box-shadow 0.15s;
+  transition: background 0.15s;
 }
-.v:hover {
-  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
+/* a mouse's: on a phone it would stay on the verse last tapped */
+@media (hover: hover) {
+  .v:hover {
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+  }
 }
 .v.focus {
   background: var(--mark);
@@ -687,14 +730,11 @@ button.primary {
   text-underline-offset: 0.42em;
   text-decoration-skip-ink: none;
 }
-/* A ring drawn by each line's piece of the verse (an outline would ring the verse number apart, twice) */
-.v.selected {
-  background: var(--accent-soft);
-  box-shadow:
-    0 0 0 3px var(--accent-soft),
-    0 0 0 5px var(--accent);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+/* A tint under its words, no frame: the page stays a page */
+.v.selected,
+.v.held {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 4px;
 }
 .num {
   color: var(--accent);
@@ -709,6 +749,10 @@ button.primary {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   user-select: none;
+}
+.revealed > .cover {
+  color: inherit;
+  background: none;
 }
 .page-foot {
   text-align: center;
@@ -1004,6 +1048,7 @@ acp-chat {
      bar at the bottom, in the thumb's reach. The page turns with a swipe. */
   .pager,
   .bar > #listen,
+  .bar > #recite,
   .bar > #study-open,
   .bar > #library-open {
     display: none !important;
@@ -1038,7 +1083,8 @@ acp-chat {
   main.split {
     order: 1;
   }
-  #player {
+  #player,
+  #reciter {
     order: 2;
     gap: 6px 8px;
     padding: 6px 10px;
@@ -1077,6 +1123,15 @@ acp-chat {
   .player-hint {
     order: 6;
     flex-basis: 100%;
+  }
+  /* one row: the button, the verse, the voice, close; what's said under them */
+  #reciter .player-verse {
+    flex: 0 1 auto;
+  }
+  #reciter .reciter-voice {
+    order: 1;
+    min-width: 80px;
+    max-width: none;
   }
   .tabs {
     order: 3;
@@ -1122,13 +1177,6 @@ acp-chat {
   #reader-pane {
     position: relative;
     touch-action: pan-y pinch-zoom;
-    overflow-x: hidden;
-  }
-  /* the page beside the one a finger drags (app/ui/phone.ts) */
-  .mushaf.beside {
-    position: absolute;
-    margin: 0;
-    pointer-events: none;
   }
   .mushaf {
     padding-inline: 4px;
@@ -1151,21 +1199,19 @@ acp-chat {
     visibility: hidden;
     transition:
       transform 0.25s ease,
-      height 0.25s ease,
       visibility 0s 0.25s;
   }
   .split > #chat-pane.active {
     transform: none;
     visibility: visible;
-    transition:
-      transform 0.25s ease,
-      height 0.25s ease;
+    transition: transform 0.25s ease;
   }
   .chat-max .split > #chat-pane {
     height: calc(100dvh - var(--tabs) - env(safe-area-inset-top));
     border-radius: 0;
   }
-  .split > #chat-pane.dragging {
+  .split > #chat-pane.dragging,
+  .split > #chat-pane.settling {
     transition: none;
   }
   /* the line under the grip and the chat's head drag the sheet too (phone.ts grip): not a scroll */

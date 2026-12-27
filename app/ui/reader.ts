@@ -7,6 +7,8 @@
 // docs/themes.md): its head (the juz' and the sura, as a printed page names them), its body (the frame, around
 // the sura headings and the verses) and its foot (the page's number).
 
+import { Glide } from "./glide.ts";
+import { PageTurn } from "./turn.ts";
 import { arabicDigits, type Quran } from "../../src/quran.ts";
 import { isArabic, num, t } from "./i18n.ts";
 import type { TestMode } from "../../src/companion.ts";
@@ -74,6 +76,11 @@ export function rememberedPage(riwaya: Riwaya): number {
   }
 }
 
+/** Where the line being recited is kept, in the pane's height: from here to there, and brought here when it isn't. */
+const LINE_HIGHEST = 0.05;
+const LINE_LOWEST = 0.6;
+const LINE_PLACE = 0.2;
+
 export class MushafReader {
   readonly quran: Quran;
   /** Whose reading the mushaf is (src/riwayat.ts). */
@@ -85,6 +92,20 @@ export class MushafReader {
   /** Verses got wrong in a test (the study panel's mistakes): their numbers are marked. */
   #slips = new Set<number>();
   #playing: number | null = null;
+  /** How much of it was recited, and the line that was last brought into view (at). */
+  #share = 0;
+  #line = "";
+  /** Its lines on the screen, from the page's top, and how long they are together (lineAt). */
+  #lines: {
+    page: HTMLElement;
+    key: string;
+    lines: { top: number; bottom: number; width: number }[];
+    width: number;
+  } | null = null;
+  #turn: PageTurn;
+  #glide: Glide;
+  /** How far down the pages turned from were scrolled, and how wide they were: found again as they were left. */
+  #tops = new Map<number, { top: number; width: number }>();
   #el: HTMLElement;
   #scroller: HTMLElement;
   /** The verses the companion showed (open), highlighted until the page changes or the page is tapped. */
@@ -95,16 +116,18 @@ export class MushafReader {
   pick: ((index: number) => void) | null = null;
   /** When the page was last scrolled by hand (a wheel, a finger), and who is told of it. */
   #hand = -Infinity;
-  #scrolled: () => void = () => {};
+  #scrolled: (() => void)[] = [];
   /** The pages drawn, the one shown and those beside it: laying one out takes a phone a tenth of a second, so it's
-   *  drawn again only when its words are shown or hidden otherwise (`look`: the test mode, the verses revealed). */
-  #pages = new Map<number, { look: string; el: HTMLElement }>();
+   *  drawn again only when the test mode changes. A verse revealed keeps what's drawn, uncovered (style.css). */
+  #pages = new Map<number, { mode: TestMode; el: HTMLElement }>();
 
   constructor(quran: Quran, el: HTMLElement, scroller: HTMLElement) {
     this.quran = quran;
     this.riwaya = riwayaOf(quran.data.riwaya) ?? FIRST;
     this.#el = el;
     this.#scroller = scroller;
+    this.#turn = new PageTurn(scroller, el);
+    this.#glide = new Glide(scroller);
     el.addEventListener("click", (e) => {
       const v = (e.target as HTMLElement).closest<HTMLElement>(".v");
       // the companion's highlight (open) goes at the first tap on the page: it pointed, it was seen
@@ -118,13 +141,13 @@ export class MushafReader {
       scroller.addEventListener(event, () => (this.#hand = performance.now()), { passive: true });
     // a finger's scroll goes on after it's lifted: its events are taken as the hand's for a while
     scroller.addEventListener("scroll", () => {
-      if (performance.now() - this.#hand < 1500) this.#scrolled();
+      if (performance.now() - this.#hand < 1500) for (const fn of this.#scrolled) fn();
     });
   }
 
   /** Called when the reader scrolls the page by hand (not when it scrolls to the verse being recited). */
   onScrolled(fn: () => void) {
-    this.#scrolled = fn;
+    this.#scrolled.push(fn);
   }
 
   /** Called after every change (page, selection, mode): the top bar and selection bar follow. */
@@ -132,16 +155,30 @@ export class MushafReader {
     this.#listeners.push(fn);
   }
 
-  goPage(n: number, scroll: "top" | "keep" = "top") {
+  /** Page `n` shown, from its top; as far down as it was left with "left" (a page turned to from the one beside
+   *  it: a swipe, the arrows), or where the scrolling is with "keep". */
+  goPage(n: number, scroll: "left" | "top" | "keep" = "top") {
     const page = Math.min(604, Math.max(1, Math.trunc(n) || 1));
+    this.#glide.stop();
     if (page !== this.page) {
+      this.#turn.stop();
       this.#revealed.clear();
       this.#focus = null;
+      const width = this.#scroller.clientWidth;
+      if (Math.abs(page - this.page) > 1) this.#tops.clear();
+      else if (width > 0) this.#tops.set(this.page, { top: this.#scroller.scrollTop, width });
     }
+    const top = page !== this.page && scroll === "left" ? this.topOf(page) : 0;
     this.page = page;
     remember(this.riwaya, page);
     this.#render();
-    if (scroll === "top") this.#scroller.scrollTop = 0;
+    if (scroll !== "keep") this.#scroller.scrollTop = top;
+  }
+
+  /** How far down page `n` was left, 0 when it wasn't seen (or not as wide as the pages are now). */
+  topOf(n: number): number {
+    const kept = this.#tops.get(n);
+    return kept?.width === this.#scroller.clientWidth ? kept.top : 0;
   }
 
   open(sura: number, from: number, to: number) {
@@ -160,31 +197,80 @@ export class MushafReader {
     this.#render();
   }
 
-  /** The verse being recited (the player), underlined; brought into view with `follow`, its page turned to if
-   *  it's on another. */
-  setPlaying(index: number | null, follow = true) {
-    if (index === this.#playing && (index === null || !follow)) return;
+  /** The verse being recited, underlined; brought into view with `follow`, its page turned to if it's on another.
+   *  `share`: how much of it was recited, 0 to 1 (at). */
+  setPlaying(index: number | null, follow = true, share = 0) {
+    const same = index === this.#playing;
+    if (same && (index === null || !follow)) return;
     this.#playing = index;
-    if (index !== null && follow) {
-      const { sura, aya } = this.quran.ref(index);
-      const page = this.quran.pageOf(sura, aya);
-      if (page !== this.page) this.goPage(page);
-      else this.#render();
-      // at once when the page isn't shown (a phone's screen off): nothing moves smoothly then
-      const behavior = document.hidden ? "instant" : "smooth";
-      this.#el.querySelector(`.v[data-i="${index}"]`)?.scrollIntoView({ block: "nearest", behavior });
-      return;
+    this.#share = share;
+    // another verse, or back to it from elsewhere: its line is looked for again
+    if (!same || !this.playingShown) this.#line = "";
+    if (index === null || !follow) return this.#render();
+    const { sura, aya } = this.quran.ref(index);
+    const page = this.quran.pageOf(sura, aya);
+    const step = page - this.page;
+    if (step === 0) {
+      if (!same) this.#render();
+    } else {
+      const old = this.#el.querySelector<HTMLElement>(".page");
+      const top = this.#scroller.scrollTop;
+      this.goPage(page);
+      this.at(share, true);
+      // from one page to the next (or back to the one before), seen turning
+      if (old && (step === 1 || step === -1)) this.#turn.play(old, step, top);
     }
-    this.#render();
+    this.at(share);
   }
 
-  /** Whether some of the verse being recited is in view. */
+  /** How much of the verse being recited was, 0 to 1: where the page is scrolled, the line it's at is kept in view,
+   *  with the next ones under it. Only when it comes to another line, so that a page moved a little stays.
+   *  `now`: without seeing it move (a page just turned to). */
+  at(share: number, now = false) {
+    this.#share = share;
+    const pane = this.#scroller;
+    if (pane.scrollHeight <= pane.clientHeight + 1) return; // the whole page is in view
+    const at = this.#lineAt();
+    if (!at || at.line === this.#line) return;
+    this.#line = at.line;
+    const height = pane.clientHeight;
+    if (at.top >= height * LINE_HIGHEST && at.bottom <= height * LINE_LOWEST) return;
+    this.#glide.go(at.page, pane.scrollTop + at.top - height * LINE_PLACE, now);
+  }
+
+  /** The line on the screen the recitation is at (a verse's lines, each as long as it is drawn), and where it is
+   *  in the pane, or will be once the page has stopped moving. Asked many times a second: the verse's lines are
+   *  measured once, for as long as the page keeps its size. */
+  #lineAt(): { line: string; page: HTMLElement; top: number; bottom: number } | null {
+    const page = this.#el.querySelector<HTMLElement>(".page");
+    if (!page || this.#playing === null) return null;
+    const own = page.getBoundingClientRect();
+    const key = `${this.#playing} ${own.width} ${own.height}`;
+    if (this.#lines?.page !== page || this.#lines.key !== key) {
+      const lines = [...page.querySelectorAll(".v.playing")]
+        .flatMap((part) => [...part.getClientRects()])
+        .filter((rect) => rect.width > 1)
+        .map((rect) => ({ top: rect.top - own.top, bottom: rect.bottom - own.top, width: rect.width }));
+      this.#lines = { page, key, lines, width: lines.reduce((sum, line) => sum + line.width, 0) };
+    }
+    const { lines, width } = this.#lines;
+    if (!lines.length) return null;
+    let left = this.#share * width;
+    let k = 0;
+    while (k < lines.length - 1 && left >= lines[k].width) left -= lines[k++].width;
+    const top = own.top - this.#glide.offset - this.#scroller.getBoundingClientRect().top;
+    return {
+      line: `${this.#playing} ${Math.round(lines[k].top - lines[0].top)}`,
+      page,
+      top: top + lines[k].top,
+      bottom: top + lines[k].bottom,
+    };
+  }
+
+  /** Whether the line being recited is in view. */
   get playingShown(): boolean {
-    const box = this.#scroller.getBoundingClientRect();
-    return [...this.#el.querySelectorAll(".v.playing")].some((v) => {
-      const { top, bottom } = v.getBoundingClientRect();
-      return bottom > box.top && top < box.bottom;
-    });
+    const at = this.#lineAt();
+    return at !== null && at.bottom > 0 && at.top < this.#scroller.clientHeight;
   }
 
   setSlips(slips: Set<number>) {
@@ -200,6 +286,17 @@ export class MushafReader {
   /** The verses revealed in a test, on this page. */
   get revealed(): number[] {
     return [...this.#revealed];
+  }
+
+  /** In a test, the verses of `on` that are on this page shown, and those of `off` hidden again (recited from
+   *  memory: app/ui/reciter.ts). */
+  reveal(on: Iterable<number>, off: Iterable<number> = []) {
+    if (this.mode === "show") return;
+    const here = new Set(this.quran.shownOn(this.page));
+    const before = [...this.#revealed].join(" ");
+    for (const i of off) this.#revealed.delete(i);
+    for (const i of on) if (here.has(i)) this.#revealed.add(i);
+    if ([...this.#revealed].join(" ") !== before) this.#render();
   }
 
   /** Back where the last visit left off (app/ui/view.ts): its test mode, the verse selected and the verses
@@ -230,14 +327,13 @@ export class MushafReader {
   /** Page `n` with its verses marked as they are now (selected, recited…): the one drawn before when there is
    *  one, taken from where it was (beside the page a finger drags: app/ui/phone.ts). */
   take(n: number): HTMLElement {
-    // turning the page hides what was revealed
-    const revealed = n === this.page && this.mode !== "show" ? [...this.#revealed].join(" ") : "";
-    const look = `${this.mode} ${revealed}`;
     let kept = this.#pages.get(n);
-    if (kept?.look !== look) this.#pages.set(n, (kept = { look, el: this.draw(n) }));
+    if (kept?.mode !== this.mode) this.#pages.set(n, (kept = { mode: this.mode, el: this.draw(n) }));
     for (const k of this.#pages.keys()) if (k !== n && Math.abs(k - this.page) > 1) this.#pages.delete(k);
     for (const v of kept!.el.querySelectorAll<HTMLElement>(".v")) {
       const i = Number(v.dataset.i);
+      // turning the page hides what was revealed
+      v.classList.toggle("revealed", n === this.page && this.#revealed.has(i));
       v.classList.toggle("selected", this.selected === i);
       v.classList.toggle("slip", this.#slips.has(i));
       v.classList.toggle("playing", this.#playing === i);
@@ -304,7 +400,7 @@ export class MushafReader {
     // where a verse sits on the page) and a tap reveals it without anything moving. In first-word mode the
     // verse's first word stays (the first with letters: a hizb sign before it isn't one).
     const shown =
-      this.mode === "show" || this.#revealed.has(index)
+      this.mode === "show"
         ? words.length
         : this.mode === "first_word"
           ? words.findIndex((w) => /[\u0621-\u064A\u0671-\u06D3\u0870-\u0882]/.test(w)) + 1

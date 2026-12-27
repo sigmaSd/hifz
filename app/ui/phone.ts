@@ -6,7 +6,7 @@
 // The bottom bar's study, listen and library buttons stand in for the top bar's, hidden on a phone: a press is
 // theirs, and they show what those show (pressed, hidden, the count of pages due).
 
-const PHONE = "(max-width: 760px)";
+export const PHONE = "(max-width: 760px)";
 
 /** Something opened over the mushaf, closed by Back. */
 export interface Layer {
@@ -22,8 +22,9 @@ export interface PhoneHooks {
   turn: (step: 1 | -1) => void;
   /** Whether there's a page that way (not past the first or the last). */
   canTurn: (step: 1 | -1) => boolean;
-  /** The page that way drawn in `box` (in the document, as wide as the reader), as the reader would show it. */
-  beside: (step: 1 | -1, box: HTMLElement) => void;
+  /** The page that way drawn in `box` (in the document, as wide as the reader), as the reader would show it;
+   *  returns how far down it would be scrolled. */
+  beside: (step: 1 | -1, box: HTMLElement) => number;
   layers: Layer[];
   /** The companion's sheet: shown or put away. */
   sheet: (open: boolean) => void;
@@ -141,10 +142,11 @@ function swipe(pane: HTMLElement, page: HTMLElement, hooks: PhoneHooks) {
     box.ariaHidden = "true";
     box.classList.add("beside");
     box.style.left = `${page.offsetLeft - step * page.offsetWidth}px`;
-    box.style.top = `${page.offsetTop}px`;
     box.style.width = `${page.offsetWidth}px`;
     pane.append(box);
-    hooks.beside(step, box);
+    // at the height it will have once turned to, the page shown being scrolled or not
+    const top = Math.min(hooks.beside(step, box), Math.max(0, box.offsetHeight - pane.clientHeight));
+    box.style.top = `${page.offsetTop + pane.scrollTop - top}px`;
     side = { box, step };
   };
   const both = () => [page, ...(side ? [side.box] : [])];
@@ -172,7 +174,9 @@ function swipe(pane: HTMLElement, page: HTMLElement, hooks: PhoneHooks) {
   };
 
   pane.addEventListener("pointerdown", (e) => {
-    if (busy || e.pointerType === "mouse" || !isPhone()) return;
+    if (e.pointerType === "mouse" || !isPhone()) return;
+    // the page before still sliding into its place: there at once (pages can be turned one swipe after another)
+    if (busy) for (const el of both()) for (const a of el.getAnimations()) a.finish();
     start = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     last = { x: e.clientX, t: e.timeStamp };
     sideways = false;
@@ -222,6 +226,50 @@ function swipe(pane: HTMLElement, page: HTMLElement, hooks: PhoneHooks) {
   pane.addEventListener("pointercancel", () => void end());
 }
 
+/** The sheet's settling, until it's done. */
+let settling: Animation | null = null;
+
+/**
+ * The sheet goes from where it is to where `change` puts it (another height, or away). Moved there, not made
+ * taller or shorter frame by frame, which laid the whole chat out each time: it has the taller of its two heights
+ * meanwhile, what's too much of it under the screen's edge.
+ */
+export function settleSheet(sheet: HTMLElement, change: () => void) {
+  // within another's change (the chat's maximize event, from a grip let go): that one settles it
+  if (sheet.classList.contains("settling") || !isPhone()) return change();
+  const shown = () => sheet.classList.contains("active");
+  const from = shown() ? sheet.getBoundingClientRect() : null;
+  settling?.cancel();
+  sheet.classList.add("settling"); // without the stylesheet's transitions
+  sheet.style.removeProperty("height");
+  sheet.style.removeProperty("transform");
+  change();
+  const to = sheet.getBoundingClientRect();
+  sheet.classList.remove("dragging");
+  const done = () => {
+    settling = null;
+    sheet.style.removeProperty("height");
+    sheet.style.removeProperty("visibility");
+    sheet.getBoundingClientRect(); // in its place before its transitions are back
+    sheet.classList.remove("settling");
+  };
+  if (!from || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+  const bottom = innerHeight - parseFloat(getComputedStyle(sheet).bottom);
+  const height = Math.max(from.height, to.height);
+  // how far down, for its top to be at `top`
+  const down = (top: number) => `translateY(${top - (bottom - height)}px)`;
+  sheet.style.height = `${height}px`;
+  sheet.style.visibility = "visible";
+  settling = sheet.animate(
+    [{ transform: down(from.top) }, { transform: down(shown() ? to.top : innerHeight) }],
+    {
+      duration: 250,
+      easing: "ease",
+    },
+  );
+  settling.onfinish = done;
+}
+
 /**
  * The sheet's grip: dragged up, the sheet takes the screen; down, it goes back to its height, or away; a tap
  * switches between the two heights. The line under it (which computer) and the chat's own head drag it too, once
@@ -229,7 +277,7 @@ function swipe(pane: HTMLElement, page: HTMLElement, hooks: PhoneHooks) {
  *
  * While dragged, the sheet is as tall as it can be and moved down by what it isn't (`transform`): moving it is
  * then the compositor's work, where changing its height laid the whole chat out again at every move, which
- * lagged. Let go, its height and place go back to the stylesheet's, together, so it settles smoothly.
+ * lagged. Let go, it settles the same way (settleSheet).
  */
 function grip(handle: HTMLElement, sheet: HTMLElement, hooks: PhoneHooks) {
   let start: { y: number; height: number; full: number; fromGrip: boolean } | null = null;
@@ -291,18 +339,15 @@ function grip(handle: HTMLElement, sheet: HTMLElement, hooks: PhoneHooks) {
     if (!was) return;
     e.preventDefault();
     const now = height + moved;
-    sheet.classList.remove("dragging");
-    sheet.style.removeProperty("height");
-    sheet.style.removeProperty("transform");
-    if (Math.abs(moved) < 8) {
-      if (fromGrip) hooks.sheetFull(!hooks.sheetIsFull()); // a tap on the grip
-      return;
-    }
     const usual = innerHeight * 0.6;
-    if (now < usual * 0.6) {
-      hooks.sheetFull(false);
-      hooks.sheet(false);
-    } else hooks.sheetFull(now > usual * 1.2);
+    settleSheet(sheet, () => {
+      if (Math.abs(moved) < 8) {
+        if (fromGrip) hooks.sheetFull(!hooks.sheetIsFull()); // a tap on the grip
+      } else if (now < usual * 0.6) {
+        hooks.sheetFull(false);
+        hooks.sheet(false);
+      } else hooks.sheetFull(now > usual * 1.2);
+    });
   };
   sheet.addEventListener("pointerup", end);
   sheet.addEventListener("pointercancel", end);

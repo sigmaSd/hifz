@@ -40,10 +40,7 @@ export class Recitation {
   #stream: Int32Array;
   /** The verse of each word of #stream. */
   #verseOf: Int32Array;
-  /** The mushaf's distinct normalized words. */
-  #vocab: string[];
-  /** A word heard → its similarity to each word of #vocab (computed once per word heard). */
-  #close = new Map<string, Float32Array>();
+  #likeness: Likeness;
   /** The basmala as this mushaf writes it, as normalized words. */
   #basmala: string[];
 
@@ -62,7 +59,7 @@ export class Recitation {
       }
     this.#stream = Int32Array.from(stream);
     this.#verseOf = Int32Array.from(verseOf);
-    this.#vocab = [...ids.keys()];
+    this.#likeness = new Likeness([...ids.keys()]);
     this.#basmala = normalizeArabic(quran.data.basmala).split(" ").filter(Boolean);
   }
 
@@ -71,8 +68,8 @@ export class Recitation {
     const words = strip(normalizeArabic(text).split(" ").filter(Boolean), [ISTIADHA, this.#basmala]);
     if (words.length === 0) return { candidates: [], one: null, fits: 0, words };
     // each word heard, and each pair of them (heard as two, written as one), against the mushaf's words
-    const single = words.map((w) => this.#similarities(w));
-    const joined = words.map((w, k) => (k > 0 ? this.#similarities(words[k - 1] + w) : null));
+    const single = words.map((w) => this.#likeness.of(w));
+    const joined = words.map((w, k) => (k > 0 ? this.#likeness.of(words[k - 1] + w) : null));
     const best = this.#align(single, joined);
     const candidates = [...best]
       .sort((a, b) => b[1] - a[1])
@@ -93,7 +90,7 @@ export class Recitation {
    * (three: a pair of words heard reaches back two rows). Returns, for each verse an alignment starts in, the
    * best score of one that does.
    */
-  #align(single: Float32Array[], joined: (Float32Array | null)[]): Map<number, number> {
+  #align(single: Likened[], joined: (Likened | null)[]): Map<number, number> {
     const n = single.length;
     const m = this.#stream.length;
     let prev2 = new Float32Array(m + 1);
@@ -111,11 +108,11 @@ export class Recitation {
       for (let c = 1; c <= m; c++) {
         const word = this.#stream[c - 1];
         // the word heard is this word of the mushaf
-        let score = prev[c - 1] + matchScore(sim[word]);
+        let score = prev[c - 1] + matchScore(sim.to(word));
         let start = prev[c - 1] > 0 ? startPrev[c - 1] : c - 1;
         // or with the word before it, heard as two words where the mushaf has one
         if (pair && r >= 2) {
-          const s = prev2[c - 1] + matchScore(pair[word]) + 0.5;
+          const s = prev2[c - 1] + matchScore(pair.to(word)) + 0.5;
           if (s > score) {
             score = s;
             start = prev2[c - 1] > 0 ? startPrev2[c - 1] : c - 1;
@@ -148,19 +145,55 @@ export class Recitation {
     }
     return best;
   }
+}
 
-  #similarities(word: string): Float32Array {
-    let row = this.#close.get(word);
-    if (row) return row;
-    row = new Float32Array(this.#vocab.length);
-    for (let k = 0; k < this.#vocab.length; k++) row[k] = similarity(word, this.#vocab[k]);
-    this.#close.set(word, row);
-    return row;
+/** The words heard whose likeness to the mushaf's is kept: the last ones are heard again and again (each second,
+ *  the last seconds), and each takes 57 KB. Keeping them all took 100 MB within 1200 words. */
+const KEPT = 256;
+
+/** How alike the words heard are to the mushaf's distinct words (`vocab`), each worked out once it's asked for. */
+export class Likeness {
+  #vocab: string[];
+  /** The latest last. */
+  #kept = new Map<string, Likened>();
+
+  constructor(vocab: string[]) {
+    this.#vocab = vocab;
+  }
+
+  of(word: string): Likened {
+    let likened = this.#kept.get(word);
+    if (likened) this.#kept.delete(word); // set again below: the latest
+    else {
+      likened = new Likened(word, this.#vocab);
+      if (this.#kept.size >= KEPT) this.#kept.delete(this.#kept.keys().next().value!);
+    }
+    this.#kept.set(word, likened);
+    return likened;
+  }
+}
+
+/** A word heard, and its similarity to each of the mushaf's words. */
+export class Likened {
+  #word: string;
+  #vocab: string[];
+  /** -1: not worked out yet. */
+  #to: Float32Array;
+
+  constructor(word: string, vocab: string[]) {
+    this.#word = word;
+    this.#vocab = vocab;
+    this.#to = new Float32Array(vocab.length).fill(-1);
+  }
+
+  to(k: number): number {
+    const known = this.#to[k];
+    return known >= 0 ? known : (this.#to[k] = similarity(this.#word, this.#vocab[k]));
   }
 }
 
 /** A word's match: +1 for the same word, less the further its letters, MISMATCH below CLOSE. */
-const matchScore = (sim: number) => (sim >= CLOSE ? 2 * sim - 1 : MISMATCH);
+export const matchScore = (sim: number) => (sim >= CLOSE ? 2 * sim - 1 : MISMATCH);
 
 /** 1 for the same word, 0 for nothing in common: 1 - edit distance / the longer one's length. */
 export function similarity(a: string, b: string): number {

@@ -329,6 +329,43 @@ msgctxt "stopReciting"
 msgid "Stop listening"
 msgstr ""
 
+#. A button: the reader recites aloud, and the page follows (not the test mode of the same name)
+msgctxt "reciteAloud"
+msgid "Recite"
+msgstr ""
+
+msgctxt "reciteAloudTitle"
+msgid "Recite: the mushaf follows your voice"
+msgstr ""
+
+msgctxt "reciteQuiet"
+msgid "Stopped: nothing heard for a while"
+msgstr ""
+
+msgctxt "reciteClose"
+msgid "Stop reciting"
+msgstr ""
+
+#. On a phone, in the menu of a verse held under the finger: copies the verse
+msgctxt "copyVerse"
+msgid "Copy"
+msgstr ""
+
+#. In the same menu: sends the verse to another app (WhatsApp…)
+msgctxt "shareVerse"
+msgid "Share"
+msgstr ""
+
+#. In the same menu, once the verse is copied
+msgctxt "verseCopied"
+msgid "Copied"
+msgstr ""
+
+#. In the same menu, when the verse couldn't be copied or shared
+msgctxt "verseFailed"
+msgid "That didn't work"
+msgstr ""
+
 msgctxt "listening"
 msgid "Listening: recite the verse"
 msgstr ""

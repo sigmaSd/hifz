@@ -1,6 +1,6 @@
 // `node tools/fetch-recitations.ts [--if-missing]`: the recitations the player offers, their verse timings
-// fetched from mp3quran.net and checked against the mushaf, into app/ui/public/recitations/ (generated, not
-// committed). The audio itself streams from mp3quran's CDN when played: one file per sura, and the player
+// fetched from mp3quran.net and checked against the mushaf, into app/ui/public/recitations/ (generated, and
+// committed: the apps carry them). The audio itself streams from mp3quran's CDN when played: one file per sura, and the player
 // plays a verse by seeking to its timing (src/recitation.ts).
 //
 // Each riwaya's reciters are in src/riwayat.ts; their timings are checked against that riwaya's mushaf

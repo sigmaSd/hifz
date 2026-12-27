@@ -9,13 +9,28 @@
 import { t } from "./i18n.ts";
 
 /** The companion's computer, or null until it's set; the books' own, or null when they come from the same. */
-type Computers = { url: string | null; books: string | null };
+type Computers = {
+  url: string | null;
+  books: string | null;
+  /** The app can hand a text to another one. */
+  share?: boolean;
+};
 
 /** Where the companion and the books are in the Android app; null off Android. */
 export async function androidState(): Promise<Computers | null> {
   const res = await fetch("/android/companion").catch(() => null);
   if (!res?.ok) return null;
   return (await res.json()) as Computers;
+}
+
+/** Hands a text to another app on the phone, the reader choosing which. */
+export async function androidShare(text: string): Promise<void> {
+  const res = await fetch("/android/share", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw new Error(`not shared: ${res.status}`);
 }
 
 /** The chat panel's words that differ on the phone: no keys to send with, and no agent to install on it. */
@@ -152,8 +167,8 @@ function form(box: HTMLElement, state: Computers, about: Form) {
         url: answer.url ?? state.url,
         books: answer.books === undefined ? state.books : answer.books,
       });
-      // the server starts the companion afresh when its config changes (it looks every 1.5 s): then the page
-      setTimeout(() => location.reload(), 2000);
+      // the companion has started afresh there: the page too, once the computer's name has been seen
+      setTimeout(() => location.reload(), 1000);
       return;
     }
     connect.disabled = false;

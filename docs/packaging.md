@@ -25,8 +25,6 @@ from one launch to the next.
 - **Doesn't hold**:
   - **The mushaf.** The King Fahd Complex's text and font are fetched on the first launch, checked against
     pinned checksums (`src/data.ts`), into the data folder. They aren't in the repository either.
-  - **The recitations' timings.** The first time the player needs a reciter, it fetches that reciter's timings
-    from mp3quran.net, checked against the mushaf.
   - **Claude Code, Codex and opencode.** The adapters run on the person's own `claude` or `codex`
     (`CLAUDE_CODE_EXECUTABLE`, `CODEX_PATH`), found on PATH and in the folders installers use (acp-chat's `adapter` option).
     opencode speaks ACP itself. The adapters and the tool servers run on Electron's own Node

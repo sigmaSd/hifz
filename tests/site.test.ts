@@ -331,3 +331,43 @@ test("site: the Android app is told when a recitation starts and is over", async
   }
   expect(said).toEqual([true, false]);
 });
+
+test("site: the Android app hands a verse to another app, where its shell can", async () => {
+  const shared: string[] = [];
+  const asking = (share?: (text: string) => Promise<void>) => {
+    const phone = site({
+      folder: join(folder, "page"),
+      token,
+      port: 8787,
+      chat: async () => null,
+      android: {
+        computer: () => null,
+        setComputer: () => {},
+        books: () => null,
+        setBooks: () => {},
+        reciting: () => {},
+        ...(share ? { share } : {}),
+      },
+    });
+    return (path: string, body?: unknown) =>
+      phone(
+        new Request(`http://127.0.0.1:8787${path}`, {
+          ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
+          headers: { host: "127.0.0.1:8787", cookie: `hifz-token=${token}` },
+        }),
+      );
+  };
+  const ask = asking(async (text) => {
+    if (text === "refused") throw new Error("no app");
+    shared.push(text);
+  });
+  expect(await (await ask("/android/companion")).json()).toEqual({ url: null, books: null, share: true });
+  expect((await ask("/android/share", { text: "a verse" })).status).toBe(204);
+  expect((await ask("/android/share", { text: "" })).status).toBe(400);
+  expect((await ask("/android/share", { text: "refused" })).status).toBe(502);
+  expect(shared).toEqual(["a verse"]);
+  // an older shell: not offered, nor taken
+  const old = asking();
+  expect(await (await old("/android/companion")).json()).toEqual({ url: null, books: null });
+  expect((await old("/android/share", { text: "a verse" })).status).toBe(405);
+});

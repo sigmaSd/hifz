@@ -117,7 +117,7 @@ export function offlineRecitations(folder: string, fetcher: typeof fetch = fetch
       }
     },
     route(path, request) {
-      const m = /^\/recitations\/audio\/([a-z]+)\/(\d{3})\.mp3$/.exec(path);
+      const m = /^\/recitations\/audio\/([a-z-]+)\/(\d{3})\.mp3$/.exec(path);
       if (!m || !RECITERS.some((r) => r.id === m[1])) return null;
       const at = file(m[1], Number(m[2]));
       if (!existsSync(at)) return new Response("Not kept here.", { status: 404 });

@@ -52,6 +52,15 @@
         hidden
       ></button>
       <button
+        id="recite"
+        class="icon"
+        data-icon="mic"
+        data-t-label="reciteAloud"
+        data-t-title="reciteAloudTitle"
+        aria-pressed="false"
+        hidden
+      ></button>
+      <button
         id="study-open"
         class="icon study-open"
         data-icon="study"
@@ -93,6 +102,7 @@
     </header>
 
     <div id="player" class="player" hidden></div>
+    <div id="reciter" class="player" hidden></div>
     <!-- the desktop app's updates (app/ui/desktop.ts) -->
     <div id="notice" class="notice" role="status" hidden></div>
 
@@ -153,6 +163,9 @@
       </button>
       <button data-for="listen" data-icon="listen" aria-pressed="false" hidden>
         <span data-t="listen"></span>
+      </button>
+      <button data-for="recite" data-icon="mic" aria-pressed="false" hidden>
+        <span data-t="reciteAloud"></span>
       </button>
       <button data-tab="chat-pane" data-icon="chat" aria-pressed="false">
         <span data-t="companion"></span>

@@ -10,6 +10,7 @@
 // is left, it opens. A tap on a candidate opens it sooner. Bars that follow the voice show that it's heard; the
 // words written down aren't shown: they're often wrong for recitation, which the search is made to bear.
 
+import { recordingType, showVoice } from "./voice.ts";
 import { nameMatches, normalizeArabic, parseRef, type Quran, type Verse } from "../../src/quran.ts";
 import type { Heard } from "../../src/recite.ts";
 import { num, suraName, t } from "./i18n.ts";
@@ -48,18 +49,8 @@ const VERSES_SHOWN = 30;
 const CLOSEST_MS = 200;
 /** How long the microphone listens before it gives up (a verse is found in seconds). */
 const LISTEN_S = 30;
-/** How many moments of the voice are shown. */
-const BARS = 32;
 /** How often what was recited is written down again, at most (the next waits for the last). */
 const EVERY_MS = 1200;
-
-/** How loud a moment of sound is, 0 to 1: from a quiet room's noise (-55 dB) to a voice close by (-15 dB). */
-export function voiceLevel(samples: Float32Array): number {
-  let sum = 0;
-  for (const s of samples) sum += s * s;
-  const db = 10 * Math.log10(sum / samples.length || 1e-12);
-  return Math.min(1, Math.max(0, (db + 55) / 40));
-}
 
 export class PlacePicker {
   #quran: Quran;
@@ -98,7 +89,6 @@ export class PlacePicker {
     this.#input = box.querySelector("input")!;
     this.#list = box.querySelector(".picker-list")!;
     this.#voice = box.querySelector(".picker-voice")!;
-    this.#voice.replaceChildren(...Array.from({ length: BARS }, () => document.createElement("i")));
     this.#status = box.querySelector(".picker-status")!;
     this.#mic = box.querySelector(".picker-mic")!;
     this.#goPage = go.page;
@@ -337,30 +327,6 @@ export class PlacePicker {
     });
   }
 
-  /** The bars follow what `stream` hears; returns what stops them. */
-  #showVoice(stream: MediaStream): () => void {
-    const context = new AudioContext();
-    const analyser = context.createAnalyser();
-    context.createMediaStreamSource(stream).connect(analyser);
-    const samples = new Float32Array(analyser.fftSize);
-    const bars = [...this.#voice.children] as HTMLElement[];
-    const levels = bars.map(() => 0);
-    const draw = () => {
-      analyser.getFloatTimeDomainData(samples);
-      levels.shift();
-      levels.push(voiceLevel(samples));
-      bars.forEach((bar, k) => (bar.style.transform = `scaleY(${Math.max(0.12, levels[k])})`));
-    };
-    draw();
-    const timer = setInterval(draw, 80);
-    this.#voice.hidden = false;
-    return () => {
-      clearInterval(timer);
-      this.#voice.hidden = true;
-      void context.close();
-    };
-  }
-
   #say(text: string): void {
     this.#status.textContent = text;
     this.#status.hidden = !text;
@@ -389,15 +355,13 @@ export class PlacePicker {
       this.#say(t("reciteFailed", { error: (error as Error).message }));
       return;
     }
-    const type = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"].find((candidate) =>
-      MediaRecorder.isTypeSupported(candidate),
-    );
+    const type = recordingType();
     const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
     const chunks: Blob[] = [];
     recorder.addEventListener("dataavailable", (event) => {
       if (event.data.size > 0) chunks.push(event.data);
     });
-    const listening = { recorder, stream, stopped: false, quiet: this.#showVoice(stream) };
+    const listening = { recorder, stream, stopped: false, quiet: showVoice(stream, this.#voice) };
     this.#listening = listening;
     this.#input.value = "";
     this.#active = 0;

@@ -23,12 +23,19 @@ export const isArabic = () => tr.lang === "ar";
 export const t = (key: Key, vars: Record<string, unknown> = {}) => tr.t(key, vars);
 
 /** A number as the page's language writes it (Arabic-Indic digits in Arabic). */
-export const num = (n: number) => new Intl.NumberFormat(tr.lang).format(n);
+export const num = (n: number) => numbers().format(n);
+// each made once: making one takes as long as writing a hundred numbers with it
+const once = <T>(make: () => T) => {
+  let made: { lang: string; it: T } | undefined;
+  return () => (made?.lang === tr.lang ? made : (made = { lang: tr.lang, it: make() })).it;
+};
+const numbers = once(() => new Intl.NumberFormat(tr.lang));
+const days = once(() => new Intl.DateTimeFormat(tr.lang, { day: "numeric", month: "long" }));
 
 /** A day (YYYY-MM-DD) as the page's language says it. */
 export function date(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
-  return new Intl.DateTimeFormat(tr.lang, { day: "numeric", month: "long" }).format(new Date(y, m - 1, d));
+  return days().format(new Date(y, m - 1, d));
 }
 
 /** Today, as a heading: "Tuesday 1 December". */

@@ -10,4 +10,3 @@ node_modules/
 # the riwayat's texts and fonts: fetched by tools/fetch-mushaf.ts (the King Fahd Complex reserves its rights)
 data/kfgqpc/
 app/ui/public/fonts/
-app/ui/public/recitations/

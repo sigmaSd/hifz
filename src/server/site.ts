@@ -78,6 +78,8 @@ export type Android = {
   setBooks(url: string | null): void;
   /** A recitation started, or is over: the app keeps running meanwhile, with a notification. */
   reciting(on: boolean): void;
+  /** Hands a text to another app, the reader choosing which; left out where the shell can't. */
+  share?(text: string): Promise<void>;
 };
 
 /** The computer the reader typed ("pc", "pc.tailnet.ts.net", "http://pc"), as "http://pc"; null when it isn't
@@ -230,7 +232,14 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
     const android = options.android;
     if (url.pathname === "/android/companion" && android) {
       if (request.method === "GET")
-        return Response.json({ url: android.computer(), books: android.books() }, { headers: HEADERS });
+        return Response.json(
+          {
+            url: android.computer(),
+            books: android.books(),
+            ...(android.share ? { share: true } : {}),
+          },
+          { headers: HEADERS },
+        );
       if (request.method === "POST") {
         const { address } = (await request.json().catch(() => ({}))) as { address?: unknown };
         const at = typeof address === "string" ? computerAddress(address) : null;
@@ -269,6 +278,17 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
       const { on } = (await request.json().catch(() => ({}))) as { on?: unknown };
       android.reciting(on === true);
       return new Response(null, { status: 204, headers: HEADERS });
+    }
+
+    // a verse shared with another app
+    if (url.pathname === "/android/share" && android?.share && request.method === "POST") {
+      const { text } = (await request.json().catch(() => ({}))) as { text?: unknown };
+      if (typeof text !== "string" || !text) return new Response(null, { status: 400, headers: HEADERS });
+      const shared = await android.share(text).then(
+        () => true,
+        () => false,
+      );
+      return new Response(null, { status: shared ? 204 : 502, headers: HEADERS });
     }
 
     // recitations kept for offline: which, more of them, fewer, and their audio

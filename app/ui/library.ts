@@ -103,6 +103,9 @@ export function placeName(place: Place): string {
   return t("pageOnly", { page: num(place.page) });
 }
 
+/** How many of the books' pages are kept. */
+const PAGES_KEPT = 8;
+
 export type LibraryHooks = {
   /** It's shown: what's in its way makes way (the Study drawer, the maximised chat). */
   opened(): void;
@@ -120,6 +123,10 @@ export class Library {
   #book: Book | null = null;
   #page: Page | null = null;
   #highlight: Highlight = {};
+  /** The page turned to last: shown, or on its way. */
+  #at = 0;
+  /** The pages asked for lately, each by its address: the next one is there when it's turned to. */
+  #pages = new Map<string, Promise<Page>>();
   /** Each view asked for counts: an older one answering late is dropped. */
   #asked = 0;
 
@@ -164,7 +171,8 @@ export class Library {
         .catch(async (error: unknown) => {
           if (!(error instanceof Unavailable)) return;
           if (error.key !== "noLibrary") {
-            again = setTimeout(look, 30_000);
+            // out of sight: once it's shown again
+            again = setTimeout(() => document.hidden || look(), 30_000);
             return;
           }
           const setup = await fetch("/library/setup").catch(() => null);
@@ -341,6 +349,7 @@ export class Library {
   #ready() {
     let tries = 0;
     const spelling = !this.#missing;
+    this.#pages.clear(); // in the other spelling
     const look = () =>
       get<Shelf[]>("/library/shelves")
         .then((shelves) => {
@@ -397,6 +406,7 @@ export class Library {
     try {
       const at = await get<{ book: number; page: number }>(`/library/passage/${id}`);
       if (asked !== this.#asked) return;
+      this.#pageAt(at.book, at.page).catch(() => {}); // beside the book: asked for again, and said if it fails
       await this.openBook(at.book, at.page, { passage: id, quote });
     } catch (error) {
       if (asked === this.#asked) this.#failed(error);
@@ -424,7 +434,7 @@ export class Library {
   /** The page before (-1) or after (+1). */
   turn(step: number) {
     if (!this.#book || !this.#page) return;
-    const next = this.#page.index + step;
+    const next = this.#at + step;
     if (next >= 0 && next < this.#book.pages.length) void this.#goPage(next, {}, ++this.#asked);
   }
 
@@ -520,6 +530,15 @@ export class Library {
   }
 
   #drawShelves(books: BookInfo[]) {
+    const view = this.#shelfView(books);
+    // typed in the box: the list under it changes, the box stays (a phone's keyboard may be in the middle of a word)
+    const old = this.#pane.querySelector(".lib-shelf-view");
+    const typed = this.#pane.querySelector<HTMLInputElement>(".lib-find");
+    if (old && typed?.value === this.#query) {
+      old.replaceWith(view);
+      this.#keep();
+      return;
+    }
     const find = make("input", "lib-find");
     find.type = "search";
     find.placeholder = t("findBook");
@@ -527,14 +546,14 @@ export class Library {
     let timer = 0;
     find.addEventListener("input", () => {
       clearTimeout(timer);
-      timer = window.setTimeout(async () => {
-        await this.showShelves(this.#shelf, find.value);
-        const fresh = this.#pane.querySelector<HTMLInputElement>(".lib-find");
-        fresh?.focus();
-        fresh?.setSelectionRange(fresh.value.length, fresh.value.length);
-      }, 250);
+      timer = window.setTimeout(() => void this.showShelves(this.#shelf, find.value), 250);
     });
+    this.#draw([find, view]);
+    this.#keep();
+  }
 
+  /** The shelves, and the books on the one chosen or found. */
+  #shelfView(books: BookInfo[]): HTMLElement {
     const shelves = make("nav", "lib-shelves");
     const shelfButton = (name: string | null, label: string, count?: number) => {
       const b = button(label, () => void this.showShelves(name, ""), "lib-shelf");
@@ -563,22 +582,41 @@ export class Library {
     }
     const shelfView = make("div", "lib-shelf-view");
     shelfView.append(shelves, list);
-    this.#draw([find, shelfView]);
-    this.#keep();
+    return shelfView;
   }
 
   async #goPage(index: number, highlight: Highlight, asked: number) {
     const book = this.#book!;
+    this.#at = index;
     try {
-      const page = await get<Page>(`/library/book/${book.id}/page/${index}`);
+      const page = await this.#pageAt(book.id, index);
       if (asked !== this.#asked) return;
       this.#page = page;
       this.#highlight = highlight;
       this.#drawBook();
       this.#keep();
+      // the next one, most likely turned to: from a computer over the network, it takes a moment
+      if (index + 1 < book.pages.length) this.#pageAt(book.id, index + 1).catch(() => {});
     } catch (error) {
-      if (asked === this.#asked) this.#failed(error);
+      if (asked === this.#asked) {
+        this.#at = this.#page?.index ?? index;
+        this.#failed(error);
+      }
     }
+  }
+
+  /** A book's page, kept for a while (the last PAGES_KEPT). */
+  #pageAt(book: number, index: number): Promise<Page> {
+    const address = `/library/book/${book}/page/${index}`;
+    let page = this.#pages.get(address);
+    if (!page) {
+      page = get<Page>(address);
+      page.catch(() => this.#pages.delete(address)); // asked again next time
+    }
+    this.#pages.delete(address);
+    this.#pages.set(address, page); // the latest last
+    if (this.#pages.size > PAGES_KEPT) this.#pages.delete(this.#pages.keys().next().value!);
+    return page;
   }
 
   #drawBook(searching = false) {

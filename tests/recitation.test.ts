@@ -1,6 +1,8 @@
 // The recitations: where a verse is in its sura's file, which verse is read at a moment, what's read next.
-// The timings are a small made-up sura (the real ones are fetched and checked by tools/fetch-recitations.ts).
+// The timings are a small made-up sura (the real ones, carried by the apps, are fetched and checked by
+// tools/fetch-recitations.ts).
 
+import { readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
 import {
   AUDIO_ORIGINS,
@@ -75,4 +77,19 @@ test("recitation: the last verse of the page, the sura or the juz' it's read fro
 test("recitation: sura files by number, and audio only from the reciters' CDN", () => {
   expect(audioUrl(RECITERS[0], 2)).toBe("https://cdn.mp3quran.net/audio/mahmoud-husary/r5/002.mp3");
   expect(AUDIO_ORIGINS).toEqual(["https://cdn.mp3quran.net"]);
+});
+
+test("recitation: every reciter's timings are carried, in order through each sura", () => {
+  for (const reciter of RECITERS) {
+    const file = new URL(`../app/ui/public/recitations/${reciter.id}.json`, import.meta.url);
+    const carried = JSON.parse(readFileSync(file, "utf8")) as Timings;
+    expect(carried.riwaya, reciter.id).toBe(reciter.riwaya);
+    expect(carried.suras.length, reciter.id).toBe(114);
+    for (const [k, flat] of carried.suras.entries()) {
+      if (reciter.riwaya === quran.data.riwaya)
+        expect(flat.length / 2, `${reciter.id} ${k + 1}`).toBe(quran.data.suras[k].ayas);
+      for (let v = 0; v < flat.length; v += 2)
+        expect(flat[v + 1], `${reciter.id} ${k + 1}:${v / 2 + 1}`).toBeGreaterThan(flat[v]);
+    }
+  }
 });

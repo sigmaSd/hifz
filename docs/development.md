@@ -52,13 +52,26 @@ al-Minshawi, Abdul Basit Abdus Samad or Mishary al-Afasy), from the selected ver
 after verse. The verse being read is underlined in the mushaf, the page turns as it goes, and it can repeat one
 verse, each verse three times, the page or the sura. It goes on sura after sura, or stops where it's told to: the
 end of the page, the sura or the juz', a verse tapped, or after some minutes. Turning to another page while
-listening doesn't stop it: the verse's name becomes a button back to it. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found
+listening doesn't stop it: the verse's name becomes a button back to it. The next page slides in as a swipe brings it
+(`app/ui/turn.ts`), and at full size the page scrolls line by line through a verse longer than the screen,
+slowly enough to read on (`app/ui/glide.ts`). The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found
 with Qalun recordings timed in its own numbering) and are checked against the riwaya's mushaf, sura by sura
-(al-Hudhaifi's and ash-Shuraim's Hafs recordings are timed with a verse missing: refused): the desktop app
-fetches a reciter's the first time it plays them (`pnpm start` fetches them all once, `pnpm recitations`
-again). The audio streams from mp3quran's CDN when played, which is the one outside
+(al-Hudhaifi's and ash-Shuraim's Hafs recordings are timed with a verse missing: refused): `pnpm recitations`
+writes them to `app/ui/public/recitations/`, committed and carried by the apps, so that Play needn't wait for them
+(they're 114 requests a reciter). The audio streams from mp3quran's CDN when played, which is the one outside
 address the page may reach. mp3quran: "we allow any visitor or developer to copy any material or use any
 link".
+
+## Reciting
+
+"قراءة" (recite) follows the reader's own voice: the verse being recited is underlined, the page turns as they come to
+its end, and with the text hidden each verse shows once it's recited. The last 5 to 10 seconds are written down every
+second by dictation's speech model (below; the phone's come from the computer), and `src/follow.ts` finds the place
+in what it wrote. It follows and never judges: a mistake can't be told from a word written wrong.
+`node tools/eval-follow.ts` measures it on real recitations, some cut as people recite to memorize (a verse twice, a
+silence, back a little, on to another sura). With the nano model (2026-12-27): all but one of 108 verses followed, the
+verse shown 1.1 to 1.6 s after it begins (the middle one of each recitation), as well at 1.7 times the speed. Not
+measured: voices that aren't professional reciters'.
 
 ## Dictation
 
@@ -142,6 +155,7 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 | `tools/build-data.ts` | Turns them into `app/ui/public/quran/<riwaya>.json` and puts each font beside it, `fonts/<riwaya>.ttf` (generated) |
 | `src/quran.ts` | Pages, references, search (today's spelling or the mushaf's, diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
 | `src/recite.ts` | The verse being recited, from what the speech model heard so far: aligned against the whole mushaf, words heard wrong tolerated. The page runs it in a worker (`app/ui/recite-worker.ts`), so that it never freezes the page |
+| `src/follow.ts` | Where someone reciting is, from the last seconds heard: aligned around the place reached, the whole mushaf when it's lost. In a worker too (`app/ui/follow-worker.ts`), for `app/ui/reciter.ts` |
 | `src/companion.ts` | The companion's instructions and tools, on the verified text |
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
 | `src/study.ts` | The review schedule and the mistakes (the page keeps them, `app/ui/study.ts`) |
@@ -152,6 +166,7 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 | `shell/electron/` | The desktop app: the window (our own title bar), the server in its main process, the agents' adapters run on the user's own `claude` / `codex` (acp-chat's `adapter` option), updates, packaging (`builder.yml`) |
 | `tools/eval.ts`, `eval/` | Test questions for the companion, and the script that scores its answers |
 | `tools/eval-recite.ts` | How well a recited verse is found: real recitations through the speech model and `src/recite.ts` |
+| `tools/eval-follow.ts` | How well the mushaf follows a recitation: real ones, as if live, through the speech model and `src/follow.ts` |
 | `app/chat-tools.ts` | Serves those tools to the agent (MCP), which starts it as its own process |
 | `app/serve.ts` | The server from the checkout, in a browser: its state in `local/` |
 | `src/server/site.ts` | Who may use it: own address, token cookie, same-origin posts; the page's files |

@@ -55,18 +55,20 @@ export async function chooseRiwaya(riwaya: Riwaya): Promise<void> {
 }
 
 /**
- * The mushafs of the riwayat ready here but the one read, for chats about them: loaded a while after the page
- * is up (they're only needed when such a chat is opened), each one once.
+ * The mushafs of the riwayat ready here but the one read, for chats about them: loaded once `load` is called (when
+ * the companion is opened: such a chat can only be reached from it), each one once.
  */
-export function otherMushafs(state: RiwayaState, current: Quran): (riwaya: Riwaya) => Quran | null {
+export function otherMushafs(state: RiwayaState, current: Quran) {
   const loaded = new Map<string, Quran>([[current.data.riwaya, current]]);
-  setTimeout(() => {
-    for (const riwaya of RIWAYAT)
-      if (riwaya.id !== current.data.riwaya && state.ready.includes(riwaya.id))
-        loadQuran(riwaya).then(
-          (quran) => loaded.set(riwaya.id, quran),
-          () => {}, // its chats' quotes go unchecked
-        );
-  }, 4000);
-  return (riwaya) => loaded.get(riwaya.id) ?? null;
+  return {
+    of: (riwaya: Riwaya): Quran | null => loaded.get(riwaya.id) ?? null,
+    load() {
+      for (const riwaya of RIWAYAT)
+        if (riwaya.id !== current.data.riwaya && state.ready.includes(riwaya.id))
+          loadQuran(riwaya).then(
+            (quran) => loaded.set(riwaya.id, quran),
+            () => {}, // its chats' quotes go unchecked
+          );
+    },
+  };
 }

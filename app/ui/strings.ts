@@ -84,6 +84,16 @@ export const UI_SOURCE = {
   },
   recite: "Recite a verse to find it",
   stopReciting: "Stop listening",
+  // reciting aloud, the mushaf following
+  reciteAloud: "Recite",
+  reciteAloudTitle: "Recite: the mushaf follows your voice",
+  reciteQuiet: "Stopped: nothing heard for a while",
+  reciteClose: "Stop reciting",
+  // a verse held under the finger
+  copyVerse: "Copy",
+  shareVerse: "Share",
+  verseCopied: "Copied",
+  verseFailed: "That didn't work",
   listening: "Listening: recite the verse",
   versesFit: { one: "{n} verse fits so far: go on", other: "{n} verses fit so far: go on" },
   notHeard: "No verse heard: try again, or type its words",
@@ -318,6 +328,8 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   sourceNote: "Under a page: al-Maktaba al-Shamela is the classical library (المكتبة الشاملة)",
   maximizeLibrary: "A button: the library takes the whole width (the chat makes way)",
   verseOf: "The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number",
+  reciteAloud:
+    "A button: the reader recites aloud, and the page follows (not the test mode of the same name)",
   stop: "In the player: where the recitation stops by itself (its choices are the entries below)",
   stopNever: "In the player: the recitation goes on, sura after sura, until it's paused",
   stopVerse: "In the player: choosing it asks to tap the verse",
@@ -326,6 +338,10 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   stopPick: "In the player, after choosing to stop after a verse: the verse to tap in the page",
   followAgain:
     "In the player, when the reader turned to another page while listening: a button, {verse} is a sura and a verse",
+  copyVerse: "On a phone, in the menu of a verse held under the finger: copies the verse",
+  shareVerse: "In the same menu: sends the verse to another app (WhatsApp…)",
+  verseCopied: "In the same menu, once the verse is copied",
+  verseFailed: "In the same menu, when the verse couldn't be copied or shared",
   savingSura: "{sura} is the sura's name, {percent} how much of it is downloaded (40%)",
   savingSuras: "In the player's save menu; {count} is a number of suras (2 or more, or 1)",
   keptCount:

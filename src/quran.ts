@@ -356,6 +356,8 @@ export class Quran {
     for (let i = 0; i < this.verseCount; i++)
       if (this.#today(i).replace(/ /g, "").includes(joined)) hits.push(i);
     if (hits.length) return hits;
+    // the words typed lately are looked for again as the search is corrected; older ones aren't
+    if (this.#far.size > 40) this.#far.clear();
     let fewest = Infinity;
     for (let i = 0; i < this.verseCount; i++) {
       const run = this.#mistypedIn(i, letters.split(" "));

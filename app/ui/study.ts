@@ -44,6 +44,9 @@ const verseLink = (ref: string) => {
   return a;
 };
 
+/** How many pages' similar verses are kept. */
+const SIMILAR_KEPT = 20;
+
 export class StudyPanel {
   study: Study;
   #quran: Quran;
@@ -320,6 +323,7 @@ export class StudyPanel {
     let similar = this.#similar.get(page);
     if (!similar) {
       similar = make("div", "similar");
+      if (this.#similar.size >= SIMILAR_KEPT) this.#similar.delete(this.#similar.keys().next().value!);
       this.#similar.set(page, similar);
       whenIdle(this.#findSimilar(page, similar));
     }
