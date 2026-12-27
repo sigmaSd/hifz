@@ -95,6 +95,15 @@ test("recite: works on the Hafs mushaf too; passages alike to a letter stay two 
   }
 });
 
+test("recite: every verse that fits is counted, more than are listed (55:11, said again and again)", () => {
+  const i = quran.index(55, 11);
+  const same = quran.data.simple.filter((_, k) => words(k).join(" ") === words(i).join(" ")).length;
+  const heard = recitation.heard(words(i).join(" "));
+  expect(same).toBeGreaterThan(heard.candidates.length);
+  expect(heard.fits).toBeGreaterThanOrEqual(same); // and those a word or two away
+  expect(heard.one).toBeNull();
+});
+
 test("recite: nothing heard, nothing found", () => {
   expect(recitation.heard("")).toMatchObject({ candidates: [], one: null });
 });

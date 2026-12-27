@@ -433,6 +433,17 @@ button.primary {
     box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
   }
 }
+/* the words heard so far, in the page's own font: two lines at most, the last ones */
+.picker-heard {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  max-height: 3.2em;
+  margin: -2px 14px 8px;
+  line-height: 1.6;
+  overflow: hidden;
+}
 .picker-status {
   margin: -4px 14px 6px;
   font-size: 13px;

@@ -15,6 +15,8 @@ export interface Heard {
   candidates: { verse: Verse; score: number }[];
   /** The verse, once it's clear: the best fits by MARGIN more than any other start, and by MIN_WORDS at least. */
   one: Verse | null;
+  /** How many verses still fit, listed or not: those the best leads by less than MARGIN. */
+  fits: number;
   /** The words heard, normalized, without a leading isti'adha or basmala: what was matched. */
   words: string[];
 }
@@ -67,7 +69,7 @@ export class Recitation {
   /** Where `text` (what a speech model heard, from the start of the recitation) could be from. */
   heard(text: string, limit = 8): Heard {
     const words = strip(normalizeArabic(text).split(" ").filter(Boolean), [ISTIADHA, this.#basmala]);
-    if (words.length === 0) return { candidates: [], one: null, words };
+    if (words.length === 0) return { candidates: [], one: null, fits: 0, words };
     // each word heard, and each pair of them (heard as two, written as one), against the mushaf's words
     const single = words.map((w) => this.#similarities(w));
     const joined = words.map((w, k) => (k > 0 ? this.#similarities(words[k - 1] + w) : null));
@@ -81,7 +83,9 @@ export class Recitation {
       first && first.score >= MIN_WORDS && (!second || first.score - second.score >= MARGIN)
         ? first.verse
         : null;
-    return { candidates, one, words };
+    let fits = 0;
+    for (const score of best.values()) if (first && first.score - score < MARGIN) fits++;
+    return { candidates, one, fits, words };
   }
 
   /**
