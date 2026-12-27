@@ -139,7 +139,7 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 | `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, the Hafs juz' starts, a reference to compare the texts against, and the words in today's spelling, for the search (`src/today.ts` gives each riwaya's verses theirs) |
 | `tools/build-data.ts` | Turns them into `app/ui/public/quran/<riwaya>.json` and puts each font beside it, `fonts/<riwaya>.ttf` (generated) |
 | `src/quran.ts` | Pages, references, search (today's spelling or the mushaf's, diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
-| `src/recite.ts` | The verse being recited, from what the speech model heard so far: aligned against the whole mushaf, words heard wrong tolerated |
+| `src/recite.ts` | The verse being recited, from what the speech model heard so far: aligned against the whole mushaf, words heard wrong tolerated. The page runs it in a worker (`app/ui/recite-worker.ts`), so that it never freezes the page |
 | `src/companion.ts` | The companion's instructions and tools, on the verified text |
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
 | `src/study.ts` | The review schedule and the mistakes (the page keeps them, `app/ui/study.ts`) |

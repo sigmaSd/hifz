@@ -11,8 +11,9 @@
 // words written down aren't shown: they're often wrong for recitation, which the search is made to bear.
 
 import { nameMatches, normalizeArabic, parseRef, type Quran, type Verse } from "../../src/quran.ts";
-import { Recitation } from "../../src/recite.ts";
+import type { Heard } from "../../src/recite.ts";
 import { num, suraName, t } from "./i18n.ts";
+import type { ToReciteWorker } from "./recite-worker.ts";
 
 type Choice = {
   /** A sura's number, shown as a small label before its name. */
@@ -74,7 +75,8 @@ export class PlacePicker {
   #goVerse: (sura: number, aya: number) => void;
   #currentSura: () => number;
   #listen: Listen | null;
-  #recitation: Recitation | null = null;
+  /** Finds the verses in a thread of its own (./recite-worker.ts), started with the first recitation. */
+  #matcher: Worker | null = null;
   #listening: { recorder: MediaRecorder; stream: MediaStream; stopped: boolean; quiet: () => void } | null =
     null;
 
@@ -302,6 +304,25 @@ export class PlacePicker {
     }
   }
 
+  /** The verses that `text`, heard so far, could be (one question at a time). */
+  #match(text: string): Promise<Heard> {
+    const send = (message: ToReciteWorker) => this.#matcher!.postMessage(message);
+    if (!this.#matcher) {
+      this.#matcher = new Worker(new URL("./recite-worker.ts", import.meta.url), { type: "module" });
+      send({ mushaf: this.#quran.data });
+    }
+    const matcher = this.#matcher;
+    return new Promise((resolve, reject) => {
+      matcher.onmessage = ({ data }: MessageEvent<Heard>) => resolve(data);
+      matcher.onerror = (event) => {
+        this.#matcher = null; // a new one next time
+        matcher.terminate();
+        reject(new Error(event.message || "the search stopped"));
+      };
+      send({ heard: text, limit: VERSES_SHOWN });
+    });
+  }
+
   /** The bars follow what `stream` hears; returns what stops them. */
   #showVoice(stream: MediaStream): () => void {
     const context = new AudioContext();
@@ -364,7 +385,6 @@ export class PlacePicker {
     });
     const listening = { recorder, stream, stopped: false, quiet: this.#showVoice(stream) };
     this.#listening = listening;
-    this.#recitation ??= new Recitation(this.#quran);
     this.#input.value = "";
     this.#active = 0;
     this.#drawMic();
@@ -374,13 +394,16 @@ export class PlacePicker {
     recorder.start(500);
     const started = Date.now();
     let sent = 0;
+    let listed = "";
     while (!listening.stopped && Date.now() - started < LISTEN_S * 1000) {
       const turn = Date.now();
       if (chunks.length > sent) {
         sent = chunks.length;
-        let text: string;
+        let found: Heard;
         try {
-          text = await listen.transcribe(new Blob(chunks, { type: recorder.mimeType || type }));
+          found = await this.#match(
+            await listen.transcribe(new Blob(chunks, { type: recorder.mimeType || type })),
+          );
         } catch (error) {
           if (listening.stopped) return;
           this.#stopListening();
@@ -388,17 +411,21 @@ export class PlacePicker {
           return;
         }
         if (listening.stopped) return;
-        const found = this.#recitation.heard(text, VERSES_SHOWN);
         if (found.one) {
           const { sura, aya } = found.one;
           this.close();
           this.#goVerse(sura, aya);
           return;
         }
-        this.#show(
-          found.candidates.slice(0, found.fits).map((c) => this.#verse(c.verse)),
-          "",
-        );
+        const verses = found.candidates.slice(0, found.fits).map((c) => c.verse);
+        // drawn again only when they change
+        const now = verses.map((v) => v.index).join(" ");
+        if (now !== listed)
+          this.#show(
+            verses.map((v) => this.#verse(v)),
+            "",
+          );
+        listed = now;
         this.#say(found.fits ? digits(t("versesFit", { n: found.fits })) : t("listening"));
       }
       await new Promise((resolve) => setTimeout(resolve, Math.max(0, EVERY_MS - (Date.now() - turn))));
