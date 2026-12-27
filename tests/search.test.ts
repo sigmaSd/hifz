@@ -49,7 +49,7 @@ test("search: every word and phrase in today's spelling finds its verse", () => 
       const found = q.search(typed, Infinity);
       expect([typed, found.close, found.verses.some((v) => v.index === i)]).toEqual([typed, false, true]);
     }
-});
+}, 60_000); // a slow macOS runner took over 5 s
 
 test("search: the rules for the mushaf's spelling find a word's verses, and few others", () => {
   // the rules alone, for the words a riwaya reads otherwise than Hafs
