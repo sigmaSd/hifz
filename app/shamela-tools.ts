@@ -23,6 +23,17 @@ if (folder) {
   process.exit(1);
 }
 
+const NO_BOOKS =
+  "Hifz is open on that computer, but has no classical library there. The user can choose the computer that has " +
+  "the books at the top of the companion (Books), or download the library in Hifz on that one.";
+
+/** Whether Hifz answers at `address`, without a library: not the same as out of reach, where waiting helps. */
+const hasNone = (address: string): Promise<boolean> =>
+  fetch(`${address}/tools`, { signal: AbortSignal.timeout(5000) }).then(
+    (answer) => answer.status === 503,
+    () => false,
+  );
+
 /**
  * The tools of Hifz at `address`, each call run there. Out of reach as the chat starts (the computer asleep, Hifz
  * closed there), they're listed as this version has them: a call works as soon as it's back.
@@ -45,7 +56,10 @@ async function remoteTools(address: string): Promise<Tool[]> {
         body: JSON.stringify(args),
         signal: AbortSignal.timeout(60000),
       }).catch(() => null);
-      if (!answer?.ok) throw new Error("The computer's library is out of reach right now.");
+      if (!answer?.ok)
+        throw new Error(
+          (await hasNone(address)) ? NO_BOOKS : "The computer's library is out of reach right now.",
+        );
       const { text, error } = (await answer.json()) as { text?: string; error?: string };
       if (error !== undefined) throw new Error(error);
       return text ?? "";

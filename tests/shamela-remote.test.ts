@@ -1,5 +1,5 @@
 // The library's tools on the phone (app/shamela-tools.ts, SHAMELA_REMOTE): listed though the computer with the
-// books is off when the chat starts, and working once it's back.
+// books is off when the chat starts, saying so, and working once it's back; and Hifz open there without any books.
 
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -13,8 +13,10 @@ const script = fileURLToPath(new URL("../app/shamela-tools.ts", import.meta.url)
 
 test("shamela tools: the computer off as the chat starts, then back", async () => {
   // a port that was free a moment ago: nothing answers there yet
-  const books = createServer((_request, response) => {
+  let has = false; // Hifz open there, without a library
+  const books = createServer((request, response) => {
     response.setHeader("content-type", "application/json");
+    if (!has) response.statusCode = request.url === "/tools" ? 503 : 404;
     response.end(JSON.stringify({ text: "التفسير" }));
   });
   const listen = (port: number) =>
@@ -50,6 +52,10 @@ test("shamela tools: the computer off as the chat starts, then back", async () =
     const off = await call("tools/call", { name: "list_categories", arguments: {} });
     expect(JSON.stringify(off)).toContain("out of reach");
     await listen(port);
+    const none = JSON.stringify(await call("tools/call", { name: "list_categories", arguments: {} }));
+    expect(none).toContain("no classical library");
+    expect(none).not.toContain("out of reach");
+    has = true;
     const back = await call("tools/call", { name: "list_categories", arguments: {} });
     expect(JSON.stringify(back)).toContain("التفسير");
   } finally {

@@ -193,6 +193,9 @@ export const UI_SOURCE = {
   quoteMarked: "Highlighted: the passage cited, and the words quoted.",
   sourceNote: "From the copy of al-Maktaba al-Shamela on this computer, stored without vowel marks.",
   noLibrary: "The classical library isn't set up on this computer.",
+  noLibraryThere:
+    "Hifz on your computer has no classical library. At the top of the companion, choose the computer that has the books.",
+  libraryAway: "The computer with the books isn't answering: it's off, or Hifz is closed there.",
   notInLibrary: "This isn't in the library here.",
   libraryFailed: "The library couldn't be read. Is the server running?",
   // the library's setup, when it isn't on this computer (app/ui/library.ts)

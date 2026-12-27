@@ -752,6 +752,14 @@ msgctxt "noLibrary"
 msgid "The classical library isn't set up on this computer."
 msgstr ""
 
+msgctxt "noLibraryThere"
+msgid "Hifz on your computer has no classical library. At the top of the companion, choose the computer that has the books."
+msgstr ""
+
+msgctxt "libraryAway"
+msgid "The computer with the books isn't answering: it's off, or Hifz is closed there."
+msgstr ""
+
 msgctxt "notInLibrary"
 msgid "This isn't in the library here."
 msgstr ""

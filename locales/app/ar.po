@@ -780,6 +780,14 @@ msgctxt "noLibrary"
 msgid "The classical library isn't set up on this computer."
 msgstr "المكتبة الشاملة غير مُعدّة على هذا الحاسوب."
 
+msgctxt "noLibraryThere"
+msgid "Hifz on your computer has no classical library. At the top of the companion, choose the computer that has the books."
+msgstr "لا توجد مكتبة شاملة في برنامج حفظ على حاسوبك. اختر الحاسوب الذي فيه الكتب من أعلى المساعد."
+
+msgctxt "libraryAway"
+msgid "The computer with the books isn't answering: it's off, or Hifz is closed there."
+msgstr "الحاسوب الذي فيه الكتب لا يجيب: إما أنه مطفأ، أو أن برنامج حفظ مغلق عليه."
+
 msgctxt "notInLibrary"
 msgid "This isn't in the library here."
 msgstr "هذا غير موجود في المكتبة هنا."

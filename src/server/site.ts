@@ -117,7 +117,8 @@ async function fromRemote(address: string): Promise<Response> {
     const answer = await fetch(address, { signal: AbortSignal.timeout(15000) });
     return new Response(await answer.arrayBuffer(), {
       status: answer.status,
-      headers: { ...HEADERS, "content-type": "application/json; charset=utf-8" },
+      // whose answer it is: that computer without a library isn't this one without
+      headers: { ...HEADERS, "content-type": "application/json; charset=utf-8", "x-library": "remote" },
     });
   } catch {
     return Response.json(

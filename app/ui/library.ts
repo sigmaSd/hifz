@@ -57,7 +57,10 @@ async function get<T>(path: string): Promise<T> {
   } catch {
     throw new Unavailable("libraryFailed");
   }
-  if (response.status === 503) throw new Unavailable("noLibrary");
+  // the user's other computer, from the phone: without books, or off
+  const remote = response.headers.get("x-library") === "remote";
+  if (response.status === 503) throw new Unavailable(remote ? "noLibraryThere" : "noLibrary");
+  if (response.status === 502) throw new Unavailable("libraryAway");
   if (response.status === 404) throw new Unavailable("notInLibrary");
   if (!response.ok) throw new Unavailable("libraryFailed");
   return (await response.json()) as T;
@@ -170,6 +173,7 @@ export class Library {
         })
         .catch(async (error: unknown) => {
           if (!(error instanceof Unavailable)) return;
+          if (error.key === "noLibraryThere") return; // looked for again when the page is shown again
           if (error.key !== "noLibrary") {
             // out of sight: once it's shown again
             again = setTimeout(() => document.hidden || look(), 30_000);
