@@ -17,6 +17,8 @@ click away.
 - **Choose how the page looks**: plain, or like a mushaf printed in Tunisia, or a style you write yourself
   ([docs/themes.md](docs/themes.md)).
 - **Test yourself**: show only each verse's first word, or hide everything, and tap a verse to reveal it.
+- **Recite**, and the mushaf follows your voice: the verse underlined, the page turned, and with the text hidden each
+  verse shown once you've recited it. This needs the speech model too.
 - **Study**: today's new page, the pages due for review, and your mistakes.
 - **Listen** to al-Husary, al-Hudhaifi or ad-Dokali reciting in Qalun, or al-Husary, al-Minshawi, Abdul
   Basit or al-Afasy in Hafs, verse by verse, with a verse, a page or a sura on repeat.

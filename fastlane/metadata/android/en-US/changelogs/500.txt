@@ -1,0 +1,5 @@
+• Recite (قراءة): read aloud and the mushaf follows, page after page; with the text hidden, each verse shows once recited. Needs a speech model on your computer.
+• Listen without stopping, or until the page, sura or juz' ends, a verse you choose, or some minutes.
+• Hold a verse to copy or share it.
+• Smoother: page turns, revealing verses, swipes, the start. Pages stay where you scrolled them.
+• Al-Husary's Hafs recordings play once kept offline.
