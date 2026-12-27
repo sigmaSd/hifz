@@ -208,8 +208,6 @@ async function main() {
             : await dialog.showOpenDialog(settings);
           return picked.canceled ? null : (picked.filePaths[0] ?? null);
         },
-        // the mushaf themes' folder, for the reader's own (docs/themes.md)
-        showFolder: (folder) => void shell.openPath(folder),
       },
       say: console.log,
     });

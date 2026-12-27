@@ -1,0 +1,5 @@
+• Recite (قراءة) now tells you your mistakes: words left out, changed or added, and verses skipped, in red, with a knock at each. In Qalun and Hafs.
+• It listens on the phone itself, offline. Your voice never leaves it.
+• Find a verse by reciting it, offline too.
+• Pages set closer to the printed mushaf, and loaded ahead.
+• A chat with the companion keeps its riwaya, and a quote with a wrong verse number is marked.

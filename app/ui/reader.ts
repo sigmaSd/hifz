@@ -3,9 +3,8 @@
 // verse is tapped. The companion drives it too (app/ui/main.ts follows its tool calls): open() turns to a verse
 // and highlights it, setMode() hides the text for a test.
 //
-// A page is drawn as a printed one is laid out, for the mushaf themes to dress (app/ui/themes.ts,
-// docs/themes.md): its head (the juz' and the sura, as a printed page names them), its body (the frame, around
-// the sura headings and the verses) and its foot (the page's number).
+// A page is drawn as a printed one is laid out (style.css): its body, the sura headings and the verses in their
+// printed lines, and its foot, the page's number.
 
 import { Glide } from "./glide.ts";
 import { PageTurn } from "./turn.ts";
@@ -13,43 +12,10 @@ import { arabicDigits, type Quran } from "../../src/quran.ts";
 import { isArabic, num, t } from "./i18n.ts";
 import type { TestMode } from "../../src/companion.ts";
 import { FIRST, riwayaOf, storageKey, type Riwaya } from "../../src/riwayat.ts";
+import { wordsIn } from "../../src/trail.ts";
 
 /** Where the page read is kept: each riwaya its own (its pages aren't the other's). */
 const keyOf = (riwaya: Riwaya) => storageKey("hifz.page", riwaya);
-
-/** "The first juz'" … "the thirtieth", as a printed mushaf heads its pages. */
-const JUZ = [
-  "الأول",
-  "الثاني",
-  "الثالث",
-  "الرابع",
-  "الخامس",
-  "السادس",
-  "السابع",
-  "الثامن",
-  "التاسع",
-  "العاشر",
-  "الحادي عشر",
-  "الثاني عشر",
-  "الثالث عشر",
-  "الرابع عشر",
-  "الخامس عشر",
-  "السادس عشر",
-  "السابع عشر",
-  "الثامن عشر",
-  "التاسع عشر",
-  "العشرون",
-  "الحادي والعشرون",
-  "الثاني والعشرون",
-  "الثالث والعشرون",
-  "الرابع والعشرون",
-  "الخامس والعشرون",
-  "السادس والعشرون",
-  "السابع والعشرون",
-  "الثامن والعشرون",
-  "التاسع والعشرون",
-  "الثلاثون",
-];
 
 const element = (tag: string, className: string, text = "") => {
   const el = document.createElement(tag);
@@ -57,6 +23,23 @@ const element = (tag: string, className: string, text = "") => {
   el.textContent = text;
   return el;
 };
+
+/** The sign over the words of a prostration: the Complex's fonts draw it as a line over the word it ends. */
+const SAJDA = "\u06E4";
+
+/** A verse's words, as text; those of a prostration each in a span of its own, its sign too: the
+ *  font Hafs is drawn in lacks the sign, and style.css draws the line itself. */
+function words(list: string[]): (string | Node)[] {
+  if (!list.some((word) => word.includes(SAJDA))) return [list.join(" ")];
+  return list.flatMap((word, k) => {
+    const space = k ? [" "] : [];
+    const at = word.indexOf(SAJDA);
+    if (at < 0) return [...space, word];
+    const span = element("span", "sajda");
+    span.append(word.slice(0, at), element("span", "sajda-sign", SAJDA));
+    return [...space, span, word.slice(at + 1)];
+  });
+}
 
 const remember = (riwaya: Riwaya, page: number) => {
   try {
@@ -91,6 +74,8 @@ export class MushafReader {
   selected: number | null = null;
   /** Verses got wrong in a test (the study panel's mistakes): their numbers are marked. */
   #slips = new Set<number>();
+  /** The words recited wrong, by verse: from 1, or all of a verse skipped (setMarks). */
+  #marks: ReadonlyMap<number, ReadonlySet<number> | "all"> = new Map();
   #playing: number | null = null;
   /** How much of it was recited, and the line that was last brought into view (at). */
   #share = 0;
@@ -198,8 +183,8 @@ export class MushafReader {
   }
 
   /** The verse being recited, underlined; brought into view with `follow`, its page turned to if it's on another.
-   *  `share`: how much of it was recited, 0 to 1 (at). */
-  setPlaying(index: number | null, follow = true, share = 0) {
+   *  `share`: how much of it was recited, 0 to 1 (at); `on`: the page that is on, where the verse runs over one's end. */
+  setPlaying(index: number | null, follow = true, share = 0, on?: number) {
     const same = index === this.#playing;
     if (same && (index === null || !follow)) return;
     this.#playing = index;
@@ -208,7 +193,7 @@ export class MushafReader {
     if (!same || !this.playingShown) this.#line = "";
     if (index === null || !follow) return this.#render();
     const { sura, aya } = this.quran.ref(index);
-    const page = this.quran.pageOf(sura, aya);
+    const page = on ?? this.quran.pageOf(sura, aya);
     const step = page - this.page;
     if (step === 0) {
       if (!same) this.#render();
@@ -255,7 +240,9 @@ export class MushafReader {
     }
     const { lines, width } = this.#lines;
     if (!lines.length) return null;
-    let left = this.#share * width;
+    // of a verse that runs over the page's end, the part that's here
+    const { from, to, of } = this.quran.partOn(this.page, this.#playing);
+    let left = Math.max(0, Math.min(1, (this.#share * of - from) / (to - from))) * width;
     let k = 0;
     while (k < lines.length - 1 && left >= lines[k].width) left -= lines[k++].width;
     const top = own.top - this.#glide.offset - this.#scroller.getBoundingClientRect().top;
@@ -276,6 +263,56 @@ export class MushafReader {
   setSlips(slips: Set<number>) {
     this.#slips = slips;
     this.#render();
+  }
+
+  /** The words the reader got wrong while reciting (app/ui/reciter.ts), marked on the page. */
+  setMarks(marks: ReadonlyMap<number, ReadonlySet<number> | "all">) {
+    this.#marks = marks;
+    this.drawMarks();
+  }
+
+  /** The marks drawn over the pages as they are now: the browser colours these words (a highlight: style.css)
+   *  without anything on the page changing, so its lines stay as they were evened out. Drawn again whenever they
+   *  are (app/ui/fit.ts). A word covered in a test isn't marked: the mark would show it. */
+  drawMarks() {
+    if (!("highlights" in CSS)) return;
+    const ranges: Range[] = [];
+    if (this.#marks.size)
+      for (const { el } of this.#pages.values())
+        for (const part of el.querySelectorAll<HTMLElement>(".v")) {
+          const verse = Number(part.dataset.i);
+          const revealed = part.classList.contains("revealed");
+          const marked = this.#marks.get(verse);
+          if (marked) ranges.push(...this.#wordRanges(part, marked, revealed));
+        }
+    if (ranges.length) CSS.highlights.set("mistake", new Highlight(...ranges));
+    else CSS.highlights.delete("mistake");
+  }
+
+  /** Where the marked words are in a verse's part on a line; those under its cover too, or not. */
+  #wordRanges(part: HTMLElement, marked: ReadonlySet<number> | "all", under: boolean): Range[] {
+    const words = wordsIn(this.quran.data.uthmani[Number(part.dataset.i)]);
+    const wanted = new Set(words.filter((_, k) => marked === "all" || marked.has(k + 1)));
+    const ranges = new Map<number, Range>();
+    const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+    let piece = Number(part.dataset.from);
+    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+      const parent = node.parentElement!;
+      if (parent.closest(".num")) continue;
+      const shown = under || !parent.closest(".cover");
+      for (let at = 0; at < node.length; at++) {
+        if (node.data[at] === " ") piece++;
+        else if (shown && wanted.has(piece)) {
+          let range = ranges.get(piece);
+          if (!range) {
+            ranges.set(piece, (range = document.createRange()));
+            range.setStart(node, at);
+          }
+          range.setEnd(node, at + 1);
+        }
+      }
+    }
+    return [...ranges.values()];
   }
 
   select(index: number | null) {
@@ -322,6 +359,7 @@ export class MushafReader {
     const page = this.take(this.page);
     if (this.#el.childNodes.length !== 1 || this.#el.firstChild !== page) this.#el.replaceChildren(page);
     for (const fn of this.#listeners) fn();
+    this.drawMarks();
   }
 
   /** Page `n` with its verses marked as they are now (selected, recited…): the one drawn before when there is
@@ -346,19 +384,9 @@ export class MushafReader {
    *  take(). */
   draw(n: number): HTMLElement {
     const q = this.quran;
-    const juz = q.juzOf(n);
-    const sura = q.ref(q.shownOn(n)[0]).sura;
     // the first two pages, Al-Fatiha and Al-Baqara's start: their few lines centred, as printed
     const page = element("article", n <= 2 ? "page opening" : "page");
     page.dataset.page = String(n);
-    page.dataset.juz = String(juz);
-    page.dataset.sura = String(sura);
-    // the head's words are the page's own (Arabic, as it is printed), whatever the language around it
-    const head = element("header", "page-head");
-    head.append(
-      element("span", "page-juz", `الجزء ${JUZ[juz - 1]}`),
-      element("span", "page-sura", `سورة ${q.data.suras[sura - 1].name}`),
-    );
     const body = element("div", "page-body");
     for (const line of q.lines(n)) {
       if ("sura" in line) body.append(this.#suraHead(line.sura));
@@ -369,7 +397,7 @@ export class MushafReader {
         body.append(el);
       }
     }
-    page.append(head, body, element("footer", "page-foot", num(n)));
+    page.append(body, element("footer", "page-foot", num(n)));
     return page;
   }
 
@@ -393,23 +421,25 @@ export class MushafReader {
   /** A verse's words on one line (all of it, or its start or end where it runs over to the next line), and its
    *  number after its last word. */
   #part({ index, from, to, last }: { index: number; from: number; to: number; last: boolean }): HTMLElement {
-    const words = this.quran.data.uthmani[index].split(" ");
+    const all = this.quran.data.uthmani[index].split(" ");
     const span = element("span", "v");
     span.dataset.i = String(index);
+    span.dataset.from = String(from);
     // Hidden in place: the words stay where they are, covered, so the page keeps its lines (memorizers remember
     // where a verse sits on the page) and a tap reveals it without anything moving. In first-word mode the
     // verse's first word stays (the first with letters: a hizb sign before it isn't one).
     const shown =
       this.mode === "show"
-        ? words.length
+        ? all.length
         : this.mode === "first_word"
-          ? words.findIndex((w) => /[\u0621-\u064A\u0671-\u06D3\u0870-\u0882]/.test(w)) + 1
+          ? all.findIndex((w) => /[\u0621-\u064A\u0671-\u06D3\u0870-\u0882]/.test(w)) + 1
           : 0;
-    const open = words.slice(from, Math.max(from, Math.min(to, shown)));
-    const covered = words.slice(from + open.length, to);
-    if (open.length) span.append(open.join(" ") + (covered.length ? " " : ""));
+    const open = all.slice(from, Math.max(from, Math.min(to, shown)));
+    const covered = all.slice(from + open.length, to);
+    if (open.length) span.append(...words(open), ...(covered.length ? [" "] : []));
     if (covered.length) {
-      const cover = element("span", "cover", covered.join(" "));
+      const cover = element("span", "cover");
+      cover.append(...words(covered));
       cover.title = t("tapToReveal");
       span.append(cover);
     }

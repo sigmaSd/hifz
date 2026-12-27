@@ -9,4 +9,7 @@ node_modules/
 
 # the riwayat's texts and fonts: fetched by tools/fetch-mushaf.ts (the King Fahd Complex reserves its rights)
 data/kfgqpc/
+# and Tilawa's models: fetched by tools/fetch-tilawa.ts
+data/tilawa/
+app/ui/public/tilawa/
 app/ui/public/fonts/

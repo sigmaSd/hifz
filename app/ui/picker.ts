@@ -4,17 +4,16 @@
 // mushaf's spelling or today's (src/quran.ts search). Arrow keys move, Enter goes, Escape or a click elsewhere closes. Built
 // with text only.
 //
-// The microphone (when a speech model writes for the companion: `listen`) finds a verse by its recitation:
-// while the user recites, what was said so far is written down again every moment (on the phone, by the
-// computer's speech model), and the verses it could be narrow down in the list (src/recite.ts); once only one
-// is left, it opens. A tap on a candidate opens it sooner. Bars that follow the voice show that it's heard; the
-// words written down aren't shown: they're often wrong for recitation, which the search is made to bear.
+// The microphone finds a verse by its recitation, on this device (./tilawa.ts): it tells the places it could be,
+// narrowing down in the list (src/fitting.ts), then the one it is, which opens. A tap on a candidate opens it
+// sooner. The recitation is never sent anywhere: where this device can't listen, there's no microphone. Bars that
+// follow the voice show that it's heard.
 
-import { recordingType, showVoice } from "./voice.ts";
+import { showVoice } from "./voice.ts";
 import { nameMatches, normalizeArabic, parseRef, type Quran, type Verse } from "../../src/quran.ts";
-import type { Heard } from "../../src/recite.ts";
+import { fitting } from "../../src/fitting.ts";
 import { num, suraName, t } from "./i18n.ts";
-import type { ToReciteWorker } from "./recite-worker.ts";
+import { type TilawaListener, VOICE as AS_IT_IS } from "./tilawa.ts";
 
 type Choice = {
   /** A sura's number, shown as a small label before its name. */
@@ -26,12 +25,6 @@ type Choice = {
   words?: string;
   go: () => void;
   current?: boolean;
-};
-
-/** What the microphone needs: whether a speech model is there, and writing a recording down. */
-export type Listen = {
-  available: () => Promise<boolean>;
-  transcribe: (audio: Blob) => Promise<string>;
 };
 
 /** Arabic-Indic digits typed (٢٥٥) read as numbers too. */
@@ -49,8 +42,12 @@ const VERSES_SHOWN = 30;
 const CLOSEST_MS = 200;
 /** How long the microphone listens before it gives up (a verse is found in seconds). */
 const LISTEN_S = 30;
-/** How often what was recited is written down again, at most (the next waits for the last). */
-const EVERY_MS = 1200;
+
+/** A recitation being listened to: `stop` lets go of what it uses. */
+interface Listening {
+  stopped: boolean;
+  stop: () => void;
+}
 
 export class PlacePicker {
   #quran: Quran;
@@ -67,13 +64,13 @@ export class PlacePicker {
   #goPage: (page: number) => void;
   #goVerse: (sura: number, aya: number) => void;
   #currentSura: () => number;
-  #listen: Listen | null;
-  /** Finds the verses in a thread of its own (./recite-worker.ts), started with the first recitation. */
-  #matcher: Worker | null = null;
   /** The wait before the closest verses are looked for. */
   #soon = 0;
-  #listening: { recorder: MediaRecorder; stream: MediaStream; stopped: boolean; quiet: () => void } | null =
-    null;
+  #listening: Listening | null = null;
+  /** Listening on this device, where it can. */
+  #tilawa: Promise<TilawaListener | null>;
+  /** The microphone is about to be used here. */
+  #opened: () => void;
 
   constructor(
     quran: Quran,
@@ -81,7 +78,8 @@ export class PlacePicker {
     button: HTMLButtonElement,
     go: { page: (page: number) => void; verse: (sura: number, aya: number) => void },
     currentSura: () => number,
-    listen: Listen | null = null,
+    tilawa: Promise<TilawaListener | null> = Promise.resolve(null),
+    opened: () => void = () => {},
   ) {
     this.#quran = quran;
     this.#box = box;
@@ -94,7 +92,8 @@ export class PlacePicker {
     this.#goPage = go.page;
     this.#goVerse = go.verse;
     this.#currentSura = currentSura;
-    this.#listen = listen;
+    this.#tilawa = tilawa;
+    this.#opened = opened;
     this.#input.placeholder = t("findPlace");
     this.#input.setAttribute("aria-label", t("findPlace"));
     this.#drawMic();
@@ -144,12 +143,8 @@ export class PlacePicker {
     this.#draw();
     this.#input.focus();
     this.#list.querySelector(".current")?.scrollIntoView({ block: "center" });
-    // the microphone shows when there's a speech model to write the recitation down
-    if (this.#listen && this.#mic.hidden && typeof MediaRecorder !== "undefined")
-      void this.#listen.available().then(
-        (yes) => (this.#mic.hidden = !yes),
-        () => {},
-      );
+    // the microphone shows where this device listens
+    if (this.#mic.hidden) void this.#tilawa.then((here) => (this.#mic.hidden = !here));
   }
 
   close(): void {
@@ -308,25 +303,6 @@ export class PlacePicker {
     }
   }
 
-  /** The verses that `text`, heard so far, could be (one question at a time). */
-  #match(text: string): Promise<Heard> {
-    const send = (message: ToReciteWorker) => this.#matcher!.postMessage(message);
-    if (!this.#matcher) {
-      this.#matcher = new Worker(new URL("./recite-worker.ts", import.meta.url), { type: "module" });
-      send({ mushaf: this.#quran.data });
-    }
-    const matcher = this.#matcher;
-    return new Promise((resolve, reject) => {
-      matcher.onmessage = ({ data }: MessageEvent<Heard>) => resolve(data);
-      matcher.onerror = (event) => {
-        this.#matcher = null; // a new one next time
-        matcher.terminate();
-        reject(new Error(event.message || "the search stopped"));
-      };
-      send({ heard: text, limit: VERSES_SHOWN });
-    });
-  }
-
   #say(text: string): void {
     this.#status.textContent = text;
     this.#status.hidden = !text;
@@ -342,71 +318,38 @@ export class PlacePicker {
   }
 
   /**
-   * Listens to the recitation (the page asks for the microphone the first time), writing it down again every
-   * moment, until one verse is left, LISTEN_S pass, or it's stopped (the microphone again, typing, closing).
+   * Listens to the recitation (the page asks for the microphone the first time) until one verse is left,
+   * LISTEN_S pass, or it's stopped (the microphone again, typing, closing).
    */
   async #startListening(): Promise<void> {
-    const listen = this.#listen;
-    if (!listen || this.#listening) return;
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (error) {
-      this.#say(t("reciteFailed", { error: (error as Error).message }));
-      return;
-    }
-    const type = recordingType();
-    const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-    const chunks: Blob[] = [];
-    recorder.addEventListener("dataavailable", (event) => {
-      if (event.data.size > 0) chunks.push(event.data);
-    });
-    const listening = { recorder, stream, stopped: false, quiet: showVoice(stream, this.#voice) };
+    if (this.#listening) return;
+    const listening: Listening = { stopped: false, stop: () => {} };
     this.#listening = listening;
+    this.#opened();
     this.#input.value = "";
     this.#active = 0;
     this.#drawMic();
-    this.#say(t("listening"));
     this.#show([], "");
-    // a piece every half second: the pieces so far are one recording, from its start
-    recorder.start(500);
-    const started = Date.now();
-    let sent = 0;
-    let listed = "";
-    while (!listening.stopped && Date.now() - started < LISTEN_S * 1000) {
-      const turn = Date.now();
-      if (chunks.length > sent) {
-        sent = chunks.length;
-        let found: Heard;
-        try {
-          found = await this.#match(
-            await listen.transcribe(new Blob(chunks, { type: recorder.mimeType || type })),
-          );
-        } catch (error) {
-          if (listening.stopped) return;
-          this.#stopListening();
-          this.#say(t("reciteFailed", { error: (error as Error).message }));
-          return;
-        }
-        if (listening.stopped) return;
-        if (found.one) {
-          const { sura, aya } = found.one;
-          this.close();
-          this.#goVerse(sura, aya);
-          return;
-        }
-        const verses = found.candidates.slice(0, found.fits).map((c) => c.verse);
-        // drawn again only when they change
-        const now = verses.map((v) => v.index).join(" ");
-        if (now !== listed)
-          this.#show(
-            verses.map((v) => this.#verse(v)),
-            "",
-          );
-        listed = now;
-        this.#say(found.fits ? digits(t("versesFit", { n: found.fits })) : t("listening"));
-      }
-      await new Promise((resolve) => setTimeout(resolve, Math.max(0, EVERY_MS - (Date.now() - turn))));
+    const here = await this.#tilawa;
+    if (!here || listening.stopped) return;
+    if (!here.loaded) this.#say(t("reciteLoading"));
+    try {
+      await here.load();
+      if (listening.stopped) return;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: AS_IT_IS });
+      const quiet = showVoice(stream, this.#voice);
+      listening.stop = () => {
+        quiet();
+        for (const track of stream.getTracks()) track.stop();
+      };
+      if (listening.stopped) return listening.stop();
+      this.#say(t("listening"));
+      await this.#find(here, stream, listening);
+    } catch (error) {
+      if (listening.stopped) return;
+      this.#stopListening();
+      this.#say(t("reciteFailed", { error: (error as Error).message }));
+      return;
     }
     if (listening.stopped) return;
     // time's up: the candidates stay, to pick from
@@ -415,14 +358,64 @@ export class PlacePicker {
     if (left === 0) this.#say(t("notHeard"));
   }
 
+  /** The verse is known: it opens. */
+  #found(verse: Verse): void {
+    this.close();
+    this.#goVerse(verse.sura, verse.aya);
+  }
+
+  /** The verses it could be so far, drawn again only when they change. */
+  #candidates(verses: Verse[], total: number, listed: string): string {
+    const now = verses.map((v) => v.index).join(" ");
+    if (now !== listed)
+      this.#show(
+        verses.map((v) => this.#verse(v)),
+        "",
+        total - verses.length,
+      );
+    this.#say(total ? digits(t("versesFit", { n: total })) : t("listening"));
+    return now;
+  }
+
+  /** The recitation heard on this device, until its verse is found or time's up. */
+  async #find(here: TilawaListener, stream: MediaStream, listening: Listening): Promise<void> {
+    let listed = "";
+    let behind = 0;
+    let failed: ((error: Error) => void) | null = null;
+    const failure = new Promise<never>((_, reject) => (failed = reject));
+    const q = this.#quran;
+    const stop = await here.find(stream, {
+      places: (spans, sure) => {
+        if (listening.stopped) return;
+        if (sure) return this.#found(q.verse(q.index(spans[0].from.surah, spans[0].from.ayah)));
+        const { verses, total } = fitting(q, spans, VERSES_SHOWN);
+        // too little heard to tell: what's listed stays
+        if (total) listed = this.#candidates(verses, total, listed);
+      },
+      behind: (ms) => (behind = ms),
+      failed: (error) => failed!(error),
+    });
+    const free = listening.stop;
+    listening.stop = () => {
+      free();
+      void stop();
+    };
+    if (listening.stopped) return listening.stop();
+    // a slow device is still hearing what was said before the end
+    const over = Date.now() + LISTEN_S * 1000;
+    const wait = async () => {
+      while (!listening.stopped && Date.now() - behind < over)
+        await new Promise((resolve) => setTimeout(resolve, 300));
+    };
+    await Promise.race([wait(), failure]);
+  }
+
   #stopListening(): void {
     const listening = this.#listening;
     if (!listening) return;
     listening.stopped = true;
-    listening.quiet();
+    listening.stop();
     this.#listening = null;
-    if (listening.recorder.state !== "inactive") listening.recorder.stop();
-    for (const track of listening.stream.getTracks()) track.stop();
     this.#drawMic();
     this.#say("");
   }

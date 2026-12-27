@@ -24,7 +24,14 @@ import { chunkWith } from "./shamela.ts";
 const PAUSES = /[\u06D6-\u06DC\u06DE\u06E9]/g;
 /** Where a passage is cut: verse numbers (Arabic-Indic or Western), the end-of-verse sign, the ornate
  * parentheses, and the marks that join excerpts (Arabic comma and semicolon, ellipsis, Urdu full stop). */
-const CUTS = /[\u0660-\u0669\u06F0-\u06F90-9\u06DD\uFD3E\uFD3F\u060C\u061B\u2026\u06D4]+/;
+const CUT = String.raw`\u0660-\u0669\u06F0-\u06F90-9\u06DD\uFD3E\uFD3F\u060C\u061B\u2026\u06D4`;
+/** A piece, and the verse's number when it's given right after it, on the same line. */
+const PIECE = new RegExp(
+  String.raw`([^${CUT}]+)(?:[\u06DD\uFD3E\uFD3F ]*([\u0660-\u0669\u06F0-\u06F90-9]+))?`,
+  "g",
+);
+/** A number in any of these digits: each one's place in its row is its value. */
+const numberOf = (digits: string) => Number([...digits].map((d) => d.codePointAt(0)! & 15).join(""));
 const MARKS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 const LETTERS = /[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/g;
 
@@ -88,10 +95,12 @@ export function quoteChecker(
 
   return (passage, sources) => {
     const quranLike = /[\uFD3E\uFD3F\u06DD]/.test(passage);
-    const pieces = passage
-      .split(CUTS)
-      .map(exact)
-      .filter((piece) => words(piece) >= 3);
+    const pieces = [...passage.matchAll(PIECE)]
+      .map(([, text, digits]) => ({
+        piece: exact(text),
+        aya: digits && !/\n\s*$/.test(text) ? numberOf(digits) : null,
+      }))
+      .filter(({ piece }) => words(piece) >= 3);
     if (pieces.length === 0) return null;
 
     const verified: number[][] = [];
@@ -113,10 +122,24 @@ export function quoteChecker(
         }
       }
     };
-    for (const piece of pieces) {
+    /** The verses with that number, where one is given; the words of another verse under it are told. */
+    const numbered = (hits: number[], aya: number | null): number[] =>
+      aya === null ? hits : hits.filter((index) => quran.ref(index).aya === aya);
+    const misnumbered = (hits: number[], aya: number): Verdict => {
+      const ref = refOf(hits[0]);
+      return {
+        ok: false,
+        note: say("quoteNumber", { ref }),
+        href: `#v=${ref}`,
+        title: say("quoteNumberTitle", { ref, n: aya, riwaya: riwaya.name.en }),
+      };
+    };
+    for (const { piece, aya } of pieces) {
       const hits = found(piece);
       if (hits.length > 0) {
-        verified.push(hits);
+        const own = numbered(hits, aya);
+        if (own.length === 0) return misnumbered(hits, aya!);
+        verified.push(own);
         continue;
       }
       if (sources.some((source) => within(exact(source), piece))) {
@@ -128,7 +151,9 @@ export function quoteChecker(
       const vocalized = letters > 0 && marks / letters >= 0.4;
       const near = sameWords(piece);
       if (near.length > 0 && !vocalized) {
-        verified.push(near);
+        const own = numbered(near, aya);
+        if (own.length === 0) return misnumbered(near, aya!);
+        verified.push(own);
         unmarked = true;
         continue;
       }

@@ -6,6 +6,7 @@ allowBuilds:
   esbuild: false # ships its binary as a per-platform optional package; the install script only checks it
   # dictation's FFI library (acp-chat → transcribe-cpp): its native part comes as a prebuilt per-platform package
   koffi: false
+  protobufjs: false # onnxruntime-web's; the install script only warns about version ranges
   electron-winstaller: false # Windows Squirrel installers: not used (NSIS). Electron fetches its runtime on first use.
 
 # Vite+ bundles Vite and Vitest: packages asking for them get those same copies (vp toolchain lists them)
@@ -25,6 +26,7 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
 minimumReleaseAgeExclude:
+  - "@tilawa/core@3.0.0" # this version alone, for 0.6.0, a few hours early (2026-12-27); drop it with the next one
   - "@sigmasd/tailnet" # our own (github.com/sigmaSd/tailnet), released by its own CI
   - "@sigmasd/acp-chat" # our own, released with hifz in mind
   - vite-plus
@@ -47,6 +49,8 @@ updateConfig:
     - vite-plus
     - vite
     - vitest
+    # the version @tilawa/core is made and tested with (its devDependencies): moves when it does
+    - onnxruntime-web
 
 # Known and checked, muted so that anything new stands out (exact versions: a newer one would warn again).
 # Deprecated, not dangerous here, and never in the app: yuku-core/yuku-parser (inside Vite+'s own test tooling).

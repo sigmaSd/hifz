@@ -1,11 +1,5 @@
-// The microphone, as the place picker (app/ui/picker.ts) and reciting along (app/ui/reciter.ts) use it: bars that
-// follow the voice, and the recording's form.
-
-/** The recordings' form, the first the browser writes (compressed: they may go to a computer over the network). */
-export const recordingType = (): string | undefined =>
-  ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"].find((type) =>
-    MediaRecorder.isTypeSupported(type),
-  );
+// The microphone, as the place picker (app/ui/picker.ts) and reciting along (app/ui/reciter.ts) show it: bars that
+// follow the voice.
 
 /** How loud a moment of sound is, 0 to 1: from a quiet room's noise (-55 dB) to a voice close by (-15 dB). */
 export function voiceLevel(samples: Float32Array): number {

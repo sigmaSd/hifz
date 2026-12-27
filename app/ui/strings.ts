@@ -18,19 +18,15 @@ export const UI_SOURCE = {
   studyDue: { one: "{n} page to review today", other: "{n} pages to review today" },
   listen: "Listen",
   language: "Language",
-  // the settings (app/ui/themes.ts): a menu from the bar, the riwaya read and the mushaf's style
+  // the settings (app/ui/settings.ts): a menu from the bar, the riwaya read and the page's size
   settings: "Settings",
   riwaya: "Riwaya",
   riwayaFetching: "Fetching {riwaya}…",
   riwayaFailed: "{riwaya} couldn't be fetched. Are you online?",
   riwayaMissing: "Not on this computer",
-  theme: "Mushaf style",
-  themePlain: "Plain",
-  themeTunisian: "Tunisian mushaf",
-  themesShow: "Open the styles folder",
-  themesHint: "Your own styles: CSS files in {folder}",
   pageFit: "Whole page in the window",
   pageScroll: "Full size, scrolled",
+  mistakeSound: "A knock at each mistake while reciting",
   // the recitation player
   play: "Play",
   pause: "Pause",
@@ -89,6 +85,15 @@ export const UI_SOURCE = {
   reciteAloudTitle: "Recite: the mushaf follows your voice",
   reciteQuiet: "Stopped: nothing heard for a while",
   reciteClose: "Stop reciting",
+  reciteLoading: "Getting ready to listen…",
+  reciteBehind: "Catching up with your voice…",
+  reciteTooSlow: "Stopped: this device can't keep up with your voice",
+  reciteMistakes: { one: "{n} mistake", other: "{n} mistakes" },
+  reciteMistakesTitle: "Show the next one. It can be misheard: check the page",
+  mistakeOmitted: "Not heard: {word}",
+  mistakeWrong: "Heard otherwise: {word}",
+  mistakeAdded: "A word added near: {word}",
+  mistakeSkipped: "Skipped: verse {verse}",
   // a verse held under the finger
   copyVerse: "Copy",
   shareVerse: "Share",
@@ -97,7 +102,7 @@ export const UI_SOURCE = {
   listening: "Listening: recite the verse",
   versesFit: { one: "{n} verse fits so far: go on", other: "{n} verses fit so far: go on" },
   notHeard: "No verse heard: try again, or type its words",
-  reciteFailed: "The recitation couldn't be written down: {error}",
+  reciteFailed: "The recitation couldn't be heard: {error}",
   // the mushaf
   loading: "Loading the Quran…",
   loadFailed: "The Quran text could not be loaded. Reload the page.",
@@ -237,6 +242,8 @@ export const UI_SOURCE = {
   quoteDiffers: "differs from {ref}",
   quoteDiffersTitle:
     "The words of {ref}, but not letter for letter as in the verified text: read it in the mushaf.",
+  quoteNumber: "is {ref}",
+  quoteNumberTitle: "These words are verse {ref} ({riwaya}), not verse {n}: the number is wrong.",
   quoteNotFound: "not found",
   quoteNotFoundTitle: "Not in the verified Quran text, nor in what the tools returned in this answer.",
   quoteSource: "source",
@@ -303,14 +310,10 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   riwayaFailed: "In the settings menu; {riwaya} is the name of a riwaya (Hafs 'an Asim)",
   riwayaMissing:
     "In the settings menu, beside a riwaya that can't be chosen: its mushaf isn't on this computer, and can't be fetched from here",
-  theme:
-    "In the settings menu, the heading over the styles: how the mushaf page looks (plain, or like a printed mushaf)",
-  themeTunisian: "A style of the page: dressed like a mushaf printed in Tunisia (its frame, its header)",
-  themesShow: "In the mushaf style menu: opens the folder where the reader puts styles of their own",
-  themesHint: "In the mushaf style menu, in a browser; {folder} is a folder on this computer",
   pageFit:
-    "In the mushaf style menu: the page made smaller, just enough to show it whole without scrolling (the default)",
-  pageScroll: "In the mushaf style menu: the page at its full size, scrolled to read the rest",
+    "In the settings menu: the page made smaller, just enough to show it whole without scrolling (the default)",
+  pageScroll: "In the settings menu: the page at its full size, scrolled to read the rest",
+  mistakeSound: "In the settings menu, on or off: a short sound when a word is recited wrong",
   modeShow: "A test mode: the whole text shown",
   modeFirst: "A test mode: only each verse's first word shown",
   modeHidden: "A test mode: all the text hidden",
@@ -331,6 +334,11 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   sourceNote: "Under a page: al-Maktaba al-Shamela is the classical library (المكتبة الشاملة)",
   maximizeLibrary: "A button: the library takes the whole width (the chat makes way)",
   verseOf: "The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number",
+  reciteMistakes: "While reciting: how many words or verses were left out or changed; {n} is a number",
+  mistakeOmitted: "{word} is a word of the Quran, left out while reciting",
+  mistakeWrong: "{word} is a word of the Quran, another one was said in its place",
+  mistakeAdded: "{word} is the word of the Quran near which one that isn't there was said",
+  mistakeSkipped: "{verse} is the verse's number",
   reciteAloud:
     "A button: the reader recites aloud, and the page follows (not the test mode of the same name)",
   stop: "In the player: where the recitation stops by itself (its choices are the entries below)",
@@ -370,6 +378,8 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   quoteNoMarks: "Beside a verse quoted without its vowel marks (after ✓)",
   quoteDiffers:
     "Beside a quote that claims to be a verse but differs from it (after ⚠); {ref} is a verse like 2:255",
+  quoteNumber:
+    "Beside a verse quoted with another verse's number (after ⚠); {ref} is the right one, like 2:255",
   quoteNotFound: "Beside a vocalized quote found nowhere (after ⚠)",
   quoteSource: "Beside a quote copied from what the tools returned (a classical book…), after ✓",
   quoteMarksAdded: "Beside a quote from a book with vowel marks the model added (after ✓)",

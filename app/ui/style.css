@@ -15,6 +15,14 @@
   unicode-range: U+2997-2998;
   font-display: swap;
 }
+/* DigitalKhatt's New Madina, drawn after the Madinah mushaf's hand (github.com/DigitalKhatt/madinafont at c1ce73d; SIL
+   Open Font License: fonts/madina-OFL.txt): the page's Hafs, and the verse numbers' ornament in both riwayat. Qalun's
+   text has signs it lacks, and stays in the Complex's font. */
+@font-face {
+  font-family: "New Madina";
+  src: url("./fonts/madina.woff2") format("woff2");
+  font-display: swap;
+}
 :root {
   --bg: #f6f4ee;
   --panel: #fffdf8;
@@ -496,7 +504,7 @@ button.primary {
   color: var(--muted);
 }
 
-/* A menu from the bar (the settings: app/ui/themes.ts), under its end */
+/* A menu from the bar (the settings: app/ui/settings.ts), under its end */
 .menu {
   position: absolute;
   z-index: 20;
@@ -631,8 +639,41 @@ button.primary {
   padding: 24px 28px 96px;
   font-family: var(--ar);
   font-size: 30px;
-  line-height: 2.25;
+  line-height: 1.9;
   text-align: justify;
+  /* its lines as wide as this, in the text's size: most pages' longest fits, a longer one squeezed a little, a shorter
+     one widened a little, as calligraphers do, before its spaces, its joins and its size change (app/ui/fit.ts) */
+  --line-width: 19em;
+  --squeeze: 0.9;
+  --widen: 1.08;
+}
+/* Hafs, in New Madina */
+[data-riwaya="hafs"] .mushaf {
+  --ar: "New Madina", "Hifz Mushaf", serif;
+  --short: 9em; /* a narrower font: its short lines (app/ui/fit.ts) are shorter */
+  word-spacing: 0.05em;
+}
+[data-riwaya="hafs"] .sura-name {
+  word-spacing: 0.2em;
+}
+/* the words of a prostration have a line over them: a sign in the Complex's text, which New Madina lacks. An underline,
+   raised: the font's own overline is up against the line before */
+[data-riwaya="hafs"] .sajda {
+  text-decoration: underline 0.045em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: -1.2em;
+}
+[data-riwaya="hafs"] .sajda-sign {
+  font-size: 0;
+}
+/* the Complex's font has a thin pen: made as black as a printed page's */
+.mushaf .line,
+.mushaf .basmala {
+  -webkit-text-stroke: 0.018em;
+}
+[data-riwaya="hafs"] .mushaf .line,
+[data-riwaya="hafs"] .mushaf .basmala {
+  -webkit-text-stroke: 0;
 }
 .mushaf .muted {
   font-family: var(--ui);
@@ -642,8 +683,7 @@ button.primary {
 .page {
   display: flow-root;
 }
-/* Fitted, the page's words are scaled (--fit, app/ui/fit.ts): its frames, borders and margins stay as they are */
-.page-head > *,
+/* Fitted, the page's words are scaled (--fit, app/ui/fit.ts): its borders and margins stay as they are */
 .sura-head > *,
 .basmala,
 .page-body > .line,
@@ -652,11 +692,6 @@ button.primary {
 }
 .sura-name {
   display: block;
-}
-/* The page as printed (app/ui/reader.ts): its head (the juz', the sura), its body, its foot (the number). The
-   plain page shows no head: the bar says where it is. A style dresses them (app/ui/themes.ts, docs/themes.md). */
-.page-head {
-  display: none;
 }
 .sura-head {
   margin: 18px 0 6px;
@@ -685,13 +720,17 @@ button.primary {
   content: " ";
 }
 /* The printed lines (app/ui/fit.ts: the page fitted, or at full size where they fit across the pane): each on its
-   own, its words reaching from edge to edge, as in the mushaf, all as wide as the Complex's fullest pages' lines
-   (--line-width, in its text's size: the column grows with the text); the first two pages' few lines centred,
-   and a line much shorter than the column (the last suras' short verses) too */
+   own, its words reaching from edge to edge, as in the mushaf (--line-width: the column grows with the text); the
+   first two pages' few lines centred as they are, and a line much shorter than the column (the last suras' short
+   verses) too */
+.opening {
+  --short: 99em;
+}
 .printed .line {
   display: block;
   white-space: nowrap;
-  width: var(--line-width, 22em);
+  width: var(--line-width);
+  transform-origin: right; /* squeezed or widened (fit.ts) from where it starts */
   text-align: justify;
   text-align-last: justify;
 }
@@ -739,6 +778,10 @@ button.primary {
 .num {
   color: var(--accent);
   white-space: nowrap;
+  font-family: "New Madina", var(--ar);
+  line-height: 0;
+  word-spacing: 0.12em; /* its space is narrow */
+  -webkit-text-stroke: 0;
 }
 /* Text hidden for a test: there, in its place, but covered by a band on each line (the font's own box is far
    taller than its letters: a plain background would join the lines into one block) */
@@ -794,8 +837,8 @@ button.primary {
   margin-inline-start: 0.8em;
 }
 
-/* Every fitted page as tall as the room (--room: app/ui/fit.ts), its body (a style's frame) stretched to its foot:
-   the frame and the page's number stay in place from page to page, a shorter page leaving room under its text */
+/* Every fitted page as tall as the room (--room: app/ui/fit.ts), its body stretched to its foot: the
+   page's number stays in place from page to page, a shorter page leaving room under its text */
 .fitted .page {
   display: flex;
   flex-direction: column;
@@ -811,8 +854,7 @@ button.primary {
 }
 /* The page's 15 printed rows all as tall as each other, as in print, a sura's heading and the basmala taking
    one each: every page, whatever its headings, gets the same text size, each line at the same height. The rows
-   are as tall as a line of verses; a heading fills its row (contain: it doesn't make it taller), its frame
-   about its name: a style's frame for it must leave the name room (the Tunisian one is thinner, fitted) */
+   are as tall as a line of verses; a heading fills its row (contain: it doesn't make it taller) */
 .fitted .page:not(.opening) .page-body {
   display: grid;
   grid-auto-rows: minmax(0, 1fr);
@@ -840,6 +882,22 @@ button.primary {
 .fitted .selection.top {
   top: 12px;
   bottom: auto;
+}
+
+/* The words left out or changed while reciting (app/ui/reader.ts drawMarks): only drawn over, nothing moves */
+::highlight(mistake) {
+  color: var(--danger, #b42318);
+}
+
+/* and how many, in the reciter's row: a button to the next one */
+.reciter-mistakes {
+  padding: 3px 10px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 /* A verse got wrong in a test: its number marked */
@@ -1058,7 +1116,17 @@ acp-chat {
     padding-top: max(4px, env(safe-area-inset-top));
   }
   .place {
+    flex: 1;
     min-width: 0;
+    padding-inline: 4px;
+  }
+  .place-text {
+    min-width: 0; /* a long name is cut, not drawn over what's beside it */
+  }
+  /* the room it takes is the juz's; the place itself is pressed */
+  .place-chevron,
+  .bar > .grow {
+    display: none;
   }
   .place-name,
   .place-sub {
@@ -1067,11 +1135,11 @@ acp-chat {
     text-overflow: ellipsis;
   }
   .place-sub {
-    font-size: 11.5px;
+    font-size: 11px;
   }
   .modes button {
     white-space: nowrap;
-    padding: 5px 8px;
+    padding: 5px 6px;
     font-size: 12.5px;
   }
   .bar > .icon {

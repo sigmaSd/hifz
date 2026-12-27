@@ -40,6 +40,19 @@ export default defineConfig({
   root: ui,
   base: "/",
   define: { __APP_VERSION__: JSON.stringify(version) },
+  // Tilawa (app/ui/tilawa-worker.ts) asks for ONNX Runtime with everything (WebGPU too, 25 MB): its plain build
+  // is enough, and is loaded from where tools/build-data.ts puts it
+  resolve: {
+    alias: [
+      {
+        find: "onnxruntime-web/all",
+        replacement: fileURLToPath(
+          new URL("./node_modules/onnxruntime-web/dist/ort.wasm.min.mjs", import.meta.url),
+        ),
+      },
+    ],
+  },
+  worker: { format: "es" },
   build: {
     outDir: "dist",
     emptyOutDir: true,
@@ -75,6 +88,7 @@ export default defineConfig({
       "app/ui/dist/**",
       "app/ui/public/quran/**",
       "app/ui/public/recitations/**",
+      "app/ui/public/tilawa/**",
       "dist/**",
       "data/**",
       "local/**",
@@ -91,6 +105,7 @@ export default defineConfig({
       "app/ui/dist/**",
       "app/ui/public/quran/**",
       "app/ui/public/recitations/**",
+      "app/ui/public/tilawa/**",
       "dist/**",
       "data/**",
       "local/**",

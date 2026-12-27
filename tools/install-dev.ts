@@ -1,5 +1,5 @@
 // Make the Hifz in the desktop menu run this checkout (`vp run install-dev`), for working on it: every launch
-// rebuilds the page, the Electron entry and dictation's engine folder (a second or two) and starts Electron on
+// rebuilds the page and its data, the Electron entry and dictation's engine folder (a second or two) and starts Electron on
 // the source, so what opens is always the code as it is now. A build that fails keeps the last one.
 //   ~/.local/bin/hifz                         the launcher (a shell script)
 //   ~/.local/share/applications/hifz.desktop  the menu entry, pointing at it
@@ -28,9 +28,9 @@ cd "${root}" || exit 1
 export PATH="$HOME/.local/share/vite-plus/bin:$HOME/.local/bin:$PATH" # the menu's PATH has no node or vp
 log="\${XDG_STATE_HOME:-$HOME/.local/state}/hifz-dev-build.log"
 mkdir -p "$(dirname "$log")"
-# the page, the Electron entry and dictation's engine as the source is now; on failure the last build stays
+# the page and its data, the Electron entry and dictation's engine as the source is now; on failure the last build stays
 # (see the log)
-{ node_modules/.bin/vp build && node_modules/.bin/vp pack && node tools/speech-modules.ts; } > "$log" 2>&1
+{ node tools/build-data.ts && node_modules/.bin/vp build && node_modules/.bin/vp pack && node tools/speech-modules.ts; } > "$log" 2>&1
 exec node_modules/.bin/electron . "$@"
 `,
 );

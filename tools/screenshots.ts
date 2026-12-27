@@ -107,19 +107,6 @@ const PLAY_LOADING = `(async () => {
   document.querySelector(".player .play").click();
   await new Promise((r) => setTimeout(r, 400));
 })()`;
-/** A mushaf style chosen from the bar's menu (app/ui/themes.ts), by its name there. */
-const STYLE = (name: string) => `(async () => {
-  document.getElementById("theme").click();
-  await new Promise((r) => setTimeout(r, 500));
-  [...document.querySelectorAll("#themes [role=menuitemradio]")].find((b) => b.textContent === ${JSON.stringify(name)}).click();
-  await new Promise((r) => setTimeout(r, 800));
-})()`;
-/** The style menu opened, a style chosen: the styles, then the page's size. */
-const STYLE_MENU = (name: string) => `(async () => {
-  await ${STYLE(name)};
-  document.getElementById("theme").click();
-  await new Promise((r) => setTimeout(r, 600));
-})()`;
 /** The player opened on the page shown, its save button's menu open. */
 const SAVE_MENU = `(async () => {
   document.getElementById("listen").click();
@@ -167,14 +154,7 @@ const PHONE_SHOTS: Shot[] = [
     name: "phone-settings",
     path: "/#p=50",
     theme: "light",
-    before: `(async () => {
-      document.getElementById("theme").click();
-      await new Promise((r) => setTimeout(r, 400));
-      // the scratch data folder's path: the phone's own instead
-      const walk = document.createTreeWalker(document.getElementById("themes"), NodeFilter.SHOW_TEXT);
-      for (let t = walk.nextNode(); t; t = walk.nextNode())
-        t.textContent = t.textContent.replace(/\\/\\S+\\/themes/,"/data/user/0/io.github.sigmasd.hifz/files/themes");
-    })()`,
+    before: `document.getElementById("settings").click()`,
     ...PHONE,
   },
   // 0.2.0: the Android app
@@ -192,11 +172,7 @@ const PHONE_SHOTS: Shot[] = [
 const RELEASE_SHOTS: Shot[] = [
   // 0.4.0: the player on the computer
   { name: "listen", path: "/#p=50", theme: "light", before: PLAYING },
-  // 0.1.9: the Tunisian mushaf style, in light and dark, the page whole in the window; its menu; Play while the
-  // recitation loads
-  { name: "tunisian-light", path: "/#p=50", theme: "light", before: STYLE("المصحف التونسي") },
-  { name: "tunisian-dark", path: "/#p=50", theme: "dark", before: STYLE("المصحف التونسي") },
-  { name: "style-menu-light", path: "/#p=50", theme: "light", before: STYLE_MENU("المصحف التونسي") },
+  // 0.1.9: Play while the recitation loads
   { name: "play-loading-light", path: "/#p=1", theme: "light", before: PLAY_LOADING },
   // 0.1.5: the library's download in the bar
   { name: "download-ring-light", path: VERSE, theme: "light", before: DOWNLOAD_RING },

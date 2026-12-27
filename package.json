@@ -1,6 +1,6 @@
 {
   "name": "hifz",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "A Quran reader for memorizing (hifz), with a study companion (Claude, Codex or opencode, on your own subscription) that can open, read and compare verses.",
   "homepage": "https://github.com/sigmaSd/hifz",
@@ -14,21 +14,23 @@
     "serve": "node --watch-path=src --watch-path=app/serve.ts --watch-path=app/chat-tools.ts --watch-path=app/shamela-tools.ts app/serve.ts",
     "ui": "node tools/build-data.ts && vp dev",
     "recitations": "node tools/fetch-recitations.ts",
-    "desktop": "vp build && vp pack && node tools/speech-modules.ts && electron . --dev",
-    "dist": "node tools/dist-check.ts && vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml",
-    "appimage": "vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml --linux AppImage",
+    "desktop": "node tools/build-data.ts && vp build && vp pack && node tools/speech-modules.ts && electron . --dev",
+    "dist": "node tools/dist-check.ts && node tools/build-data.ts && vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml",
+    "appimage": "node tools/build-data.ts && vp build && vp pack && node tools/speech-modules.ts && electron-builder --config shell/electron/builder.yml --linux AppImage",
     "install-app": "vp run appimage && node tools/install.ts",
     "install-dev": "node tools/install-dev.ts",
-    "android-dev": "vp build && vp pack && node vendor/nodeapk/src/cli.ts build . --dev --install"
+    "android-dev": "node tools/build-data.ts && vp build && vp pack && node vendor/nodeapk/src/cli.ts build . --dev --install"
   },
   "dependencies": {
     "@agentclientprotocol/claude-agent-acp": "^0.119.2",
     "@agentclientprotocol/codex-acp": "^2.17.0",
     "@fontsource/amiri-quran": "^5.3.1",
-    "@sigmasd/acp-chat": "^0.7.4",
+    "@sigmasd/acp-chat": "^0.7.5",
     "@sigmasd/tailnet": "^0.1.0",
+    "@tilawa/core": "3.0.0",
     "electron-updater": "6.8.11",
     "hyparquet": "^1.35.3",
+    "onnxruntime-web": "1.30.0",
     "transcribe-cpp": "^0.6.0"
   },
   "devDependencies": {
@@ -58,7 +60,7 @@
       "app/ui/dist",
       "data/tanzil"
     ],
-    "versionCode": 500
+    "versionCode": 600
   },
   "productName": "Hifz"
 }

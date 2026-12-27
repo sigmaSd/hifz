@@ -91,38 +91,19 @@ msgctxt "riwayaMissing"
 msgid "Not on this computer"
 msgstr ""
 
-#. In the settings menu, the heading over the styles: how the mushaf page looks (plain, or like a printed mushaf)
-msgctxt "theme"
-msgid "Mushaf style"
-msgstr ""
-
-msgctxt "themePlain"
-msgid "Plain"
-msgstr ""
-
-#. A style of the page: dressed like a mushaf printed in Tunisia (its frame, its header)
-msgctxt "themeTunisian"
-msgid "Tunisian mushaf"
-msgstr ""
-
-#. In the mushaf style menu: opens the folder where the reader puts styles of their own
-msgctxt "themesShow"
-msgid "Open the styles folder"
-msgstr ""
-
-#. In the mushaf style menu, in a browser; {folder} is a folder on this computer
-msgctxt "themesHint"
-msgid "Your own styles: CSS files in {folder}"
-msgstr ""
-
-#. In the mushaf style menu: the page made smaller, just enough to show it whole without scrolling (the default)
+#. In the settings menu: the page made smaller, just enough to show it whole without scrolling (the default)
 msgctxt "pageFit"
 msgid "Whole page in the window"
 msgstr ""
 
-#. In the mushaf style menu: the page at its full size, scrolled to read the rest
+#. In the settings menu: the page at its full size, scrolled to read the rest
 msgctxt "pageScroll"
 msgid "Full size, scrolled"
+msgstr ""
+
+#. In the settings menu, on or off: a short sound when a word is recited wrong
+msgctxt "mistakeSound"
+msgid "A knock at each mistake while reciting"
 msgstr ""
 
 msgctxt "play"
@@ -346,6 +327,49 @@ msgctxt "reciteClose"
 msgid "Stop reciting"
 msgstr ""
 
+msgctxt "reciteLoading"
+msgid "Getting ready to listen…"
+msgstr ""
+
+msgctxt "reciteBehind"
+msgid "Catching up with your voice…"
+msgstr ""
+
+msgctxt "reciteTooSlow"
+msgid "Stopped: this device can't keep up with your voice"
+msgstr ""
+
+#. While reciting: how many words or verses were left out or changed; {n} is a number
+msgctxt "reciteMistakes"
+msgid "{n} mistake"
+msgid_plural "{n} mistakes"
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "reciteMistakesTitle"
+msgid "Show the next one. It can be misheard: check the page"
+msgstr ""
+
+#. {word} is a word of the Quran, left out while reciting
+msgctxt "mistakeOmitted"
+msgid "Not heard: {word}"
+msgstr ""
+
+#. {word} is a word of the Quran, another one was said in its place
+msgctxt "mistakeWrong"
+msgid "Heard otherwise: {word}"
+msgstr ""
+
+#. {word} is the word of the Quran near which one that isn't there was said
+msgctxt "mistakeAdded"
+msgid "A word added near: {word}"
+msgstr ""
+
+#. {verse} is the verse's number
+msgctxt "mistakeSkipped"
+msgid "Skipped: verse {verse}"
+msgstr ""
+
 #. On a phone, in the menu of a verse held under the finger: copies the verse
 msgctxt "copyVerse"
 msgid "Copy"
@@ -381,7 +405,7 @@ msgid "No verse heard: try again, or type its words"
 msgstr ""
 
 msgctxt "reciteFailed"
-msgid "The recitation couldn't be written down: {error}"
+msgid "The recitation couldn't be heard: {error}"
 msgstr ""
 
 msgctxt "loading"
@@ -902,6 +926,15 @@ msgstr ""
 
 msgctxt "quoteDiffersTitle"
 msgid "The words of {ref}, but not letter for letter as in the verified text: read it in the mushaf."
+msgstr ""
+
+#. Beside a verse quoted with another verse's number (after ⚠); {ref} is the right one, like 2:255
+msgctxt "quoteNumber"
+msgid "is {ref}"
+msgstr ""
+
+msgctxt "quoteNumberTitle"
+msgid "These words are verse {ref} ({riwaya}), not verse {n}: the number is wrong."
 msgstr ""
 
 #. Beside a vocalized quote found nowhere (after ⚠)

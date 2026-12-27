@@ -2,13 +2,12 @@
 // the page and the companion's routes on 127.0.0.1, behind the site's guard (src/server/site.ts). The companion
 // is Claude, Codex or opencode, run through acp-chat on the user's own subscriptions, limited to hifz's tools
 // (src/server/setup.ts), and every chat is saved as it goes (<data>/chats). With the classical library in the
-// config, it reads tafsir too, and the page's Library opens its books. The reader's own mushaf themes are in
-// <data>/themes (docs/themes.md).
+// config, it reads tafsir too, and the page's Library opens its books.
 //
 // The companion is made afresh whenever what it's made from changes (the config, the Quran data the tools
 // read): the agents are stopped and the next message starts new ones, so nothing runs on old settings or an
 // old text. The config names the riwaya the reader shows (src/riwayat.ts), chosen from the page (/riwaya):
-// the companion's tools read that riwaya's mushaf.
+// the companion's tools read that riwaya's mushaf, and a chat begun in another one's goes on in its own (./chats.ts).
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, statSync, unwatchFile, watchFile } from "node:fs";
@@ -18,11 +17,12 @@ import { listen as onTailnet, type TailnetListener } from "@sigmasd/tailnet";
 import { join } from "node:path";
 import { librarySetup, withLibrary } from "../library-setup.ts";
 import { DatabaseSync } from "node:sqlite";
-import { chatServer, remote, speech, type AgentSpec, type ChatServer } from "@sigmasd/acp-chat";
+import { ChatStore, chatServer, remote, speech, type AgentSpec } from "@sigmasd/acp-chat";
 import { libraryReader, type Library } from "../library.ts";
 import { shamelaTools } from "../shamela.ts";
 import type { Tool } from "@sigmasd/acp-chat/tools";
 import { FIRST, RIWAYAT, riwayaOf, type Riwaya } from "../riwayat.ts";
+import { type Chats, chatsByRiwaya } from "./chats.ts";
 import { serve } from "./node-http.ts";
 import {
   checkShamela,
@@ -94,8 +94,8 @@ export type Mushafs = {
 };
 
 type Companion = {
-  chat: ChatServer;
-  /** The riwaya its tools read. */
+  chat: Chats;
+  /** The riwaya read, a new chat's. */
   riwaya: Riwaya;
   library: string | undefined;
   /** The library to read in the page (opened read-only here too): its books, and the passages cited. */
@@ -112,9 +112,6 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
   // The agents' working folder: empty, so there's nothing there for them to read.
   const work = `${options.data}/agent`;
   mkdirSync(work, { recursive: true, mode: 0o700 });
-  // The reader's own mushaf themes (docs/themes.md): made here, so there's a folder to put them in.
-  const themes = join(options.data, "themes");
-  mkdirSync(themes, { recursive: true });
 
   /** The riwaya the config names, when its mushaf is here; else the first. */
   const reading = (): Riwaya => {
@@ -140,16 +137,7 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     const log = (line: string) => {
       if (process.env.HIFZ_DEBUG) console.error(line);
     };
-    const chat = chatServer({
-      agents: options.agents(),
-      cwd: work,
-      // no library here: the computer's, its tools through Hifz there (the Android app)
-      setup: companionSetup(
-        { ...config, riwaya: riwaya.id },
-        options.tools,
-        options.mushafs.quranFile(riwaya),
-        config.shamela ? null : (options.remoteLibrary?.() ?? null),
-      ),
+    const dictating = {
       ...(!dictation && options.android
         ? {
             // the phone: the computer's speech model (llamatop's), the one its companion comes from; none here
@@ -177,10 +165,30 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
             dictationLanguages: DICTATION_LANGUAGES,
           }
         : {}),
-      // every chat saved as it goes, to reopen and go on with (the History in the panel)
-      store: `${options.data}/chats`,
-      ...(options.answering ? { answering: options.answering } : {}),
-      log,
+    };
+    // every chat saved as it goes, to reopen and go on with (the History in the panel)
+    const store = new ChatStore(`${options.data}/chats`);
+    const chat = chatsByRiwaya({
+      current: riwaya,
+      ready: (own) => options.mushafs.ready(own),
+      store,
+      server: (own) =>
+        chatServer({
+          agents: options.agents(),
+          cwd: work,
+          // no library here: the computer's, its tools through Hifz there (the Android app)
+          setup: companionSetup(
+            { ...config, riwaya: own.id },
+            options.tools,
+            options.mushafs.quranFile(own),
+            config.shamela ? null : (options.remoteLibrary?.() ?? null),
+          ),
+          // dictation isn't one chat's: the riwaya read's server has it
+          ...(own.id === riwaya.id ? dictating : {}),
+          store,
+          ...(options.answering ? { answering: options.answering } : {}),
+          log,
+        }),
     });
     const databases = config.shamela
       ? [
@@ -333,7 +341,6 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     library: () => current.books,
     // not on the phone: it has no room for the books, and reads one of the computers'
     ...(options.android ? {} : { setup }),
-    themes,
     ...(options.prepare ? { prepare: options.prepare } : {}),
     ...(options.desktop ? { desktop: options.desktop } : {}),
     ...(android ? { android } : {}),

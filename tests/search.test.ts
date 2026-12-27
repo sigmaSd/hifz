@@ -3,7 +3,7 @@
 
 import { expect, test } from "vite-plus/test";
 import { nameMatches, normalizeArabic, Quran, typedPattern } from "../src/quran.ts";
-import { similarity } from "../src/recite.ts";
+import { similarity } from "../src/likeness.ts";
 import { hafs, quran } from "./_quran.ts";
 
 const BOTH = [quran, hafs];
@@ -146,4 +146,26 @@ test("search: got ready ahead, step by step, it finds the same; and only exact w
   const mistyped = words.slice(0, 6) + words.slice(7);
   expect(quran.search(mistyped)).toMatchObject({ close: true });
   expect(quran.search(mistyped, 20, true)).toEqual({ total: 0, close: false, verses: [] });
+});
+
+test("excerpt: the verse as the mushaf writes it, cut around the words searched for", () => {
+  const i = quran.index(2, 255);
+  const written = quran.data.uthmani[i].split(" ");
+  const w = normalizeArabic(quran.data.simple[i]).split(" ").filter(Boolean);
+  if (written.length === w.length) {
+    const middle = Math.floor(w.length / 2);
+    const excerpt = quran.excerpt(i, w.slice(middle, middle + 2).join(" "));
+    expect(excerpt.startsWith("… ")).toBe(true);
+    expect(excerpt.endsWith(" …")).toBe(true);
+    expect(excerpt).toContain(written.slice(middle, middle + 2).join(" "));
+  }
+  // a short verse whole, with nothing cut
+  const short = quran.index(112, 1);
+  expect(quran.excerpt(short)).toBe(quran.data.uthmani[short]);
+});
+
+test("similarity: 1 for the same word, less for each letter off, 0 for words far apart", () => {
+  expect(similarity("abcde", "abcde")).toBe(1);
+  expect(similarity("abcde", "abcdf")).toBeCloseTo(0.8);
+  expect(similarity("abcdefgh", "ab")).toBe(0);
 });

@@ -1,19 +1,19 @@
 // The mushaf page fitted to the reader's pane, read whole without scrolling (the default), or at its full size,
-// scrolled: chosen in the mushaf style menu (app/ui/themes.ts), kept in the browser.
+// scrolled: chosen in the settings menu (app/ui/settings.ts), kept in the browser.
 //
-// Fitting scales the page's words with CSS zoom (--fit: style.css), not its frames, borders or margins, which keep
+// Fitting scales the page's words with CSS zoom (--fit: style.css), not its borders or margins, which keep
 // their size from page to page. Each printed line stays one line, its width in the text's size (--line-width), so
 // the page grows with its text, until it's as tall or as wide as the pane allows (bigger than full size too, on
 // a big screen). Every page gets the same size, worked out from a page with a sura's heading (the first after
-// the opening two) whenever the pane, the style or the fonts change: turning pages, the text keeps its size, as
+// the opening two) whenever the pane or the fonts change: turning pages, the text keeps its size, as
 // a page's 15 rows are all as tall as a line of verses, a heading taking one (style.css). Should a page still be
-// taller than the room (a style whose heading doesn't fit its row), it gets a little smaller. Where the
+// taller than the room, it gets a little smaller. Where the
 // reference would need text smaller than MIN_TEXT px (a phone, a small window), pages aren't fitted: full size,
 // scrolled. At full size the page keeps its printed lines where they fit across the pane ("printed": style.css),
 // else they flow as one text (a phone).
 //
 // Measuring draws the reference page in the reader's own place and puts the shown page back in the same task:
-// nothing is painted in between, and it's measured with the very width, style and fonts it will be shown with.
+// nothing is painted in between, and it's measured with the very width and fonts it will be shown with.
 //
 // A phone takes several ms to lay a page out, so it's asked to as little as possible: all the lines of a page are
 // measured at once, a page is evened out once for a size (the reader keeps it: take()), and the pages beside the
@@ -24,6 +24,17 @@ import type { MushafReader } from "./reader.ts";
 
 /** The stroke a join is drawn longer with (tatweel). */
 const KASHIDA = "\u0640";
+
+/** What evening a line out sets on it. */
+const LINE_STYLES = [
+  "word-spacing",
+  "font-size",
+  "width",
+  "transform",
+  "margin-inline-end",
+  "text-align",
+  "text-align-last",
+];
 
 const element = (tag: string, className: string, text: string) => {
   const el = document.createElement(tag);
@@ -52,9 +63,9 @@ const KEY = "hifz.page-size";
 const MIN_TEXT = 18;
 const MIN_TEXT_PHONE = 12;
 const phone = matchMedia("(max-width: 760px)");
-/** A printed line narrower than this share of the column is centred, not drawn out to its edges: the last
- *  suras' short verses (8.5em at most, in the 22em column; the next shortest lines, drawn out, are 10.3em). */
-const SHORT = 0.43;
+/** A printed line narrower than this, in em, is centred, not drawn out to the column's edges: the last suras' short
+ *  verses (8.5em at most; the next shortest lines, drawn out, are 10.3em). */
+const SHORT = 9.46;
 /** The most a line's spaces may narrow, in em, before its words get smaller (a narrower space shows; a percent
  *  or two smaller words don't). */
 const TIGHTEST = 0.02;
@@ -85,7 +96,7 @@ export class PageFit {
   /** Raised when pages are measured again; each page dressed, and at which count. */
   #count = 0;
   #dressed = new WeakMap<HTMLElement, number>();
-  /** The zoom found for each size of the pane, until the style or the fonts change (the player opened and closed). */
+  /** The zoom found for each size of the pane, until the fonts change (the player opened and closed). */
   #found = new Map<string, { steady: number; printed: boolean }>();
   #idle = 0;
 
@@ -125,7 +136,7 @@ export class PageFit {
     this.refresh();
   }
 
-  /** Measured again, at the next frame: the style, the fonts or the page's size changed. */
+  /** Measured again, at the next frame: the fonts or the page's size changed. */
   refresh() {
     this.#found.clear();
     this.#again();
@@ -227,7 +238,7 @@ export class PageFit {
     const top = this.#pane.scrollTop;
     const shown = [...this.#el.childNodes];
     this.#pane.classList.add("printed");
-    // a fitted page is as tall as the room (style.css: its frame doesn't move from page to page): measured
+    // a fitted page is as tall as the room (style.css): measured
     // without, then the new room
     this.#el.style.removeProperty("--room");
     const reference = this.#reader.draw(this.#headed());
@@ -289,6 +300,11 @@ export class PageFit {
    *  zoom, its lines evened out. Also the page beside the one a finger drags (app/ui/phone.ts). */
   dress(page: HTMLElement, n: number) {
     if (this.#dressed.get(page) === this.#count) return;
+    this.#dress(page, n);
+    this.#reader.drawMarks(); // over the words where they are now
+  }
+
+  #dress(page: HTMLElement, n: number) {
     if (!this.#pane.hidden) this.#dressed.set(page, this.#count);
     if (!this.#steady) {
       page.style.removeProperty("--fit");
@@ -348,27 +364,57 @@ export class PageFit {
     });
     const stroke = strokes.getBoundingClientRect().width / 10;
     const emWidth = em.getBoundingClientRect().width / 10;
-    const width = parseFloat(getComputedStyle(lines[0]!).getPropertyValue("--line-width")) || 22;
+    const style = getComputedStyle(lines[0]!);
+    const set = (name: string, otherwise: number) => parseFloat(style.getPropertyValue(name)) || otherwise;
+    const width = set("--line-width", 19);
+    // how much a line's words may be squeezed or widened, as calligraphers do, before the rest (style.css)
+    const squeeze = set("--squeeze", 1);
+    const widen = set("--widen", 1);
+    const short = set("--short", SHORT) * emWidth;
     probe.remove();
-    for (const { line, natural, column } of measured) {
+    const drawn: { line: HTMLElement; scale: number; whole: number }[] = [];
+    for (const { line, natural, column: whole } of measured) {
       line.style.removeProperty("text-align");
       line.style.removeProperty("text-align-last");
+      if (natural < short) {
+        line.classList.add("short");
+        continue;
+      }
+      // laid out in a wider or narrower column, then drawn as wide as the page's
+      const scale = Math.min(widen, Math.max(squeeze, whole / natural));
+      const column = whole / scale;
       const ratio = natural / column;
+      let k = 1;
       const gaps = line.textContent?.match(/[ \u00A0]/g)?.length ?? 0;
-      if (ratio < SHORT) line.classList.add("short");
-      else if (ratio < 1) this.#stretch(line, column - natural - gaps * WIDEST_SPACE * emWidth, stroke);
+      if (ratio < 1) this.#stretch(line, column - natural - gaps * WIDEST_SPACE * emWidth, stroke);
       else if (ratio > 1) {
-        const over = (ratio - 1) * width; // em
+        const over = ((ratio - 1) * width) / scale; // em
         const narrower = gaps ? Math.min(over / gaps, TIGHTEST) : 0;
         if (narrower) line.style.wordSpacing = `${-narrower}em`;
         const left = over - narrower * gaps;
         if (left > 0.01) {
-          const k = width / (width + left);
+          k = width / scale / (width / scale + left);
           line.style.fontSize = `${k}em`;
-          line.style.width = `${width / k}em`;
         }
       }
+      this.#scale(line, width / k, scale);
+      if (k === 1) drawn.push({ line, scale, whole });
     }
+    // a font may draw the strokes wider among its letters than alone: the lines they made too long, squeezed
+    const over = drawn
+      .map(({ line, scale, whole }) => {
+        range.selectNodeContents(line);
+        return { line, scale, over: range.getBoundingClientRect().width / whole };
+      })
+      .filter((line) => line.over > 1.001);
+    for (const { line, scale, over: by } of over) this.#scale(line, width, scale / by);
+  }
+
+  /** The line laid out in a column `width` em wide once drawn `scale` times as wide. */
+  #scale(line: HTMLElement, width: number, scale: number) {
+    line.style.width = `${width / scale}em`;
+    line.style.transform = scale === 1 ? "" : `scaleX(${scale})`;
+    line.style.marginInlineEnd = `${width - width / scale}em`;
   }
 
   /** `room` (px) taken up by the line's joins drawn longer, `stroke` (px) at a time, once its spaces have grown a
@@ -401,7 +447,6 @@ export class PageFit {
     for (const stroke of line.querySelectorAll(".kashida")) stroke.remove();
     line.normalize();
     line.classList.remove("short");
-    for (const name of ["word-spacing", "font-size", "width", "text-align", "text-align-last"])
-      line.style.removeProperty(name);
+    for (const name of LINE_STYLES) line.style.removeProperty(name);
   }
 }

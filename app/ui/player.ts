@@ -292,8 +292,7 @@ export class Player {
     const chosen = selected !== null;
     // paused while they were elsewhere: it goes on from its verse, unless one is tapped
     if (this.#along.away && !chosen) return;
-    if (chosen || (this.#along.verse !== null && this.#along.pageOf(this.#along.verse) !== page))
-      this.#forget();
+    if (chosen || (this.#along.verse !== null && this.#along.page !== page)) this.#forget();
     this.#drawVerse();
   }
 
@@ -373,6 +372,11 @@ export class Player {
   #nameOf(index: number): string {
     const { sura, aya } = this.#quran.ref(index);
     return t("verseOf", { sura: suraName(this.#quran.data.suras[sura - 1]), aya: num(aya) });
+  }
+
+  pause(): void {
+    this.#request++; // one still loading doesn't start
+    this.#audio.pause();
   }
 
   close(): void {

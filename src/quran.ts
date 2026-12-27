@@ -244,6 +244,34 @@ export class Quran {
     return this.#pageOf[this.index(sura, aya)];
   }
 
+  /** The verses that run over the end of a page, and the piece of their text (split at the spaces) each page after
+   *  the first starts with. */
+  #over: Map<number, number[]> | null = null;
+  #runsOver(index: number): number[] {
+    if (!this.#over) {
+      this.#over = new Map();
+      for (const lines of this.data.lines) {
+        const first = lines.find((line): line is [number, number] => Array.isArray(line));
+        if (first && first[1] > 0) this.#over.set(first[0], [...(this.#over.get(first[0]) ?? []), first[1]]);
+      }
+    }
+    return this.#over.get(index) ?? [];
+  }
+
+  /** The page a piece of a verse's text (split at the spaces, from 0) is printed on: a verse may run over its page's
+   *  end. */
+  pageAt(index: number, piece: number): number {
+    return this.#pageOf[index] + this.#runsOver(index).filter((from) => piece >= from).length;
+  }
+
+  /** The pieces of a verse printed on a page: from one to before another, of how many. */
+  partOn(page: number, index: number): { from: number; to: number; of: number } {
+    const of = this.#wordCount(index);
+    const starts = [0, ...this.#runsOver(index), of];
+    const k = Math.max(0, Math.min(starts.length - 2, page - this.#pageOf[index]));
+    return { from: starts[k], to: starts[k + 1], of };
+  }
+
   /** The verses printed on a mushaf page (1–604). */
   page(n: number): Verse[] {
     const [s, a] = this.data.pages[n - 1];

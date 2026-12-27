@@ -95,39 +95,20 @@ msgctxt "riwayaMissing"
 msgid "Not on this computer"
 msgstr "غير موجودة على هذا الحاسوب"
 
-#. In the settings menu, the heading over the styles: how the mushaf page looks (plain, or like a printed mushaf)
-msgctxt "theme"
-msgid "Mushaf style"
-msgstr "مظهر المصحف"
-
-msgctxt "themePlain"
-msgid "Plain"
-msgstr "بسيط"
-
-#. A style of the page: dressed like a mushaf printed in Tunisia (its frame, its header)
-msgctxt "themeTunisian"
-msgid "Tunisian mushaf"
-msgstr "المصحف التونسي"
-
-#. In the mushaf style menu: opens the folder where the reader puts styles of their own
-msgctxt "themesShow"
-msgid "Open the styles folder"
-msgstr "فتح مجلد المظاهر"
-
-#. In the mushaf style menu, in a browser; {folder} is a folder on this computer
-msgctxt "themesHint"
-msgid "Your own styles: CSS files in {folder}"
-msgstr "مظاهرك الخاصة: ملفات CSS في {folder}"
-
-#. In the mushaf style menu: the page made smaller, just enough to show it whole without scrolling (the default)
+#. In the settings menu: the page made smaller, just enough to show it whole without scrolling (the default)
 msgctxt "pageFit"
 msgid "Whole page in the window"
 msgstr "الصفحة كاملة في النافذة"
 
-#. In the mushaf style menu: the page at its full size, scrolled to read the rest
+#. In the settings menu: the page at its full size, scrolled to read the rest
 msgctxt "pageScroll"
 msgid "Full size, scrolled"
 msgstr "الحجم الكامل مع التمرير"
+
+#. In the settings menu, on or off: a short sound when a word is recited wrong
+msgctxt "mistakeSound"
+msgid "A knock at each mistake while reciting"
+msgstr "نقرة عند كل خطأ أثناء القراءة"
 
 msgctxt "play"
 msgid "Play"
@@ -354,6 +335,53 @@ msgctxt "reciteClose"
 msgid "Stop reciting"
 msgstr "إنهاء القراءة"
 
+msgctxt "reciteLoading"
+msgid "Getting ready to listen…"
+msgstr "أتهيأ للاستماع…"
+
+msgctxt "reciteBehind"
+msgid "Catching up with your voice…"
+msgstr "ألحق بصوتك…"
+
+msgctxt "reciteTooSlow"
+msgid "Stopped: this device can't keep up with your voice"
+msgstr "توقف الاستماع: هذا الجهاز لا يلحق بصوتك"
+
+#. While reciting: how many words or verses were left out or changed; {n} is a number
+msgctxt "reciteMistakes"
+msgid "{n} mistake"
+msgid_plural "{n} mistakes"
+msgstr[0] "لا أخطاء"
+msgstr[1] "خطأ واحد"
+msgstr[2] "خطآن"
+msgstr[3] "{n} أخطاء"
+msgstr[4] "{n} خطأً"
+msgstr[5] "{n} خطأ"
+
+msgctxt "reciteMistakesTitle"
+msgid "Show the next one. It can be misheard: check the page"
+msgstr "أظهر التالي. قد يخطئ السمع: راجع الصفحة"
+
+#. {word} is a word of the Quran, left out while reciting
+msgctxt "mistakeOmitted"
+msgid "Not heard: {word}"
+msgstr "لم تُسمع: {word}"
+
+#. {word} is a word of the Quran, another one was said in its place
+msgctxt "mistakeWrong"
+msgid "Heard otherwise: {word}"
+msgstr "سُمع غيرها: {word}"
+
+#. {word} is the word of the Quran near which one that isn't there was said
+msgctxt "mistakeAdded"
+msgid "A word added near: {word}"
+msgstr "زيدت كلمة قرب: {word}"
+
+#. {verse} is the verse's number
+msgctxt "mistakeSkipped"
+msgid "Skipped: verse {verse}"
+msgstr "متروكة: الآية {verse}"
+
 #. On a phone, in the menu of a verse held under the finger: copies the verse
 msgctxt "copyVerse"
 msgid "Copy"
@@ -393,8 +421,8 @@ msgid "No verse heard: try again, or type its words"
 msgstr "لم أتبين آية: أعد، أو اكتب كلماتها"
 
 msgctxt "reciteFailed"
-msgid "The recitation couldn't be written down: {error}"
-msgstr "تعذر تدوين القراءة: {error}"
+msgid "The recitation couldn't be heard: {error}"
+msgstr "تعذر سماع القراءة: {error}"
 
 msgctxt "loading"
 msgid "Loading the Quran…"
@@ -931,6 +959,15 @@ msgstr "يخالف {ref}"
 msgctxt "quoteDiffersTitle"
 msgid "The words of {ref}, but not letter for letter as in the verified text: read it in the mushaf."
 msgstr "كلمات الآية {ref}، لكن ليست حرفًا بحرف كما في النص الموثق: اقرأها في المصحف."
+
+#. Beside a verse quoted with another verse's number (after ⚠); {ref} is the right one, like 2:255
+msgctxt "quoteNumber"
+msgid "is {ref}"
+msgstr "هي {ref}"
+
+msgctxt "quoteNumberTitle"
+msgid "These words are verse {ref} ({riwaya}), not verse {n}: the number is wrong."
+msgstr "هذه كلمات الآية {ref} ({riwaya})، لا الآية {n}: الرقم خطأ."
 
 #. Beside a vocalized quote found nowhere (after ⚠)
 msgctxt "quoteNotFound"

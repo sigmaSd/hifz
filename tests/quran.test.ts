@@ -127,3 +127,19 @@ test("similar: finds the known twin of 2:4 and of 2:34 (Qalun's numbers), not th
   // the shared words as the mushaf writes them: a run of the other verse's Uthmani text
   expect(` ${quran.data.uthmani[quran.index(7, 18)]} `).toContain(` ${s[0].shared} `);
 });
+
+for (const [name, q] of [
+  ["Qalun", quran],
+  ["Hafs", hafs],
+] as const)
+  test(`pages: each piece of a verse is on the page it's printed on, in ${name}`, () => {
+    for (let p = 1; p <= 604; p++)
+      for (const line of q.lines(p)) {
+        if (!("verses" in line)) continue;
+        for (const { index, from, to } of line.verses) {
+          expect([q.pageAt(index, from), q.pageAt(index, to - 1)]).toEqual([p, p]);
+          const part = q.partOn(p, index);
+          expect(part.from <= from && to <= part.to && part.to <= part.of).toBe(true);
+        }
+      }
+  });

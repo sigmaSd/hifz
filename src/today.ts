@@ -8,7 +8,7 @@
 // Done once, when the mushaf is built (src/data.ts buildQuran).
 
 import { normalizeArabic, type QuranData } from "./quran.ts";
-import { similarity } from "./recite.ts";
+import { similarity } from "./likeness.ts";
 
 /** How far from the diagonal two words may be and still be matched: suras differ by few words. */
 const BAND = 24;

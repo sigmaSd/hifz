@@ -1,88 +1,45 @@
 // Reciting aloud, the mushaf following: a row like the player's (app/ui/player.ts), opened with "Recite". The
 // verse being recited is underlined and its page turned to (app/ui/along.ts); in a test (the first word shown, or
-// nothing), each verse is shown once it's recited. The microphone's last seconds are written down by the speech
-// model again and again (the companion's: this computer's, or the user's own over Tailscale), and src/follow.ts
-// finds the place in what it wrote (./follow-worker.ts). It follows, and never judges: a mistake can't be told
-// from a word the model wrote wrong.
-//
-// The recording is made in pieces that overlap, a new one every PIECE_MS, each a whole file from its start: what's
-// sent is the older of the last two, so always the last 5 to 10 seconds.
+// nothing), each verse is shown once it's recited, or passed over: one left out is shown too, marked. This
+// device listens by itself (app/ui/tilawa.ts), and the recitation is never sent anywhere: where it can't, there's no
+// reciting. Tilawa hears each word, and tells those left out, changed or added: they're marked on the page and
+// counted in the row, until recited again, right this time (src/marks.ts).
 
-import type { Followed } from "../../src/follow.ts";
 import type { Quran } from "../../src/quran.ts";
+import { type Attempt, Marks } from "../../src/marks.ts";
+import { wordsIn } from "../../src/trail.ts";
+import type { Knock } from "./knock.ts";
 import { Along } from "./along.ts";
-import type { ToFollowWorker } from "./follow-worker.ts";
 import { num, suraName, t } from "./i18n.ts";
 import { icon } from "./icons.ts";
-import type { Listen } from "./picker.ts";
 import type { MushafReader } from "./reader.ts";
-import { recordingType, showVoice } from "./voice.ts";
+import { type Hearing, type TilawaListener, VOICE as AS_IT_IS, type Word } from "./tilawa.ts";
+import { Pause } from "../../src/pause.ts";
+import { showVoice } from "./voice.ts";
 
-const PIECE_MS = 5000;
-/** How often what's recited is written down, at most (the next waits for the last). */
-const EVERY_MS = 1000;
-/** Nothing is sent when no voice was heard for this long, and the microphone is let go after so much more. */
-const QUIET_MS = 1500;
+/** The microphone is let go when no voice was heard for this long. */
 const GIVE_UP_MS = 3 * 60_000;
 /** The level (app/ui/voice.ts) from which it's a voice, not a quiet room. */
 const VOICE = 0.15;
-/** How many times in a row writing down may fail (the network) before it stops. */
-const FAILURES = 4;
-/** The page is turned when this many words of its last verse are left: the reader needs the next one then. */
-const WORDS_AHEAD = 3;
-/** Verses passed over by at most so many were recited (not heard well), a longer way is a jump. */
+/** Its last word said, the page is turned once the voice pauses (src/pause.ts); at the latest after this long, in ms,
+ *  where a noise goes on. */
+const TURN_MS = 6000;
+/** A recitation this long is taken over by a fresh session of Tilawa's, at the end of a verse, once the voice pauses:
+ *  what a session keeps grows by 2 MB a minute. Not oftener: the new one takes a second or two to be sure of the
+ *  place, and may miss a mistake in the first words. */
+const RENEW_MS = 20 * 60_000;
+/** This device is behind the voice by this much, in ms: said, then given up. */
+const BEHIND_MS = 4000;
+const TOO_FAR_MS = 30_000;
+
+/** Verses passed over by at most so many are shown: recited and not heard well, or left out, and marked. A longer way
+ *  is a jump. */
 const PASSED = 10;
 
-interface Piece {
-  recorder: MediaRecorder;
-  chunks: Blob[];
-  /** Told of the next chunk. */
-  more: (() => void) | null;
-}
-
-/** A microphone recorded in pieces that overlap. */
-class Pieces {
-  #stream: MediaStream;
-  #type = recordingType();
-  #pieces: Piece[] = [];
-  #timer: ReturnType<typeof setInterval>;
-
-  constructor(stream: MediaStream) {
-    this.#stream = stream;
-    this.#add();
-    this.#timer = setInterval(() => this.#add(), PIECE_MS);
-  }
-
-  #add(): void {
-    const recorder = new MediaRecorder(this.#stream, {
-      ...(this.#type ? { mimeType: this.#type } : {}),
-      audioBitsPerSecond: 32_000,
-    });
-    const piece: Piece = { recorder, chunks: [], more: null };
-    recorder.addEventListener("dataavailable", (event) => {
-      if (event.data.size > 0) piece.chunks.push(event.data);
-      piece.more?.();
-    });
-    recorder.start();
-    this.#pieces.push(piece);
-    if (this.#pieces.length > 2) this.#pieces.shift()!.recorder.stop();
-  }
-
-  /** The last seconds, as a file. */
-  async last(): Promise<Blob> {
-    const piece = this.#pieces[0];
-    await new Promise<void>((resolve) => {
-      piece.more = resolve;
-      piece.recorder.requestData();
-    });
-    piece.more = null;
-    return new Blob(piece.chunks, { type: piece.recorder.mimeType });
-  }
-
-  stop(): void {
-    clearInterval(this.#timer);
-    for (const { recorder } of this.#pieces) if (recorder.state !== "inactive") recorder.stop();
-  }
+/** A recitation under way. */
+interface Session {
+  stop: () => void;
+  stopped: boolean;
 }
 
 export class Reciter {
@@ -90,7 +47,6 @@ export class Reciter {
   #reader: MushafReader;
   #row: HTMLElement;
   #toggle: HTMLButtonElement;
-  #listen: Listen;
   /** Told when it opens: the player makes way. */
   #opened: () => void;
   #button: HTMLButtonElement;
@@ -98,26 +54,44 @@ export class Reciter {
   #voice: HTMLElement;
   #status: HTMLElement;
   #along: Along;
-  #worker: Worker | null = null;
   /** The recitation under way: what ends it. */
-  #session: { stop: () => void; stopped: boolean } | null = null;
+  #session: Session | null = null;
+  /** Listening on this device, where it can. */
+  #tilawa: TilawaListener | null = null;
+  /** Heard when a mistake is marked. */
+  #knock: Knock;
+  /** What was recited wrong; the row's count, and the one it showed last. */
+  #marks: Marks;
+  #count: HTMLButtonElement;
+  #shown = -1;
+  #drawn = "";
   /** The verse last heard, and those recited: shown in a test. */
   #last: number | null = null;
   #recited = new Set<number>();
+  /** The last word of a page said, of `verse`, at `since` (0: the page is turned): the next page comes when the voice
+   *  pauses, with the rest of the verse (`rest`: how much of it was said) or the next one. */
+  #turning: { verse: number; page: number; since: number; rest: number | null } | null = null;
+  /** A verse was just said to its end: a pause now is one between two verses. */
+  #ended: number | null = null;
 
   constructor(
     quran: Quran,
     reader: MushafReader,
     row: HTMLElement,
     toggle: HTMLButtonElement,
-    listen: Listen,
+    tilawa: Promise<TilawaListener | null>,
+    knock: Knock,
     opened: () => void,
   ) {
     this.#quran = quran;
+    this.#marks = new Marks(
+      (verse) => this.#words(verse).length,
+      (verse) => quran.ref(verse).sura,
+    );
     this.#reader = reader;
     this.#row = row;
     this.#toggle = toggle;
-    this.#listen = listen;
+    this.#knock = knock;
     this.#opened = opened;
     this.#button = document.createElement("button");
     this.#button.type = "button";
@@ -139,6 +113,12 @@ export class Reciter {
     this.#status = document.createElement("span");
     this.#status.className = "player-hint";
     this.#status.setAttribute("role", "status");
+    this.#count = document.createElement("button");
+    this.#count.type = "button";
+    this.#count.className = "reciter-mistakes";
+    this.#count.title = t("reciteMistakesTitle");
+    this.#count.hidden = true;
+    this.#count.addEventListener("click", () => this.#next());
     const close = document.createElement("button");
     close.type = "button";
     close.className = "icon";
@@ -146,13 +126,13 @@ export class Reciter {
     close.title = t("reciteClose");
     close.setAttribute("aria-label", close.title);
     close.addEventListener("click", () => this.close());
-    row.replaceChildren(this.#button, this.#label, this.#voice, this.#status, close);
+    row.replaceChildren(this.#button, this.#label, this.#voice, this.#count, this.#status, close);
     toggle.addEventListener("click", () => (row.hidden ? this.open() : this.close()));
-    // offered where there's a speech model, or a computer to ask for one
-    void listen.available().then(
-      (there) => (toggle.hidden = !there),
-      () => {},
-    );
+    // offered where this device can listen
+    void tilawa.then((here) => {
+      this.#tilawa = here;
+      toggle.hidden = !here;
+    });
   }
 
   open(): void {
@@ -171,7 +151,14 @@ export class Reciter {
     this.#along.away = false;
     this.#last = null;
     this.#recited.clear();
+    this.#marks.clear();
+    this.#marked();
     this.#reader.setPlaying(null);
+  }
+
+  /** The microphone is needed elsewhere (the search): it stops listening, its place kept. */
+  pause(): void {
+    if (this.#session) this.#stop();
   }
 
   /** The reader moved, or a verse was selected. */
@@ -185,11 +172,10 @@ export class Reciter {
 
   /** The verse it starts from: the one selected, the one it stopped at, else the first: each if it's on the page. */
   #from(): number {
-    const here = this.#quran.page(this.#reader.page);
-    const onPage = (index: number | null): index is number =>
-      index !== null && index >= here[0].index && index <= here.at(-1)!.index;
+    const here = this.#quran.shownOn(this.#reader.page);
+    const onPage = (index: number | null): index is number => index !== null && here.includes(index);
     if (onPage(this.#reader.selected)) return this.#reader.selected;
-    return onPage(this.#along.verse) ? this.#along.verse : here[0].index;
+    return onPage(this.#along.verse) ? this.#along.verse : this.#quran.page(this.#reader.page)[0].index;
   }
 
   #draw(): void {
@@ -211,18 +197,23 @@ export class Reciter {
 
   #stop(): void {
     this.#session?.stop();
+    this.#turning = null;
+    this.#ended = null;
+    this.#knock.rest();
     this.#say("");
     this.#draw();
   }
 
   async #start(): Promise<void> {
-    if (this.#session) return;
-    const session = { stop: () => {}, stopped: false };
+    const here = this.#tilawa;
+    if (this.#session || !here) return;
+    const session: Session = { stop: () => {}, stopped: false };
     this.#session = session;
     session.stop = () => {
       session.stopped = true;
       this.#session = null;
     };
+    this.#knock.ready(); // at the press, before anything is waited for
     const from = this.#from();
     // the line under the verse shows the place from here on: one selected has done its work
     if (this.#reader.selected !== null) this.#reader.select(null);
@@ -231,9 +222,13 @@ export class Reciter {
     this.#last = null;
     this.#say("");
     this.#draw();
+    if (!here.loaded) this.#say(t("reciteLoading"));
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      await here.load();
+      if (session.stopped) return;
+      this.#say("");
+      stream = await navigator.mediaDevices.getUserMedia({ audio: AS_IT_IS });
     } catch (error) {
       if (session.stopped) return;
       this.#stop();
@@ -243,54 +238,154 @@ export class Reciter {
     if (session.stopped) return stream.getTracks().forEach((track) => track.stop());
     let spoke = 0; // nothing yet
     const started = Date.now();
+    const pause = new Pause();
+    let renewed = started;
     const quiet = showVoice(stream, this.#voice, (level) => {
       if (level > VOICE) spoke = Date.now();
+      pause.moment(level);
+      this.#pages(pause.now);
+      // between two verses, nothing is being said that a new session would miss
+      if (this.#ended !== null && pause.now && Date.now() - renewed > RENEW_MS) {
+        renewed = Date.now();
+        const next = Math.min(this.#ended + 1, this.#quran.verseCount - 1);
+        const { sura, aya } = this.#quran.ref(next);
+        here.renew({ surah: sura, ayah: aya });
+      }
     });
-    const pieces = new Pieces(stream);
     // the screen stays on: there's nothing to touch while reciting
     const lock = navigator.wakeLock?.request("screen").catch(() => null);
+    let ears: { stop: () => void } | null = null;
     session.stop = () => {
       session.stopped = true;
       this.#session = null;
       quiet();
-      pieces.stop();
+      ears?.stop();
       for (const track of stream.getTracks()) track.stop();
       void lock?.then((held) => held?.release());
     };
-    this.#send({ start: from });
-    let failures = 0;
+    const { sura, aya } = this.#quran.ref(from);
+    try {
+      const stop = await here.listen(stream, { surah: sura, ayah: aya }, this.#hearing(session, from));
+      ears = { stop: () => void stop() };
+      if (session.stopped) return ears.stop();
+    } catch (error) {
+      if (session.stopped) return;
+      this.#stop();
+      return this.#say(t("reciteFailed", { error: (error as Error).message }), true);
+    }
     while (!session.stopped) {
-      const turn = Date.now();
-      if (turn - spoke < QUIET_MS) {
-        try {
-          const text = await this.#listen.transcribe(await pieces.last());
-          if (session.stopped) return;
-          const place = await this.#place(text);
-          if (session.stopped) return;
-          failures = 0;
-          if (place.sure) this.#came(place);
-        } catch (error) {
-          if (session.stopped) return;
-          failures++;
-          // now and then the model fails on a bit of sound: the next one goes through
-          if (failures >= FAILURES) {
-            this.#stop();
-            this.#say(t("reciteFailed", { error: (error as Error).message }), true);
-            return;
-          }
-        }
-      } else if (turn - Math.max(spoke, started) > GIVE_UP_MS) {
+      if (Date.now() - Math.max(spoke, started) > GIVE_UP_MS) {
         this.#stop();
-        this.#say(t("reciteQuiet"));
-        return;
+        return this.#say(t("reciteQuiet"));
       }
-      await new Promise((resolve) => setTimeout(resolve, Math.max(100, EVERY_MS - (Date.now() - turn))));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   }
 
-  /** The reciter is at `place`. */
-  #came({ verse, left, words }: Followed): void {
+  /** What Tilawa hears, taken to the page. The mistakes heard last are told a little after it's stopped. */
+  #hearing(session: Session, from: number): Hearing {
+    const q = this.#quran;
+    const heard: Attempt = this.#marks.begin(from, (verse) => q.shownOn(this.#reader.page).includes(verse));
+    const at = ({ surah, ayah, word }: Word) => {
+      const verse = q.index(surah, ayah);
+      return { verse, word: Math.min(word, this.#words(verse).length) };
+    };
+    return {
+      place: (word, first, ms) => {
+        if (session.stopped) return;
+        const place = at(word);
+        const run = at(first);
+        if (!heard.came({ ...place, from: run, at: ms })) return;
+        this.#marked();
+        // a verse whose start wasn't heard isn't one recited
+        const begun = (run.word - 1) * 2 < this.#words(run.verse).length;
+        this.#came(place, begun ? run.verse : run.verse + 1);
+      },
+      mistake: (id, kind, word) => {
+        heard.mistake(id, { ...at(word), kind });
+        this.#marked();
+      },
+      withdrawn: (id) => {
+        heard.withdrawn(id);
+        this.#marked();
+      },
+      behind: (ms) => {
+        if (session.stopped) return;
+        if (ms > TOO_FAR_MS) {
+          this.#stop();
+          this.#say(t("reciteTooSlow"), true);
+        } else if (ms > BEHIND_MS) this.#say(t("reciteBehind"));
+        else if (this.#status.textContent === t("reciteBehind")) this.#say("");
+      },
+      failed: (error) => {
+        if (session.stopped) return;
+        this.#stop();
+        this.#say(t("reciteFailed", { error: error.message }), true);
+      },
+    };
+  }
+
+  /** Where a verse's words are among its text's pieces. */
+  #words(verse: number): number[] {
+    return wordsIn(this.#quran.data.uthmani[verse]);
+  }
+
+  /** The mistakes on the page, and how many there are. */
+  #marked(): void {
+    const mistakes = this.#marks.list();
+    const now = mistakes.map(({ verse, word }) => `${verse}:${word}`).join(" ");
+    if (now === this.#drawn) return; // told several times a second
+    const before = new Set(this.#drawn.split(" "));
+    this.#drawn = now;
+    // one more, not one taken away; those told once it's stopped are only marked
+    if (this.#session && now.split(" ").some((mark) => mark && !before.has(mark))) this.#knock.play();
+    const marks = new Map<number, Set<number> | "all">();
+    for (const { verse, word } of mistakes) {
+      const words = marks.get(verse) ?? new Set<number>();
+      if (word === null) marks.set(verse, "all");
+      else if (words !== "all") marks.set(verse, words.add(word));
+    }
+    this.#count.hidden = mistakes.length === 0;
+    this.#count.textContent = t("reciteMistakes", { n: mistakes.length }).replace(/\d+/g, (d) =>
+      num(Number(d)),
+    );
+    this.#reader.setMarks(marks);
+  }
+
+  /** The next mistake: its verse selected on its page, and what was heard. */
+  #next(): void {
+    const mistakes = this.#marks.list();
+    if (!mistakes.length) return;
+    this.#shown = (this.#shown + 1) % mistakes.length;
+    const { verse, word, kind } = mistakes[this.#shown];
+    const { aya } = this.#quran.ref(verse);
+    const page = this.#quran.pageAt(verse, word === null ? 0 : this.#words(verse)[word - 1]);
+    if (page !== this.#reader.page) this.#reader.goPage(page);
+    this.#reader.select(verse);
+    if (word === null) return this.#say(t("mistakeSkipped", { verse: num(aya) }));
+    const text = this.#quran.data.uthmani[verse];
+    const said = { word: text.split(" ")[wordsIn(text)[word - 1]] };
+    if (kind === "wrong_word") this.#say(t("mistakeWrong", said));
+    else if (kind === "added_word") this.#say(t("mistakeAdded", said));
+    else this.#say(t("mistakeOmitted", said));
+  }
+
+  /** The next page, if this one is said to its end and the voice has paused. */
+  #pages(paused: boolean): void {
+    const said = this.#turning;
+    if (!said?.since || !(paused || Date.now() - said.since > TURN_MS)) return;
+    if (this.#reader.mode !== "show") return void (this.#turning = null); // changed since: nothing to read ahead
+    said.since = 0;
+    if (said.rest === null) this.#along.go(said.verse + 1);
+    else this.#along.go(said.verse, said.rest, said.page);
+    this.#draw();
+  }
+
+  /** The reciter said `word` of `verse`, in one go since verse `first`. */
+  #came({ verse, word }: { verse: number; word: number }, first: number): void {
     this.#say("");
+    const pieces = this.#words(verse);
+    const done = word >= pieces.length;
     const last = this.#last;
     this.#last = verse;
     const again: number[] = [];
@@ -300,44 +395,26 @@ export class Reciter {
       for (const i of again) this.#recited.delete(i);
     } else if (last !== null && verse - last <= PASSED)
       for (let i = last; i < verse; i++) this.#recited.add(i);
-    if (left <= 0) this.#recited.add(verse);
-    // reading from the page, its last words are read ahead of the voice: the next page is needed by then
-    const { sura, aya } = this.#quran.ref(verse);
-    const ends = this.#quran.page(this.#quran.pageOf(sura, aya)).at(-1)!.index === verse;
-    const turn =
-      this.#reader.mode === "show" &&
-      ends &&
-      verse + 1 < this.#quran.verseCount &&
-      left <= Math.min(WORDS_AHEAD, Math.floor(words / 2));
-    if (turn) this.#along.go(verse + 1);
-    else this.#along.go(verse, Math.min(1, Math.max(0, (words - left) / words)));
+    // a place is told once it's sure, a verse or two after they began there: those before it were recited too
+    for (let i = first; i < verse; i++) this.#recited.add(i);
+    if (done) this.#recited.add(verse);
+    this.#ended = done ? verse : null;
+    // reading from the page, the next one is needed once this one's last word is said: a verse's last, or, where it
+    // runs over the page's end, one inside it
+    const share = word / pieces.length;
+    const page = this.#quran.pageAt(verse, pieces[word - 1]);
+    const rest = done ? null : share;
+    let next = page;
+    if (rest !== null) next = this.#quran.pageAt(verse, pieces[word]);
+    else if (verse + 1 < this.#quran.verseCount) next = this.#quran.pageAt(verse + 1, 0);
+    const turn = this.#reader.mode === "show" && next !== page;
+    // its last word is told while it's still drawn out: the page waits for the voice (#pages). Told again, or once
+    // the page is turned, the word isn't gone back to
+    if (!turn) this.#turning = null;
+    else if (this.#turning?.verse !== verse || this.#turning.page !== next)
+      this.#turning = { verse, page: next, since: Date.now(), rest };
+    if (!turn || this.#turning!.since) this.#along.go(verse, share, page);
     this.#reader.reveal(this.#recited, again);
     this.#draw();
-  }
-
-  #send(message: ToFollowWorker): void {
-    if (!this.#worker) {
-      this.#worker = new Worker(new URL("./follow-worker.ts", import.meta.url), { type: "module" });
-      this.#worker.postMessage({ mushaf: this.#quran.data } satisfies ToFollowWorker);
-    }
-    this.#worker.postMessage(message);
-  }
-
-  /** Where `text`, just heard, is (one question at a time). */
-  #place(text: string): Promise<Followed> {
-    const here = this.#quran.page(this.#reader.page);
-    if (!this.#worker) this.#send({ start: this.#along.verse ?? here[0].index }); // the last one failed
-    // anywhere on the page shown, when it isn't the place's, and before the first verse is heard
-    const look = this.#along.away || this.#last === null;
-    this.#send({ heard: text, shown: look ? [here[0].index, here.at(-1)!.index] : null });
-    const worker = this.#worker!;
-    return new Promise((resolve, reject) => {
-      worker.onmessage = ({ data }: MessageEvent<Followed>) => resolve(data);
-      worker.onerror = (event) => {
-        this.#worker = null; // a new one next time
-        worker.terminate();
-        reject(new Error(event.message || "the search stopped"));
-      };
-    });
   }
 }

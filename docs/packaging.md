@@ -9,6 +9,9 @@ from one launch to the next.
 ## What a package holds, and what it doesn't
 
 - **Holds**: Electron, the bundled main process, the built page, the icon, and Tanzil's sura names (CC BY 3.0).
+  In the page, what listens to a recitation (`app/ui/dist/tilawa/`, 56 MB: Tilawa's models, its
+  reference, and ONNX Runtime's prebuilt WebAssembly), if `tools/fetch-tilawa.ts` was run before the build
+  (without it, no Recite and no search by voice).
   Also, unpacked from the archive so other processes can run them (`dist/app/`, `asarUnpack`):
   - the tool servers (`chat-tools.mjs`, `shamela-tools.mjs`);
   - the agents' ACP adapters (`claude-agent-acp.mjs`, `codex-acp.mjs`, about 6 MB together);
@@ -93,7 +96,7 @@ nodeapk and node-android are submodules (`vendor/`), so that the APK is built fr
 builds it (`git submodule update --init` once). Node itself is node-android's release named by
 `vendor/nodeapk/src/android/runtime.ts` (24.22.3-1); F-Droid builds it from source with
 `vendor/node-android/build.sh`, from its own git checkout of Node's tag (`NODE_SRC`), byte for byte the same.
-F-Droid's recipe downloads everything before the build (`pnpm install`, `tools/fetch-mushaf.ts`), so that the
+F-Droid's recipe downloads everything before the build (`pnpm install`, `tools/fetch-mushaf.ts`, `tools/fetch-tilawa.ts`), so that the
 build itself needs no network; nodeapk's Android shell is Java, compiled by the image's JDK and the SDK's d8,
 the same dex from any JDK.
 
@@ -101,7 +104,7 @@ Release builds come from a fresh clone (a checkout's leftovers in `app/ui/public
 
 ```bash
 git clone --recursive https://github.com/sigmaSd/hifz.git && cd hifz
-pnpm install --frozen-lockfile && node tools/fetch-mushaf.ts && node tools/build-data.ts
+pnpm install --frozen-lockfile && node tools/fetch-mushaf.ts && node tools/fetch-tilawa.ts && node tools/build-data.ts
 pnpm exec vp build && pnpm exec vp pack
 NODEAPK_KEYSTORE_PASSWORD=… node vendor/nodeapk/src/cli.ts build . --keystore ~/dev/sign-keys/hifz/hifz.keystore \
   --out hifz-<version>.apk

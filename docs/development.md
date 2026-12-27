@@ -1,20 +1,21 @@
 # Developing hifz
 
 How to run it from the source, how it's put together, and where its data comes from. For packaging and
-releases see [packaging.md](packaging.md); for translations, [translating.md](translating.md); for the mushaf's
-styles, [themes.md](themes.md).
+releases see [packaging.md](packaging.md); for translations, [translating.md](translating.md).
 
 ## Run it from the source
 
 Needs Node 24+, [Vite+](https://viteplus.dev) (`vp`), and Claude Code signed in (or Codex, or opencode on PATH).
-The first time, fetch the riwayat's texts and fonts (about 1.9 MB, checked against pinned checksums):
-
-```bash
-node tools/fetch-mushaf.ts
-```
+The first time, fetch the riwayat's texts and fonts (about 1.9 MB) and the models that listen to a recitation
+(about 40 MB; without them, no Recite and no search by voice), all checked against pinned checksums:
 
 ```bash
 vp install
+node tools/fetch-mushaf.ts
+node tools/fetch-tilawa.ts
+```
+
+```bash
 pnpm start      # builds, then serves on 127.0.0.1:8787
 ```
 
@@ -65,13 +66,40 @@ link".
 ## Reciting
 
 "قراءة" (recite) follows the reader's own voice: the verse being recited is underlined, the page turns as they come to
-its end, and with the text hidden each verse shows once it's recited. The last 5 to 10 seconds are written down every
-second by dictation's speech model (below; the phone's come from the computer), and `src/follow.ts` finds the place
-in what it wrote. It follows and never judges: a mistake can't be told from a word written wrong.
-`node tools/eval-follow.ts` measures it on real recitations, some cut as people recite to memorize (a verse twice, a
-silence, back a little, on to another sura). With the nano model (2026-12-27): all but one of 108 verses followed, the
-verse shown 1.1 to 1.6 s after it begins (the middle one of each recitation), as well at 1.7 times the speed. Not
-measured: voices that aren't professional reciters'.
+its end, and with the text hidden each verse shows once it's recited.
+
+The device listens by itself: [Tilawa](https://github.com/yazinsai/tilawa) (`app/ui/tilawa.ts`, its engine in a
+worker) hears the sounds of the recitation and finds each word, and tells those left out, changed or added, which are
+marked on the page (a CSS highlight: nothing on it moves) and counted in the row. A jump over verses it only follows:
+`src/trail.ts` tells the verses skipped, from the places and their times. A place far from the last one is followed only once
+12 words in a row are heard there (`src/steady.ts`): the basmala before a sura is easily taken for the one in 27:30, and الم
+said twice for the next sura's, and the page went there. Going back and reciting a place right takes its
+marks away, in the same recitation or after a pause (`src/marks.ts`). The page turns once its last
+word is said, inside a verse too where Qalun's print runs one over the page's end (4:44, 20:86, 24:36, 24:42), and the voice pauses (`src/pause.ts`): the word is recognized 1.6 s before it ends as a rule. A mistake is also heard, a knock on wood
+(`app/ui/knock.ts`, off in the settings). Its telemetry is off, and nothing leaves the device. Measured on 48 verses of sura 78 by four reciters (2026-12-27), with
+mistakes made by cutting their recordings: words left out, 95 of 96 found; changed for another, 59 of 96; added, 46 of
+48; none told where there was none, nor in 68 right recitations with stops, words and verses repeated. A mistake is told as
+soon as the next word is heard, 2.4 s after it as a rule (Tilawa's own way, two verses later for a word left out, took 8 to
+10 s), and its mark goes when the reader puts it right. The browser makes the microphone's
+sound 16 kHz: Tilawa's own conversion, in JavaScript, took more time than its models. It loads in 8 s on a Redmi 14C:
+behind the page, once it's drawn, so the microphone needn't wait; it's let go when the app has been out of sight for 5 minutes.
+A session's memory grows by 2 MB a minute: every 20 minutes, in a pause between two verses, another takes over.
+Not measured: learners' own voices, children's, or fast recitation, which Tilawa doesn't support yet.
+
+The place picker's microphone uses the same model, told nothing of the place: 52 verses recited from their start by
+three reciters (suras 78, and 55 and 67 from a recording in Qalun) were all found, in 3 to 4 s as a rule, 10 s at most where a verse is a refrain. Until
+then it lists the verses that fit (`src/fitting.ts`: Tilawa names three at most, Hifz finds the others with those words).
+
+Tilawa knows Hafs. In Qalun, each word it names is taken to Qalun's own (`src/words.ts`: the two texts laid side by
+side when the page's data is built, 77,426 words in pairs, 5 places where one has a word more), so places and mistakes are in
+Qalun's verses. Only the words are judged, not Qalun's rules. Where Qalun says a word otherwise (469 words), only leaving it
+out is told: said Hafs's way it isn't marked; of 22 short ones whose hamza Qalun eases (أن، إذ) nothing is told. Measured
+(2026-12-27): an hour of three reciters in Qalun, 318 verses all followed, one word marked wrongly; with mistakes made by cutting them, words left out,
+64 of 64 found; changed, 45 of 64; added, 23 of 32; by a made-up voice, the differing
+words said Qalun's way, none marked, and the plural mim said long and wahwa, 1 mark in 499 passages. Of 53 verses searched for by voice, 50 found.
+
+A recitation is never sent off the device: in a build without Tilawa's models there's no Recite, and no microphone in the
+search.
 
 ## Dictation
 
@@ -152,26 +180,28 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 | `src/riwayat.ts` | The riwayat, as data: each one's package from the Complex, its verse count, its juz' starts, its reciters, what the companion is told of it. Another riwaya is another entry |
 | `data/kfgqpc/` | The mushafs: the King Fahd Complex's package for each riwaya, 3.0 (`qalun-3.0.zip`, `hafs-3.0.zip`, from its site, checked against the SHA-256 its download page gives): its font, and a Word file with the whole text laid out page by page, line by line, as its Madinah mushaf is printed. Fetched by `tools/fetch-mushaf.ts` (not committed: the Complex reserves its rights and grants free use; `tools/fetch-qalun.ts`, the name F-Droid's recipe runs, does the same) |
 | `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, the Hafs juz' starts, a reference to compare the texts against, and the words in today's spelling, for the search (`src/today.ts` gives each riwaya's verses theirs) |
-| `tools/build-data.ts` | Turns them into `app/ui/public/quran/<riwaya>.json` and puts each font beside it, `fonts/<riwaya>.ttf` (generated) |
+| `data/tilawa/` | [Tilawa](https://github.com/yazinsai/tilawa)'s two models (MIT; they know Hafs, the other riwayat go through `src/words.ts`), fetched by `tools/fetch-tilawa.ts` against the checksums in its package. Its reference is Tanzil's text (CC BY 3.0) |
+| `tools/build-data.ts` | Turns them into `app/ui/public/quran/<riwaya>.json` and puts each font beside it, `fonts/<riwaya>.ttf` (generated); and puts what Tilawa needs in `app/ui/public/tilawa/` |
 | `src/quran.ts` | Pages, references, search (today's spelling or the mushaf's, diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
-| `src/recite.ts` | The verse being recited, from what the speech model heard so far: aligned against the whole mushaf, words heard wrong tolerated. The page runs it in a worker (`app/ui/recite-worker.ts`), so that it never freezes the page |
-| `src/follow.ts` | Where someone reciting is, from the last seconds heard: aligned around the place reached, the whole mushaf when it's lost. In a worker too (`app/ui/follow-worker.ts`), for `app/ui/reciter.ts` |
+| `src/likeness.ts` | How alike two words are, letter by letter |
+| `src/fitting.ts` | The verses a recitation could be, while Tilawa isn't sure of the place yet |
+| `src/trail.ts` | The verses skipped in a recitation Tilawa hears |
+| `src/marks.ts` | The mistakes of a recitation: which are the reader's, and when each one goes |
 | `src/companion.ts` | The companion's instructions and tools, on the verified text |
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
 | `src/study.ts` | The review schedule and the mistakes (the page keeps them, `app/ui/study.ts`) |
 | `src/shamela.ts`, `app/shamela-tools.ts` | The classical library's tools (search, read, find books, categories), when it's configured |
 | `src/server/setup.ts` | What the agent gets: instructions, tool servers (and the library's, from the config) |
 | `src/server/hifz.ts` | The server: the page, the companion's routes, the library's, behind `src/server/site.ts` |
+| `src/server/chats.ts` | Each chat answered in its own riwaya, whatever the reader shows |
 | `src/data.ts` | Fetches the mushaf (checksums), builds `quran.json`, fetches the recitations' timings |
 | `shell/electron/` | The desktop app: the window (our own title bar), the server in its main process, the agents' adapters run on the user's own `claude` / `codex` (acp-chat's `adapter` option), updates, packaging (`builder.yml`) |
 | `tools/eval.ts`, `eval/` | Test questions for the companion, and the script that scores its answers |
-| `tools/eval-recite.ts` | How well a recited verse is found: real recitations through the speech model and `src/recite.ts` |
-| `tools/eval-follow.ts` | How well the mushaf follows a recitation: real ones, as if live, through the speech model and `src/follow.ts` |
 | `app/chat-tools.ts` | Serves those tools to the agent (MCP), which starts it as its own process |
 | `app/serve.ts` | The server from the checkout, in a browser: its state in `local/` |
 | `src/server/site.ts` | Who may use it: own address, token cookie, same-origin posts; the page's files |
 | `app/ui/` | The page: the reader, and acp-chat's `<acp-chat>` panel wired to it (`main.ts`) |
-| `app/ui/themes.ts`, `app/ui/public/themes/` | The mushaf's styles: the built-in ones, and the reader's own from `<data>/themes` ([themes.md](themes.md)) |
+| `app/ui/fit.ts`, `app/ui/kashida.ts` | How the page is set as in print: its size, and each line squeezed, widened or drawn out to the column |
 
 The two tools that act on the reader, `open_verse` and `set_test_mode`, only check their input and say what
 they did; the page follows each finished call (the panel's `tool` events) and turns the page or hides the text.

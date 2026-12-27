@@ -1,5 +1,5 @@
 // The page: sets its language (app/ui/i18n.ts: Arabic unless the reader chose English), loads the Quran
-// text of the riwaya read (app/ui/riwaya.ts) and its font, then wires the bar (the place picker, the page arrows, test mode, study, style, language), the reader
+// text of the riwaya read (app/ui/riwaya.ts) and its font, then wires the bar (the place picker, the page arrows, test mode, study, settings, language), the reader
 // (app/ui/reader.ts), the companion (acp-chat's <acp-chat> panel, served by src/server/hifz.ts), the selected
 // verse's actions, the phone tabs and the address (#p=12 for a page, #v=2:255 or #v=2:255-257 for verses,
 // used by the verse links in the chat; #src=941116 for a passage of the classical library, with &q=<quote>
@@ -16,20 +16,23 @@ import { PageFit } from "./fit.ts";
 import { parseRef } from "../../src/quran.ts";
 import { quoteChecker } from "../../src/quotes.ts";
 import { chatKey, chatRiwaya } from "../../src/riwayat.ts";
+import { Between } from "../../src/between.ts";
 import { chooseRiwaya, currentRiwaya, loadQuran, mushafFont, otherMushafs, riwayaState } from "./riwaya.ts";
 import { isArabic, num, startLanguage, switchLanguage, t } from "./i18n.ts";
 import { fillIcons } from "./icons.ts";
 import { whenIdle } from "./idle.ts";
-import { type Listen, PlacePicker } from "./picker.ts";
+import { PlacePicker } from "./picker.ts";
 import { Library } from "./library.ts";
 import { Player } from "./player.ts";
 import { Reciter } from "./reciter.ts";
+import { Knock } from "./knock.ts";
+import { TilawaListener } from "./tilawa.ts";
 import { androidShare, androidCompanion, androidState, androidWords } from "./android.ts";
 import { PHONE, phone, settleSheet } from "./phone.ts";
 import { MushafReader, rememberedPage } from "./reader.ts";
 import { splitter } from "./splitter.ts";
 import { StudyPanel } from "./study.ts";
-import { Themes } from "./themes.ts";
+import { Settings } from "./settings.ts";
 import { VerseMenu } from "./verse-menu.ts";
 import { keepView, savedView } from "./view.ts";
 
@@ -43,8 +46,9 @@ async function start() {
   // the riwaya read (the server's config), its mushaf and its font fetched at once
   const [riwayat, android] = await Promise.all([riwayaState(), androidState()]);
   const riwaya = currentRiwaya(riwayat);
-  // the mushaf's style, before its first page is drawn, and the riwaya, in the settings menu (app/ui/themes.ts)
-  const themes = new Themes($<HTMLButtonElement>("theme"), $("themes"), {
+  document.documentElement.dataset.riwaya = riwaya.id; // for style.css: its font
+  // the riwaya and the page's size, in the settings menu (app/ui/settings.ts)
+  const settings = new Settings($<HTMLButtonElement>("settings"), $("settings-menu"), {
     current: riwaya,
     state: riwayat,
     choose: chooseRiwaya,
@@ -66,9 +70,9 @@ async function start() {
   ]);
   const [quran] = await Promise.all([loadQuran(riwaya), font, panel]);
   const reader = new MushafReader(quran, $("reader"), $("reader-pane"));
-  // the page fitted to the window, or at its full size, scrolled: chosen in the style menu (app/ui/fit.ts)
+  // the page fitted to the window, or at its full size, scrolled: chosen in the settings menu (app/ui/fit.ts)
   const fit = new PageFit(reader, $("reader-pane"), $("reader"));
-  themes.pageFit = fit;
+  settings.pageFit = fit;
   splitter($("splitter"), document.querySelector<HTMLElement>(".split")!);
   // Today's pages, this page's reviews and similar verses, the mistakes (app/ui/study.ts)
   const study = new StudyPanel(quran, reader, $("study"), $<HTMLButtonElement>("study-open"));
@@ -91,22 +95,11 @@ async function start() {
   // the Study drawer is over the mushaf: shown, the mushaf comes back
   $("study-open").addEventListener("click", () => library.close());
 
-  // a recitation written down by the companion's speech model (acp-chat's chatServer, under /chat/)
-  const listen: Listen = {
-    available: async () => {
-      const response = await fetch("/chat/agents");
-      return response.ok && Boolean(((await response.json()) as { transcribe?: boolean }).transcribe);
-    },
-    transcribe: async (audio) => {
-      const response = await fetch("/chat/transcribe?language=ar", {
-        method: "POST",
-        headers: { "content-type": audio.type },
-        body: audio,
-      });
-      if (!response.ok) throw new Error((await response.text()) || response.statusText);
-      return ((await response.json()) as { text: string }).text;
-    },
-  };
+  // a recitation, heard on this device only: one model for the search and for reciting along
+  const tilawa = TilawaListener.of(reader.riwaya, quran.data);
+  // a mistake is heard, unless it's turned off in the settings
+  const knock = new Knock();
+  void tilawa.then((here) => (settings.knock = here && knock));
   // The bar: the place (sura, page, juz) opens the picker; the arrows turn pages
   const picker = new PlacePicker(
     quran,
@@ -124,7 +117,12 @@ async function start() {
       },
     },
     () => quran.page(reader.page)[0].sura,
-    listen,
+    tilawa,
+    // the microphone is the search's: a voice being played isn't the reader's
+    () => {
+      player.pause();
+      reciter.pause();
+    },
   );
   // the bar's arrows are the mushaf's: from the library, they bring it back
   $("next").addEventListener("click", () => {
@@ -141,11 +139,19 @@ async function start() {
   const player = new Player(quran, reader, $("player"), $<HTMLButtonElement>("listen"), reciting);
   reader.onChange(() => player.readerChanged());
   // Reciting: the mushaf follows the reader's voice (app/ui/reciter.ts). One of the two at a time
-  const reciter = new Reciter(quran, reader, $("reciter"), $<HTMLButtonElement>("recite"), listen, () => {
-    library.close();
-    showTab("reader-pane");
-    player.close();
-  });
+  const reciter = new Reciter(
+    quran,
+    reader,
+    $("reciter"),
+    $<HTMLButtonElement>("recite"),
+    tilawa,
+    knock,
+    () => {
+      library.close();
+      showTab("reader-pane");
+      player.close();
+    },
+  );
   reader.onChange(() => reciter.readerChanged());
   $("listen").addEventListener("click", () => reciter.close());
   $("prev").addEventListener("click", () => {
@@ -219,6 +225,14 @@ async function start() {
     const first = quran.page(reader.page)[0];
     const info = quran.data.suras[first.sura - 1];
     const sel = reader.selected === null ? "none" : selRef();
+    if (shown.id !== riwaya.id) {
+      // a chat about another riwaya: the place in its own mushaf. The study is the one shown's, its pages too
+      const own = chatsOwn();
+      const top = own?.there.verses(first.sura, first.aya);
+      const place = own && top ? `page ${own.text.pageOf(first.sura, top.from)}, ` : "";
+      const picked = sel === "none" ? sel : (inChat(sel) ?? "unknown");
+      return `[reader: showing riwaya ${riwaya.name.en}, but this place is given in this chat's own, ${shown.name.en}: ${place}sura ${first.sura} ${info.tname}, selected ${picked}, test mode ${reader.mode}]`;
+    }
     return `[reader: riwaya ${riwaya.name.en}, page ${reader.page}, sura ${first.sura} ${info.tname}, selected ${sel}, test mode ${reader.mode}; ${study.summary()}]`;
   };
 
@@ -229,8 +243,8 @@ async function start() {
   chat.refs = {
     pattern: /\b\d{1,3}:\d{1,3}(?:-\d{1,3})?\b/,
     link: (ref) => {
-      const r = parseRef(ref);
-      return r && quran.valid(r.sura, r.from) ? { href: `#v=${ref}`, title: t("openVerse", { ref }) } : null;
+      const here = inMushaf(ref);
+      return here ? { href: `#v=${here}`, title: t("openVerse", { ref }) } : null;
     },
   };
   // [shamela/941116] in answers: numbered links to the passage, read in the source drawer
@@ -266,6 +280,25 @@ async function start() {
   // that's loaded); its marks in the page's language
   const checkers = new Map<string, ReturnType<typeof quoteChecker>>();
   let shown = riwaya;
+  // the verses such a chat names, by its own riwaya's numbers, are opened in the mushaf shown, at the same words; and
+  // what's looked at there is told to it in its numbers
+  const between = new Map<string, { here: Between; there: Between }>();
+  const chatsOwn = () => {
+    const text = others.of(shown);
+    if (!text) return null;
+    let both = between.get(shown.id);
+    if (!both)
+      between.set(shown.id, (both = { here: new Between(text, quran), there: new Between(quran, text) }));
+    return { text, ...both };
+  };
+  const inMushaf = (ref: string): string | null => {
+    const r = parseRef(ref);
+    return (r && chatsOwn()?.here.ref(r.sura, r.from, r.to)) ?? null;
+  };
+  const inChat = (ref: string): string | null => {
+    const r = parseRef(ref);
+    return (r && chatsOwn()?.there.ref(r.sura, r.from, r.to)) ?? null;
+  };
   chat.addEventListener("about", (event) => {
     const key = (event as CustomEvent<{ key: string } | null>).detail?.key;
     shown = chatRiwaya(key) ?? riwaya;
@@ -279,7 +312,9 @@ async function start() {
       check = quoteChecker(text, (key, vars) => t(key, { ...vars, riwaya: name }));
       checkers.set(shown.id, check);
     }
-    return check(passage, sources);
+    const verdict = check(passage, sources);
+    const verse = verdict?.href?.match(/^#v=(.+)$/)?.[1];
+    return verdict && verse ? { ...verdict, href: `#v=${inMushaf(verse) ?? verse}` } : verdict;
   };
   const followed = new Set<string>();
   chat.addEventListener("tool", (event) => {
@@ -289,8 +324,14 @@ async function start() {
     if (!action) return;
     followed.add(call.id);
     if ("open" in action) {
-      library.close(); // the verse is shown: the mushaf comes back
-      reader.open(action.open.sura, action.open.from, action.open.to);
+      const { sura, from, to } = action.open;
+      // its riwaya's mushaf may still be on its way
+      void others.get(shown).then(() => {
+        const here = chatsOwn()?.here.verses(sura, from, to);
+        if (!here) return;
+        library.close(); // the verse is shown: the mushaf comes back
+        reader.open(sura, here.from, here.to);
+      });
     } else reader.setMode(action.mode);
   });
 
@@ -305,9 +346,10 @@ async function start() {
       const ref = selRef();
       showTab("chat-pane");
       // "Ask…": the agent is told which verse is selected with the message
-      void beginChat().then(() => {
-        if (b.dataset.ask === "ask") chat.focus();
-        else chat.send(asks[b.dataset.ask ?? ""](ref));
+      void beginChat().then(async () => {
+        if (b.dataset.ask === "ask") return chat.focus();
+        await others.get(shown);
+        chat.send(asks[b.dataset.ask ?? ""](inChat(ref) ?? ref));
       });
     });
 
@@ -388,6 +430,7 @@ async function start() {
   );
   reader.onChange(viewChanged);
   whenIdle(quran.readySearch());
+  void tilawa.then((here) => here?.ahead());
   chat.addEventListener("maximize", viewChanged);
   // beside the mushaf, the companion is in sight from the start, or once the window is widened
   const narrow = matchMedia(PHONE);
@@ -413,7 +456,12 @@ async function start() {
     layers: [
       { name: "picker", el: $("picker"), isOpen: () => !$("picker").hidden, close: () => picker.close() },
       { name: "verse", el: verseMenu.el, isOpen: () => verseMenu.isOpen, close: () => verseMenu.close() },
-      { name: "themes", el: $("themes"), isOpen: () => !$("themes").hidden, close: () => themes.close() },
+      {
+        name: "settings",
+        el: $("settings-menu"),
+        isOpen: () => !$("settings-menu").hidden,
+        close: () => settings.close(),
+      },
       {
         name: "save",
         el: player.saveMenu,

@@ -148,3 +148,30 @@ test("quotes: checked against the chat's riwaya, in its numbering, and the mark 
   expect(check(kursi, [])?.ok).toBe(false);
   expect(check(v, [])).toMatchObject({ title: expect.stringContaining("(Qalun 'an Nafi')") });
 });
+
+test("quotes: a verse's words under another verse's number are told, with the right one", () => {
+  expect(check(`\uFD3F${v}\uFD3E ${arabicDigits(255)}`, [])).toMatchObject({
+    ok: false,
+    note: "is 2:254",
+    href: "#v=2:254",
+    title: expect.stringContaining("not verse 255"),
+  });
+  expect(check(`${v} \u06DD${arabicDigits(253)}`, [])).toMatchObject({ ok: false, note: "is 2:254" });
+  // written without its marks too
+  const plain = quran.data.simple[quran.index(2, 254)];
+  expect(check(`${plain} ${arabicDigits(12)}`, [])).toMatchObject({ ok: false, note: "is 2:254" });
+  // the first of two is right, the second isn't
+  const two = `${verse(2, 255)} ${arabicDigits(255)} ${v} ${arabicDigits(256)}`;
+  expect(check(two, [])).toMatchObject({ ok: false, note: "is 2:254" });
+  // a number on the next line is a list's, not the verse's
+  expect(check(`${v}\n${arabicDigits(2)}`, [])).toMatchObject({ ok: true });
+});
+
+test("quotes: a phrase of many verses with its number names that one", () => {
+  // the last three words of 2:2 are in five other verses
+  const phrase = verse(2, 2).split(" ").slice(-3).join(" ");
+  expect(check(`${phrase} ${arabicDigits(2)}`, [])).toMatchObject({
+    ok: true,
+    title: expect.stringMatching(/^2:2 \u2014 /),
+  });
+});
