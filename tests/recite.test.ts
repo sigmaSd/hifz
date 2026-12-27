@@ -33,7 +33,7 @@ test("recite: a verse recited from its start is found, never another one, in a f
   counts.sort((a, b) => a - b);
   // half of them in 5 words or fewer
   expect(counts[Math.floor(counts.length / 2)]).toBeLessThanOrEqual(5);
-});
+}, 60_000); // a slow macOS runner took over 5 s: 65 verses, each listened to word by word
 
 test("recite: words heard wrong (a letter missed or changed in one word of three) still find the verse", () => {
   const garble = (word: string, k: number) =>
@@ -42,7 +42,7 @@ test("recite: words heard wrong (a letter missed or changed in one word of three
     const heard = recited(i, 30).map((word, k) => (k % 3 === 1 ? garble(word, k) : word));
     expect(listen(heard)?.verse, quran.data.simple[i]).toBe(i);
   }
-});
+}, 60_000);
 
 test("recite: the isti'adha and the basmala said first are set aside", () => {
   const i = quran.index(2, 2);
