@@ -1,7 +1,8 @@
 // The recitation player: a slim row under the bar, opened with "Listen". It reads from the selected verse (or
 // the page's first) verse after verse, the verse being read underlined in the mushaf and the page turned
 // as it goes; repeat reads one verse again and again, each verse three times, or the page or the sura from its
-// start. The audio is one file per sura on mp3quran's CDN; a verse is played by seeking to its timing
+// start. It goes on, sura after sura, until it's paused or comes to the stop chosen. The reader who turns to
+// another page while listening stays there: the verse's name becomes a button back to it (#away). The audio is one file per sura on mp3quran's CDN; a verse is played by seeking to its timing
 // (src/recitation.ts), checked about ten times a second. The reciters are those of the mushaf's riwaya (src/riwayat.ts), whose numbering their
 // timings follow; the one chosen (for each riwaya) and the repeat are kept in the browser. A sura can be kept
 // on the device, to
@@ -12,11 +13,13 @@ import type { OfflineState } from "../../src/server/offline.ts";
 import { FIRST, storageKey } from "../../src/riwayat.ts";
 import {
   audioUrl,
+  lastVerse,
   nextVerse,
   verseAt,
   verseSpan,
   type Reciter,
   type Repeat,
+  type Stop,
   type Timings,
 } from "../../src/recitation.ts";
 import { isArabic, num, suraName, t, type Key } from "./i18n.ts";
@@ -30,6 +33,16 @@ const REPEATS: [Repeat, Key][] = [
   ["page", "repeatPage"],
   ["sura", "repeatSura"],
 ];
+/** The stops at a place, kept in the browser like the repeat; the minutes and a verse picked are for this time. */
+const PLACES: [Stop, Key][] = [
+  ["never", "stopNever"],
+  ["page", "stopPage"],
+  ["sura", "stopSura"],
+  ["juz", "stopJuz"],
+];
+const MINUTES: Stop[] = ["15", "30", "60"];
+/** The repeats without end: only minutes stop them. */
+const ENDLESS: Repeat[] = ["verse", "page", "sura"];
 /** How long after it stops the recitation is said to be over (`reciting`): between two suras, while the next
  *  one's file loads, it isn't. */
 const OVER_MS = 15_000;
@@ -41,7 +54,7 @@ export class Player {
   #toggle: HTMLButtonElement;
   #audio = new Audio();
   #playButton: HTMLButtonElement;
-  #label: HTMLElement;
+  #label: HTMLButtonElement;
   #progress: HTMLElement;
   #error: HTMLElement;
   /** The riwaya's reciters, and where the one chosen is kept. */
@@ -55,6 +68,23 @@ export class Player {
   #verse: number | null = null;
   #read = 0;
   #range = { first: 0, last: 0 };
+  /** Where it stops by itself, the verse picked for that, and the last verse to read, from both. */
+  #stop: Stop = "never";
+  #picked: number | null = null;
+  #last = Infinity;
+  /** Milliseconds listened since it was started (or the minutes chosen), and when that was last counted. */
+  #listened = 0;
+  #counted = 0;
+  /** Where Play goes on from after such a stop. */
+  #next: number | null = null;
+  /** The reader turned to another page while listening, or scrolled the verse out of view: the page isn't turned
+   *  any more, until they're back. And the page they were on. */
+  #away = false;
+  #pageSeen = 0;
+  /** The verse selected that was already played from: it isn't where Play starts again. */
+  #used: number | null = null;
+  #stopSelect: HTMLSelectElement;
+  #hint: HTMLElement;
   /** The sura whose file is loaded. */
   #sura = 0;
   #ticker: ReturnType<typeof setInterval> | undefined;
@@ -93,9 +123,11 @@ export class Player {
       const kept = JSON.parse(localStorage.getItem(this.#key) ?? "{}") as {
         reciter?: string;
         repeat?: Repeat;
+        stop?: Stop;
       };
       this.#reciter = this.#reciters.find((r) => r.id === kept.reciter) ?? this.#reciters[0];
       if (REPEATS.some(([r]) => r === kept.repeat)) this.#repeat = kept.repeat!;
+      if (PLACES.some(([p]) => p === kept.stop) && !ENDLESS.includes(this.#repeat)) this.#stop = kept.stop!;
     } catch {
       // nothing kept, or storage blocked
     }
@@ -103,6 +135,7 @@ export class Player {
     this.#audio.addEventListener("play", () => {
       this.#drawPlaying();
       this.#say(true);
+      this.#startTicking();
     });
     this.#audio.addEventListener("playing", () => this.#setLoading(false));
     // the ticker slows to once a second when the page isn't shown (a phone with its screen off); these don't
@@ -111,6 +144,8 @@ export class Player {
     this.#audio.addEventListener("pause", () => {
       this.#setLoading(false);
       this.#say(false);
+      // paused by the system too (a call); at its file's end the next one starts instead
+      if (!this.#audio.ended) this.#stopTicking();
     });
     this.#audio.addEventListener("error", () => {
       if (!this.#audio.getAttribute("src")) return;
@@ -121,7 +156,7 @@ export class Player {
     });
 
     // the row: play between the verse before and the one after, the verse, its progress, the reciter, the
-    // repeat, close
+    // repeat, the stop, close
     this.#playButton = this.#button("play", "play", () => this.#togglePlay());
     this.#playButton.classList.add("play");
     const buttons = document.createElement("span");
@@ -132,8 +167,14 @@ export class Player {
       this.#button("next", "nextVerse", () => this.#step(1)),
     );
     this.#mediaKeys();
-    this.#label = document.createElement("span");
+    this.#label = document.createElement("button");
+    this.#label.type = "button";
     this.#label.className = "player-verse";
+    this.#label.addEventListener("click", () => this.#follow());
+    reader.onScrolled(() => {
+      if (this.#active && this.#verse !== null && this.#pageOf(this.#verse) === reader.page)
+        this.#setAway(!reader.playingShown);
+    });
     this.#progress = document.createElement("span");
     this.#progress.className = "player-progress";
     this.#progress.append(document.createElement("span"));
@@ -179,10 +220,25 @@ export class Player {
     repeat.addEventListener("change", () => {
       this.#repeat = repeat.value as Repeat;
       this.#read = 0;
+      // what never ends has no place to stop at
+      if (ENDLESS.includes(this.#repeat) && !MINUTES.includes(this.#stop)) this.#stop = "never";
+      this.#stopPicking();
       this.#keep();
       // the page or the sura of the verse being read, from here on
       if (this.#verse !== null) this.#range = this.#rangeOf(this.#verse);
+      this.#setLast();
     });
+    this.#stopSelect = document.createElement("select");
+    this.#stopSelect.className = "player-stop";
+    this.#stopSelect.setAttribute("aria-label", t("stop"));
+    this.#stopSelect.title = t("stop");
+    this.#stopSelect.addEventListener("change", () => this.#chooseStop(this.#stopSelect.value));
+    this.#hint = document.createElement("span");
+    this.#hint.className = "player-hint";
+    this.#hint.setAttribute("role", "status");
+    this.#hint.textContent = t("stopPick");
+    this.#hint.hidden = true;
+    this.#drawStop();
     this.#error = document.createElement("span");
     this.#error.className = "player-error";
     this.#error.textContent = t("audioFailed");
@@ -193,9 +249,11 @@ export class Player {
       this.#label,
       this.#progress,
       this.#error,
+      this.#hint,
       reciter,
       this.#save,
       repeat,
+      this.#stopSelect,
       close,
     );
     this.#save.hidden = true;
@@ -217,14 +275,122 @@ export class Player {
     this.#timingsOf(this.#reciter).catch(() => {}); // Play asks again, and says so if it fails
   }
 
-  /** The reader moved or a verse was selected: while nothing plays, the label shows where play would start. */
+  /** Reading, or about to: its audio or the next sura's loading. */
+  get #active(): boolean {
+    return this.#loading || !this.#audio.paused || this.#ticker !== undefined;
+  }
+
+  #pageOf(index: number): number {
+    const { sura, aya } = this.#quran.ref(index);
+    return this.#quran.pageOf(sura, aya);
+  }
+
+  /** The reader moved or a verse was selected: while a verse is read, whether they left its page; while nothing
+   *  plays, the label shows where play would start. */
   readerChanged(): void {
-    if (this.#row.hidden || !this.#audio.paused) return;
-    const page = this.#quran.page(this.#reader.page);
-    const onPage = (index: number) => index >= page[0].index && index <= page.at(-1)!.index;
-    if (this.#verse !== null && !onPage(this.#verse)) this.#verse = null;
-    if (this.#reader.selected !== null) this.#verse = null;
+    const { page, selected } = this.#reader;
+    if (selected !== this.#used) this.#used = null;
+    if (this.#row.hidden) return;
+    if (this.#active) {
+      if (page !== this.#pageSeen && this.#verse !== null) this.#setAway(this.#pageOf(this.#verse) !== page);
+      this.#pageSeen = page;
+      return;
+    }
+    const chosen = selected !== null && selected !== this.#used;
+    // paused while they were elsewhere: it goes on from its verse, unless one is tapped
+    if (this.#away && !chosen) return;
+    if (chosen || (this.#verse !== null && this.#pageOf(this.#verse) !== page)) this.#forget();
     this.#drawVerse();
+  }
+
+  /** Where it was no longer matters: play starts from the page shown. */
+  #forget(): void {
+    this.#verse = null;
+    this.#next = null;
+    this.#setAway(false);
+  }
+
+  #setAway(away: boolean): void {
+    if (away === this.#away) return;
+    this.#away = away;
+    this.#drawVerse();
+  }
+
+  /** Back to the verse being recited, and along with it from there. */
+  #follow(): void {
+    if (!this.#away || this.#verse === null) return;
+    this.#setAway(false);
+    this.#reader.setPlaying(this.#verse);
+  }
+
+  /** A stop chosen in the list; a verse is asked for first. */
+  #chooseStop(value: string): void {
+    this.#stopPicking();
+    if (value === "pick") {
+      this.#hint.hidden = false;
+      this.#reader.pick = (index) => {
+        // one already read can't be where it stops: another tap is waited for
+        if (this.#active && this.#verse !== null && index < this.#verse) return;
+        this.#stopPicking();
+        this.#picked = index;
+        this.#stop = "verse";
+        this.#stopChosen();
+      };
+      return;
+    }
+    this.#stop = value as Stop;
+    this.#stopChosen();
+  }
+
+  #stopChosen(): void {
+    this.#listened = 0;
+    this.#next = null;
+    this.#setLast();
+    this.#keep();
+  }
+
+  #stopPicking(): void {
+    this.#reader.pick = null;
+    this.#hint.hidden = true;
+  }
+
+  /** The last verse to read, from the one being read. */
+  #setLast(): void {
+    // started after the verse picked: it doesn't stop there
+    if (this.#stop === "verse" && this.#verse !== null && this.#picked! < this.#verse) this.#stop = "never";
+    this.#last =
+      this.#stop === "verse"
+        ? this.#picked!
+        : this.#verse === null
+          ? Infinity
+          : lastVerse(this.#quran, this.#stop, this.#verse);
+    this.#drawStop();
+  }
+
+  /** The list of stops: the places aren't offered with a repeat that never ends. */
+  #drawStop(): void {
+    const endless = ENDLESS.includes(this.#repeat);
+    const option = (label: string, value: string, off = false) => {
+      const o = new Option(label, value);
+      o.disabled = off;
+      return o;
+    };
+    const picked =
+      this.#stop === "verse"
+        ? [option(t("stopPicked", { verse: this.#nameOf(this.#picked!) }), "verse")]
+        : [];
+    this.#stopSelect.replaceChildren(
+      ...PLACES.map(([stop, label]) => option(t(label), stop, endless && stop !== "never")),
+      ...picked,
+      option(t("stopVerse"), "pick", endless),
+      ...MINUTES.map((m) => option(t("stopMinutes", { minutes: num(Number(m)) }), m)),
+    );
+    this.#stopSelect.value = this.#stop;
+  }
+
+  #nameOf(index: number): string {
+    const { sura, aya } = this.#quran.ref(index);
+    return t("verseOf", { sura: suraName(this.#quran.data.suras[sura - 1]), aya: num(aya) });
   }
 
   close(): void {
@@ -234,6 +400,9 @@ export class Player {
     this.#stopTicking();
     this.#row.hidden = true;
     this.#toggle.setAttribute("aria-pressed", "false");
+    if (this.#hint.hidden === false) this.#drawStop();
+    this.#stopPicking();
+    this.#setAway(false);
     this.#reader.setPlaying(null);
   }
 
@@ -250,7 +419,14 @@ export class Player {
 
   #keep(): void {
     try {
-      localStorage.setItem(this.#key, JSON.stringify({ reciter: this.#reciter.id, repeat: this.#repeat }));
+      localStorage.setItem(
+        this.#key,
+        JSON.stringify({
+          reciter: this.#reciter.id,
+          repeat: this.#repeat,
+          stop: PLACES.some(([p]) => p === this.#stop) ? this.#stop : "never",
+        }),
+      );
     } catch {
       // storage blocked: for this visit
     }
@@ -302,30 +478,52 @@ export class Player {
       this.#stopTicking();
       return;
     }
-    // from the selected verse, else where it stopped, else the page's first verse: each if it's on the page shown
+    // from the verse selected since, else after the stop it came to, else where it was paused (wherever the reader
+    // went meanwhile), else the page's first verse
     const page = this.#quran.page(this.#reader.page);
     const onPage = (index: number | null): index is number =>
       index !== null && index >= page[0].index && index <= page.at(-1)!.index;
-    const selected = this.#reader.selected;
-    const start = onPage(selected) ? selected : onPage(this.#verse) ? this.#verse : page[0].index;
+    const { selected } = this.#reader;
+    const here = this.#verse !== null && (this.#away || onPage(this.#verse));
+    const start =
+      onPage(selected) && selected !== this.#used
+        ? selected
+        : here
+          ? (this.#next ?? this.#verse!)
+          : page[0].index;
     const resume =
-      start === this.#verse && this.#audio.getAttribute("src") !== null && this.#audio.currentTime > 0;
+      this.#next === null &&
+      start === this.#verse &&
+      this.#audio.getAttribute("src") !== null &&
+      this.#audio.currentTime > 0;
     if (resume) {
-      void this.#audio.play().then(() => this.#startTicking());
+      this.#pageSeen = this.#reader.page;
+      this.#counted = 0;
+      void this.#audio.play().catch(() => {}); // refused: it stays paused
       return;
     }
-    this.#read = 0;
-    this.#range = this.#rangeOf(start);
-    void this.#playFrom(start, true);
+    // going on where it was: the reader who is elsewhere stays there
+    this.#begin(start, start === this.#verse || start === this.#next);
   }
 
   /** The verse before (-1) or after (1) the one the label names, read from its start. */
   #step(by: 1 | -1): void {
     const index = this.#shown() + by;
     if (index < 0 || index >= this.#quran.verseCount) return;
+    this.#begin(index);
+  }
+
+  /** Reads from a verse the reader asked for: the page goes with it again, unless it only goes on (`on`). */
+  #begin(index: number, on = false): void {
     this.#read = 0;
     this.#range = this.#rangeOf(index);
-    void this.#playFrom(index, true);
+    this.#next = null;
+    this.#listened = 0;
+    this.#counted = 0;
+    this.#used = this.#reader.selected;
+    if (!on) this.#away = false;
+    this.#pageSeen = this.#reader.page;
+    void this.#playFrom(index, true, true);
   }
 
   /** The keyboard's and headphones' play, previous and next keys, where the system passes them on. */
@@ -360,7 +558,7 @@ export class Player {
   }
 
   /** Reads from a verse: its sura's file loaded if needed, the time set to the verse (its sura's start for 1). */
-  async #playFrom(index: number, fromBasmala: boolean): Promise<void> {
+  async #playFrom(index: number, fromBasmala: boolean, begins = false): Promise<void> {
     const request = ++this.#request;
     this.#error.hidden = true;
     this.#setLoading(true);
@@ -384,9 +582,9 @@ export class Player {
     // a sura's first verse from the file's start: with the basmala before it
     this.#audio.currentTime = aya === 1 && fromBasmala ? 0 : verseSpan(timings, sura, aya).start;
     this.#setVerse(index);
+    if (begins) this.#setLast();
     try {
       await this.#audio.play();
-      if (request === this.#request) this.#startTicking();
     } catch {
       // the browser refused to start (or the file can't load): shown by the error handler, or nothing to do
       if (request === this.#request) this.#setLoading(false);
@@ -400,8 +598,12 @@ export class Player {
 
   #setVerse(index: number): void {
     if (index !== this.#verse) this.#read = 0;
+    // the reciter comes to the page the reader went to: along with it again
+    const page = this.#pageOf(index);
+    if (page === this.#reader.page && (this.#verse === null || this.#pageOf(this.#verse) !== page))
+      this.#away = false;
     this.#verse = index;
-    this.#reader.setPlaying(index);
+    this.#reader.setPlaying(index, !this.#away);
     this.#drawVerse();
   }
 
@@ -415,11 +617,22 @@ export class Player {
     this.#ticker = undefined;
   }
 
+  /** The time listened, for a stop after so many minutes: then the verse being read is the last. */
+  #count(): void {
+    const now = Date.now();
+    if (this.#counted > 0) this.#listened += now - this.#counted;
+    this.#counted = now;
+    if (MINUTES.includes(this.#stop) && this.#listened >= Number(this.#stop) * 60_000)
+      this.#last = this.#verse!;
+  }
+
   /** About ten times a second: the verse being read, its progress, and what follows when it ends. */
   async #tick(): Promise<void> {
     // a file that ended is paused too: that's when the next sura starts
     if (this.#verse === null || (this.#audio.paused && !this.#audio.ended)) return;
     const timings = await this.#timingsOf(this.#reciter);
+    if (this.#verse === null) return;
+    this.#count();
     const { sura, aya } = this.#quran.ref(this.#verse);
     const now = this.#audio.currentTime;
     const span = verseSpan(timings, sura, aya);
@@ -429,7 +642,8 @@ export class Player {
     if (this.#repeat !== "verse" && this.#repeat !== "verse3") {
       const at = verseAt(timings, sura, now);
       const index = this.#verse + (at - aya);
-      const within = this.#repeat === "off" || index <= this.#range.last;
+      const within =
+        index <= this.#last && (!["page", "sura"].includes(this.#repeat) || index <= this.#range.last);
       if (at > aya && at <= this.#quran.data.suras[sura - 1].ayas && within) {
         this.#setVerse(index);
         return;
@@ -438,8 +652,11 @@ export class Player {
     const ended = this.#audio.ended || now >= span.end - 0.04;
     if (!ended) return;
     this.#read++;
-    const next = nextVerse(this.#verse, this.#range, this.#repeat, this.#quran.verseCount, this.#read);
+    const total = this.#quran.verseCount;
+    const next = nextVerse(this.#verse, this.#range, this.#repeat, total, this.#read, this.#last);
     if (next === null) {
+      // Play goes on as it would have without the stop
+      this.#next = nextVerse(this.#verse, this.#range, this.#repeat, total, this.#read);
       this.#audio.pause();
       this.#stopTicking();
       return;
@@ -462,9 +679,16 @@ export class Player {
   }
 
   #drawVerse(): void {
-    const { sura, aya } = this.#quran.ref(this.#shown());
-    const name = t("verseOf", { sura: suraName(this.#quran.data.suras[sura - 1]), aya: num(aya) });
+    const name = this.#nameOf(this.#shown());
     this.#label.textContent = name;
+    // the way back to the verse, when the reader is elsewhere
+    this.#label.classList.toggle("away", this.#away);
+    this.#label.disabled = !this.#away;
+    if (this.#away) this.#label.insertAdjacentHTML("afterbegin", icon("back"));
+    const label = this.#away ? t("followAgain", { verse: name }) : "";
+    this.#label.title = label;
+    if (label) this.#label.setAttribute("aria-label", label);
+    else this.#label.removeAttribute("aria-label");
     if ("mediaSession" in navigator && this.#verse !== null)
       navigator.mediaSession.metadata = new MediaMetadata({
         title: name,
@@ -478,7 +702,7 @@ export class Player {
   #shown(): number {
     if (this.#verse !== null) return this.#verse;
     const page = this.#quran.page(this.#reader.page);
-    const selected = this.#reader.selected;
+    const selected = this.#reader.selected === this.#used ? null : this.#reader.selected;
     const onPage = selected !== null && selected >= page[0].index && selected <= page.at(-1)!.index;
     return onPage ? selected : page[0].index;
   }

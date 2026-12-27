@@ -5,12 +5,15 @@ import { expect, test } from "vite-plus/test";
 import {
   AUDIO_ORIGINS,
   audioUrl,
+  lastVerse,
   nextVerse,
   RECITERS,
   verseAt,
   verseSpan,
+  type Stop,
   type Timings,
 } from "../src/recitation.ts";
+import { quran } from "./_quran.ts";
 
 // sura 1 of a made-up recording: the basmala first (0–5 s), then three verses
 const timings: Timings = {
@@ -41,6 +44,32 @@ test("recitation: on, again, or back to the page's start; the mushaf's end stops
   expect(nextVerse(6213, page, "off", 6214)).toBeNull();
   // each verse three times: read once, twice, then on
   expect([1, 2, 3].map((read) => nextVerse(12, page, "verse3", 6214, read))).toEqual([12, 12, 13]);
+});
+
+test("recitation: after the last verse it stops, whatever is repeated", () => {
+  const page = { first: 10, last: 14 };
+  expect(nextVerse(12, page, "off", 6214, 1, 12)).toBeNull();
+  expect(nextVerse(11, page, "off", 6214, 1, 12)).toBe(12);
+  expect(nextVerse(12, page, "verse", 6214, 9, 12)).toBeNull();
+  expect(nextVerse(14, page, "page", 6214, 1, 14)).toBeNull();
+  // the last verse is read its three times first
+  expect([1, 2, 3].map((read) => nextVerse(12, page, "verse3", 6214, read, 12))).toEqual([12, 12, null]);
+});
+
+test("recitation: the last verse of the page, the sura or the juz' it's read from", () => {
+  const from = quran.index(2, 1);
+  const ref = (stop: Stop, index = from) => {
+    const { sura, aya } = quran.ref(lastVerse(quran, stop, index));
+    return [sura, aya];
+  };
+  const page = quran.page(quran.pageOf(2, 1)).at(-1)!;
+  expect(ref("page")).toEqual([page.sura, page.aya]);
+  expect(ref("sura")).toEqual([2, quran.data.suras[1].ayas]);
+  const [sura, aya] = quran.data.juz[1]; // the second juz' starts right after
+  expect(lastVerse(quran, "juz", from)).toBe(quran.index(sura, aya) - 1);
+  expect(lastVerse(quran, "juz", quran.index(sura, aya))).toBeGreaterThan(quran.index(sura, aya));
+  expect(ref("juz", quran.index(112, 1))).toEqual([114, quran.data.suras[113].ayas]);
+  for (const stop of ["never", "verse", "30"] as const) expect(lastVerse(quran, stop, from)).toBe(Infinity);
 });
 
 test("recitation: sura files by number, and audio only from the reciters' CDN", () => {

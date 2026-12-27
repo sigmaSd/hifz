@@ -50,7 +50,9 @@ are checked against its own riwaya), the reciters (each one a riwaya's) and thei
 al-Husary, Ali al-Hudhaifi, or ad-Dokali Muhammad al-Alim; in Hafs 'an Asim: al-Husary, Muhammad Siddiq
 al-Minshawi, Abdul Basit Abdus Samad or Mishary al-Afasy), from the selected verse or the page's first, verse
 after verse. The verse being read is underlined in the mushaf, the page turns as it goes, and it can repeat one
-verse, each verse three times, the page or the sura. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found
+verse, each verse three times, the page or the sura. It goes on sura after sura, or stops where it's told to: the
+end of the page, the sura or the juz', a verse tapped, or after some minutes. Turning to another page while
+listening doesn't stop it: the verse's name becomes a button back to it. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found
 with Qalun recordings timed in its own numbering) and are checked against the riwaya's mushaf, sura by sura
 (al-Hudhaifi's and ash-Shuraim's Hafs recordings are timed with a verse missing: refused): the desktop app
 fetches a reciter's the first time it plays them (`pnpm start` fetches them all once, `pnpm recitations`

@@ -14,6 +14,7 @@ const PATHS = {
   previous: '<path d="M19 20 9 12l10-8zM5 19V5"/>',
   next: '<path d="m5 4 10 8-10 8zM19 5v14"/>',
   loading: '<path d="M21 12a9 9 0 1 1-6.2-8.56"/>',
+  back: '<path d="m9 14-5-5 5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',
   repeat:
     '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',

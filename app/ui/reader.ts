@@ -91,6 +91,11 @@ export class MushafReader {
   #focus: [number, number] | null = null;
   #revealed = new Set<number>();
   #listeners: (() => void)[] = [];
+  /** Set while a verse is being picked (the player's "stop at"): the next one tapped goes there. */
+  pick: ((index: number) => void) | null = null;
+  /** When the page was last scrolled by hand (a wheel, a finger), and who is told of it. */
+  #hand = -Infinity;
+  #scrolled: () => void = () => {};
   /** The pages drawn, the one shown and those beside it: laying one out takes a phone a tenth of a second, so it's
    *  drawn again only when its words are shown or hidden otherwise (`look`: the test mode, the verses revealed). */
   #pages = new Map<number, { look: string; el: HTMLElement }>();
@@ -105,9 +110,21 @@ export class MushafReader {
       // the companion's highlight (open) goes at the first tap on the page: it pointed, it was seen
       const pointed = this.#focus !== null;
       this.#focus = null;
-      if (v) this.#tap(Number(v.dataset.i));
+      if (v && this.pick) this.pick(Number(v.dataset.i));
+      else if (v) this.#tap(Number(v.dataset.i));
       else if (pointed) this.#render();
     });
+    for (const event of ["wheel", "touchmove"])
+      scroller.addEventListener(event, () => (this.#hand = performance.now()), { passive: true });
+    // a finger's scroll goes on after it's lifted: its events are taken as the hand's for a while
+    scroller.addEventListener("scroll", () => {
+      if (performance.now() - this.#hand < 1500) this.#scrolled();
+    });
+  }
+
+  /** Called when the reader scrolls the page by hand (not when it scrolls to the verse being recited). */
+  onScrolled(fn: () => void) {
+    this.#scrolled = fn;
   }
 
   /** Called after every change (page, selection, mode): the top bar and selection bar follow. */
@@ -143,23 +160,31 @@ export class MushafReader {
     this.#render();
   }
 
-  /** The verse being recited (the player), highlighted; its page shown if it's on another. */
-  setPlaying(index: number | null) {
-    if (index === this.#playing) return;
+  /** The verse being recited (the player), underlined; brought into view with `follow`, its page turned to if
+   *  it's on another. */
+  setPlaying(index: number | null, follow = true) {
+    if (index === this.#playing && (index === null || !follow)) return;
     this.#playing = index;
-    if (index !== null) {
+    if (index !== null && follow) {
       const { sura, aya } = this.quran.ref(index);
       const page = this.quran.pageOf(sura, aya);
-      if (page !== this.page) {
-        this.goPage(page);
-        return;
-      }
+      if (page !== this.page) this.goPage(page);
+      else this.#render();
+      // at once when the page isn't shown (a phone's screen off): nothing moves smoothly then
+      const behavior = document.hidden ? "instant" : "smooth";
+      this.#el.querySelector(`.v[data-i="${index}"]`)?.scrollIntoView({ block: "nearest", behavior });
+      return;
     }
     this.#render();
-    if (index !== null)
-      this.#el
-        .querySelector(`.v[data-i="${index}"]`)
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  /** Whether some of the verse being recited is in view. */
+  get playingShown(): boolean {
+    const box = this.#scroller.getBoundingClientRect();
+    return [...this.#el.querySelectorAll(".v.playing")].some((v) => {
+      const { top, bottom } = v.getBoundingClientRect();
+      return bottom > box.top && top < box.bottom;
+    });
   }
 
   setSlips(slips: Set<number>) {

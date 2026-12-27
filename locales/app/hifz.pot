@@ -173,6 +173,53 @@ msgctxt "repeatSura"
 msgid "Repeat sura"
 msgstr ""
 
+#. In the player: where the recitation stops by itself (its choices are the entries below)
+msgctxt "stop"
+msgid "Stop at"
+msgstr ""
+
+#. In the player: the recitation goes on, sura after sura, until it's paused
+msgctxt "stopNever"
+msgid "Don't stop"
+msgstr ""
+
+msgctxt "stopPage"
+msgid "Stop at the page's end"
+msgstr ""
+
+msgctxt "stopSura"
+msgid "Stop at the sura's end"
+msgstr ""
+
+msgctxt "stopJuz"
+msgid "Stop at the juz's end"
+msgstr ""
+
+#. In the player: choosing it asks to tap the verse
+msgctxt "stopVerse"
+msgid "Stop after a verse…"
+msgstr ""
+
+#. In the player: {verse} is a sura and a verse, like: Al-Baqara, verse 255
+msgctxt "stopPicked"
+msgid "Stop after {verse}"
+msgstr ""
+
+#. In the player: {minutes} is 15, 30 or 60
+msgctxt "stopMinutes"
+msgid "Stop after {minutes} minutes"
+msgstr ""
+
+#. In the player, after choosing to stop after a verse: the verse to tap in the page
+msgctxt "stopPick"
+msgid "Tap the last verse to hear"
+msgstr ""
+
+#. In the player, when the reader turned to another page while listening: a button, {verse} is a sura and a verse
+msgctxt "followAgain"
+msgid "Back to the verse being recited: {verse}"
+msgstr ""
+
 msgctxt "closePlayer"
 msgid "Close the player"
 msgstr ""

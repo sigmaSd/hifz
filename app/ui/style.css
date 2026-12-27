@@ -295,8 +295,31 @@ button.primary {
   }
 }
 .player-verse {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
   font-size: 14px;
   white-space: nowrap;
+  text-align: start;
+}
+/* the reader is on another page: the way back to the verse */
+.player-verse.away {
+  padding-inline: 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: pointer;
+}
+.player-verse.away svg {
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 6px;
+  vertical-align: -3px;
+}
+.player-hint {
+  color: var(--accent);
+  font-size: 13px;
 }
 .player-progress {
   flex: 1;
@@ -313,7 +336,8 @@ button.primary {
   background: var(--accent);
 }
 .player-reciter,
-.player-repeat {
+.player-repeat,
+.player-stop {
   max-width: 13rem;
   padding: 4px 6px;
   border: 1px solid var(--line);
@@ -1043,10 +1067,14 @@ acp-chat {
     min-width: 0;
     max-width: none;
   }
-  .player-repeat {
+  .player-repeat,
+  .player-stop {
     order: 5;
+    flex: 1;
+    min-width: 0;
   }
-  .player-error {
+  .player-error,
+  .player-hint {
     order: 6;
     flex-basis: 100%;
   }
