@@ -6,8 +6,9 @@
 //
 // The microphone (when a speech model writes for the companion: `listen`) finds a verse by its recitation:
 // while the user recites, what was said so far is written down again every moment (on the phone, by the
-// computer's speech model) and shown as heard, and the verses it could be narrow down in the list
-// (src/recite.ts); once only one is left, it opens. A tap on a candidate opens it sooner.
+// computer's speech model), and the verses it could be narrow down in the list (src/recite.ts); once only one
+// is left, it opens. A tap on a candidate opens it sooner. Bars that follow the voice show that it's heard; the
+// words written down aren't shown: they're often wrong for recitation, which the search is made to bear.
 
 import { nameMatches, normalizeArabic, parseRef, type Quran, type Verse } from "../../src/quran.ts";
 import { Recitation } from "../../src/recite.ts";
@@ -44,16 +45,26 @@ const digits = (text: string) => text.replace(/\d+/g, (d) => num(Number(d)));
 const VERSES_SHOWN = 30;
 /** How long the microphone listens before it gives up (a verse is found in seconds). */
 const LISTEN_S = 30;
+/** How many moments of the voice are shown. */
+const BARS = 32;
 /** How often what was recited is written down again, at most (the next waits for the last). */
 const EVERY_MS = 1200;
+
+/** How loud a moment of sound is, 0 to 1: from a quiet room's noise (-55 dB) to a voice close by (-15 dB). */
+export function voiceLevel(samples: Float32Array): number {
+  let sum = 0;
+  for (const s of samples) sum += s * s;
+  const db = 10 * Math.log10(sum / samples.length || 1e-12);
+  return Math.min(1, Math.max(0, (db + 55) / 40));
+}
 
 export class PlacePicker {
   #quran: Quran;
   #box: HTMLElement;
   #input: HTMLInputElement;
   #list: HTMLElement;
-  /** The words heard, as the speech model wrote them: not the mushaf's text, nor in its font. */
-  #heard: HTMLElement;
+  /** The voice as the microphone hears it, a bar a moment, the latest last. */
+  #voice: HTMLElement;
   #status: HTMLElement;
   #mic: HTMLButtonElement;
   #button: HTMLButtonElement;
@@ -64,7 +75,8 @@ export class PlacePicker {
   #currentSura: () => number;
   #listen: Listen | null;
   #recitation: Recitation | null = null;
-  #listening: { recorder: MediaRecorder; stream: MediaStream; stopped: boolean } | null = null;
+  #listening: { recorder: MediaRecorder; stream: MediaStream; stopped: boolean; quiet: () => void } | null =
+    null;
 
   constructor(
     quran: Quran,
@@ -79,7 +91,8 @@ export class PlacePicker {
     this.#button = button;
     this.#input = box.querySelector("input")!;
     this.#list = box.querySelector(".picker-list")!;
-    this.#heard = box.querySelector(".picker-heard")!;
+    this.#voice = box.querySelector(".picker-voice")!;
+    this.#voice.replaceChildren(...Array.from({ length: BARS }, () => document.createElement("i")));
     this.#status = box.querySelector(".picker-status")!;
     this.#mic = box.querySelector(".picker-mic")!;
     this.#goPage = go.page;
@@ -92,7 +105,6 @@ export class PlacePicker {
     button.addEventListener("click", () => (box.hidden ? this.open() : this.close()));
     this.#input.addEventListener("input", () => {
       this.#stopListening();
-      this.#hear("");
       this.#active = 0;
       this.#draw();
     });
@@ -131,7 +143,6 @@ export class PlacePicker {
     this.#button.setAttribute("aria-expanded", "true");
     this.#input.value = "";
     this.#active = 0;
-    this.#hear("");
     this.#say("");
     this.#draw();
     this.#input.focus();
@@ -291,9 +302,28 @@ export class PlacePicker {
     }
   }
 
-  #hear(text: string): void {
-    this.#heard.firstElementChild!.textContent = text;
-    this.#heard.hidden = !text;
+  /** The bars follow what `stream` hears; returns what stops them. */
+  #showVoice(stream: MediaStream): () => void {
+    const context = new AudioContext();
+    const analyser = context.createAnalyser();
+    context.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    const bars = [...this.#voice.children] as HTMLElement[];
+    const levels = bars.map(() => 0);
+    const draw = () => {
+      analyser.getFloatTimeDomainData(samples);
+      levels.shift();
+      levels.push(voiceLevel(samples));
+      bars.forEach((bar, k) => (bar.style.transform = `scaleY(${Math.max(0.12, levels[k])})`));
+    };
+    draw();
+    const timer = setInterval(draw, 80);
+    this.#voice.hidden = false;
+    return () => {
+      clearInterval(timer);
+      this.#voice.hidden = true;
+      void context.close();
+    };
   }
 
   #say(text: string): void {
@@ -332,13 +362,12 @@ export class PlacePicker {
     recorder.addEventListener("dataavailable", (event) => {
       if (event.data.size > 0) chunks.push(event.data);
     });
-    const listening = { recorder, stream, stopped: false };
+    const listening = { recorder, stream, stopped: false, quiet: this.#showVoice(stream) };
     this.#listening = listening;
     this.#recitation ??= new Recitation(this.#quran);
     this.#input.value = "";
     this.#active = 0;
     this.#drawMic();
-    this.#hear("");
     this.#say(t("listening"));
     this.#show([], "");
     // a piece every half second: the pieces so far are one recording, from its start
@@ -359,7 +388,6 @@ export class PlacePicker {
           return;
         }
         if (listening.stopped) return;
-        this.#hear(text.trim());
         const found = this.#recitation.heard(text, VERSES_SHOWN);
         if (found.one) {
           const { sura, aya } = found.one;
@@ -386,6 +414,7 @@ export class PlacePicker {
     const listening = this.#listening;
     if (!listening) return;
     listening.stopped = true;
+    listening.quiet();
     this.#listening = null;
     if (listening.recorder.state !== "inactive") listening.recorder.stop();
     for (const track of listening.stream.getTracks()) track.stop();

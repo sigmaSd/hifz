@@ -417,6 +417,7 @@ button.primary {
   width: 30px;
   height: 30px;
   margin-inline-end: -6px;
+  padding: 0; /* a button's own would push the icon off the circle's centre */
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -433,16 +434,21 @@ button.primary {
     box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
   }
 }
-/* the words heard so far, in the page's own font: two lines at most, the last ones */
-.picker-heard {
+/* the voice while it's listened to: a bar a moment, the latest at the end */
+.picker-voice {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   flex-shrink: 0;
-  max-height: 3.2em;
-  margin: -2px 14px 8px;
-  line-height: 1.6;
-  overflow: hidden;
+  height: 26px;
+  margin: 0 14px 10px;
+}
+.picker-voice i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: transform 80ms linear;
 }
 .picker-status {
   margin: -4px 14px 6px;
