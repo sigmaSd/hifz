@@ -329,16 +329,16 @@ export class Quran {
   /**
    * Verses with these words, in mushaf order, typed as the mushaf writes them or as they're spelled today
    * (diacritics, hamza shapes and spacing ignored). When no verse has them, the verses with the closest words
-   * (`close`): typed with a mistake, or with a space missing.
+   * (`close`): typed with a mistake, or with a space missing; not looked for, being slower, with `exact`.
    */
-  search(query: string, limit = 20): { total: number; close: boolean; verses: Verse[] } {
+  search(query: string, limit = 20, exact = false): { total: number; close: boolean; verses: Verse[] } {
     const pattern = typedPattern(query);
     const letters = normalizeArabic(query);
     if (!pattern) return { total: 0, close: false, verses: [] };
     let hits: number[] = [];
     for (let i = 0; i < this.verseCount; i++)
       if (pattern.test(this.#spelled(i).text) || this.#today(i).includes(letters)) hits.push(i);
-    const close = hits.length === 0;
+    const close = hits.length === 0 && !exact;
     if (close) hits = this.#closest(letters);
     return {
       total: hits.length,
@@ -422,6 +422,24 @@ export class Quran {
     const near = (k: number) =>
       words[Math.min(words.length - 1, Math.round((k * words.length) / today.split(" ").length))];
     return [near(at), near(at + count - 1)];
+  }
+
+  /** What the first search would make of every verse, made ahead, a few verses at each step. */
+  *readySearch(): Generator<void, void> {
+    for (let i = 0; i < this.verseCount; i++) {
+      this.#spelled(i);
+      this.#today(i);
+      if (i % 20 === 19) yield;
+    }
+  }
+
+  /** The same for similar(). */
+  *readySimilar(): Generator<void, void> {
+    for (let i = 0; i < this.verseCount; i++) {
+      this.#norm(i);
+      if (i % 20 === 19) yield;
+    }
+    yield* this.#makeIndex();
   }
 
   #todayCache: string[] = [];
@@ -511,15 +529,21 @@ export class Quran {
   }
 
   #index(): Map<string, number[]> {
-    if (this.#bigrams) return this.#bigrams;
+    if (!this.#bigrams) for (const _ of this.#makeIndex()); // all at once
+    return this.#bigrams!;
+  }
+
+  *#makeIndex(): Generator<void, void> {
     const m = new Map<string, number[]>();
-    for (let i = 0; i < this.verseCount; i++)
+    for (let i = 0; i < this.verseCount && !this.#bigrams; i++) {
       for (const p of new Set(pairs(this.#wordsOf(i)))) {
         const list = m.get(p);
         if (list) list.push(i);
         else m.set(p, [i]);
       }
-    return (this.#bigrams = m);
+      if (i % 20 === 19) yield;
+    }
+    this.#bigrams ??= m;
   }
 }
 

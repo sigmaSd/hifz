@@ -4,6 +4,7 @@
 
 import type { Quran } from "../../src/quran.ts";
 import { date, num, suraName, t, todayLong, type Key } from "./i18n.ts";
+import { whenIdle } from "./idle.ts";
 import {
   dayOf,
   memorize,
@@ -319,26 +320,33 @@ export class StudyPanel {
     let similar = this.#similar.get(page);
     if (!similar) {
       similar = make("div", "similar");
-      for (const v of this.#quran.page(page)) {
-        for (const match of this.#quran.similar(v.sura, v.aya, 2)) {
-          const row = make("div", "similar-row");
-          const refs = make("span", "refs");
-          refs.append(
-            verseLink(`${v.sura}:${v.aya}`),
-            " ↔ ",
-            verseLink(`${match.verse.sura}:${match.verse.aya}`),
-          );
-          const shared = make("span", "ar", match.shared);
-          shared.dir = "rtl";
-          shared.lang = "ar";
-          row.append(refs, shared);
-          similar.append(row);
-        }
-      }
-      if (!similar.firstChild) similar.append(make("p", "hint", t("noneOnPage")));
       this.#similar.set(page, similar);
+      whenIdle(this.#findSimilar(page, similar));
     }
     body.append(similar);
+  }
+
+  /** The page's similar verses put in `similar`, a verse at each step. */
+  *#findSimilar(page: number, similar: HTMLElement): Generator<void, void> {
+    yield* this.#quran.readySimilar();
+    for (const v of this.#quran.page(page)) {
+      for (const match of this.#quran.similar(v.sura, v.aya, 2)) {
+        const row = make("div", "similar-row");
+        const refs = make("span", "refs");
+        refs.append(
+          verseLink(`${v.sura}:${v.aya}`),
+          " ↔ ",
+          verseLink(`${match.verse.sura}:${match.verse.aya}`),
+        );
+        const shared = make("span", "ar", match.shared);
+        shared.dir = "rtl";
+        shared.lang = "ar";
+        row.append(refs, shared);
+        similar.append(row);
+      }
+      yield;
+    }
+    if (!similar.firstChild) similar.append(make("p", "hint", t("noneOnPage")));
   }
 
   #mistakesTab(body: HTMLElement) {

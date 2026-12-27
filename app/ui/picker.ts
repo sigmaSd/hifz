@@ -44,6 +44,8 @@ const digits = (text: string) => text.replace(/\d+/g, (d) => num(Number(d)));
 
 /** Verses listed for words typed or recited; more are counted, not shown. */
 const VERSES_SHOWN = 30;
+/** How long after the last letter the closest verses are looked for, when none matches exactly. */
+const CLOSEST_MS = 200;
 /** How long the microphone listens before it gives up (a verse is found in seconds). */
 const LISTEN_S = 30;
 /** How many moments of the voice are shown. */
@@ -77,6 +79,8 @@ export class PlacePicker {
   #listen: Listen | null;
   /** Finds the verses in a thread of its own (./recite-worker.ts), started with the first recitation. */
   #matcher: Worker | null = null;
+  /** The wait before the closest verses are looked for. */
+  #soon = 0;
   #listening: { recorder: MediaRecorder; stream: MediaStream; stopped: boolean; quiet: () => void } | null =
     null;
 
@@ -108,7 +112,7 @@ export class PlacePicker {
     this.#input.addEventListener("input", () => {
       this.#stopListening();
       this.#active = 0;
-      this.#draw();
+      this.#draw(true);
     });
     this.#input.addEventListener("keydown", (event) => {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -118,6 +122,7 @@ export class PlacePicker {
         this.#mark();
       } else if (event.key === "Enter") {
         event.preventDefault();
+        if (this.#soon) this.#draw(); // what's typed, not the list before it
         this.#choose(this.#active);
       } else if (event.key === "Escape") {
         event.preventDefault();
@@ -158,6 +163,8 @@ export class PlacePicker {
   }
 
   close(): void {
+    clearTimeout(this.#soon);
+    this.#soon = 0;
     this.#stopListening();
     this.#box.hidden = true;
     this.#button.setAttribute("aria-expanded", "false");
@@ -180,7 +187,10 @@ export class PlacePicker {
     };
   }
 
-  #draw(): void {
+  /** The choices for what's typed. `typing`: the closest verses, slower to find, wait for a pause. */
+  #draw(typing = false): void {
+    clearTimeout(this.#soon);
+    this.#soon = 0;
     const q = this.#quran;
     const query = this.#input.value.trim();
     const n = asNumber(query);
@@ -230,7 +240,11 @@ export class PlacePicker {
       }
       // the verses with these words: two letters at least, else nearly every verse
       if (arabic.replace(/ /g, "").length >= 2) {
-        const found = q.search(query, VERSES_SHOWN);
+        const found = q.search(query, VERSES_SHOWN, typing);
+        if (typing && !found.total) {
+          this.#soon = window.setTimeout(() => this.#draw(), CLOSEST_MS);
+          if (!choices.length) return; // the list stays as it is meanwhile
+        }
         for (const v of found.verses) choices.push(this.#verse(v, query));
         more = found.total - found.verses.length;
         close = found.close;

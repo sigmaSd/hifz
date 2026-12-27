@@ -2,7 +2,7 @@
 // mushaf writes it (typedPattern) and as it's spelled today (QuranData.today, from Tanzil's text: src/today.ts).
 
 import { expect, test } from "vite-plus/test";
-import { nameMatches, normalizeArabic, typedPattern, type Quran } from "../src/quran.ts";
+import { nameMatches, normalizeArabic, Quran, typedPattern } from "../src/quran.ts";
 import { similarity } from "../src/recite.ts";
 import { hafs, quran } from "./_quran.ts";
 
@@ -133,4 +133,17 @@ test("search: a sura's name in either spelling", () => {
   expect(nameMatches("البقرة", "البفرة")).toBe(false);
   expect(nameMatches("البقرة", "البفرة", true)).toBe(true);
   expect(nameMatches("النساء", "البفرة", true)).toBe(false);
+});
+
+test("search: got ready ahead, step by step, it finds the same; and only exact words when asked", () => {
+  const ready = new Quran(quran.data);
+  for (const _ of ready.readySearch());
+  for (const _ of ready.readySimilar());
+  const words = quran.data.today[quran.index(2, 255)].split(" ").slice(0, 4).join(" ");
+  expect(ready.search(words)).toEqual(quran.search(words));
+  expect(ready.similar(2, 48)).toEqual(quran.similar(2, 48));
+  // a letter missing: the closest verses, unless only exact ones are asked for
+  const mistyped = words.slice(0, 6) + words.slice(7);
+  expect(quran.search(mistyped)).toMatchObject({ close: true });
+  expect(quran.search(mistyped, 20, true)).toEqual({ total: 0, close: false, verses: [] });
 });

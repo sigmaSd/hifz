@@ -14,6 +14,10 @@
 //
 // Measuring draws the reference page in the reader's own place and puts the shown page back in the same task:
 // nothing is painted in between, and it's measured with the very width, style and fonts it will be shown with.
+//
+// A phone takes several ms to lay a page out, so it's asked to as little as possible: all the lines of a page are
+// measured at once, a page is evened out once for a size (the reader keeps it: take()), and the pages beside the
+// one shown are made ready while nothing else is going on, so that turning to them only has to show them.
 
 import { joins, share } from "./kashida.ts";
 import type { MushafReader } from "./reader.ts";
@@ -78,6 +82,12 @@ export class PageFit {
   #zooms = new Map<number, number>();
   #size = "";
   #queued = false;
+  /** Raised when pages are measured again; each page dressed, and at which count. */
+  #count = 0;
+  #dressed = new WeakMap<HTMLElement, number>();
+  /** The zoom found for each size of the pane, until the style or the fonts change (the player opened and closed). */
+  #found = new Map<string, { steady: number; printed: boolean }>();
+  #idle = 0;
 
   constructor(reader: MushafReader, pane: HTMLElement, el: HTMLElement) {
     this.#reader = reader;
@@ -93,7 +103,7 @@ export class PageFit {
       // its size (fitted again, it would shrink behind the keyboard and grow back after)
       const [width, height] = this.#size.split("×").map(Number);
       if (typing() && this.#pane.clientWidth === width && this.#pane.clientHeight < height!) return;
-      this.refresh();
+      this.#again();
     }).observe(pane);
     // the mushaf's font, loaded after the first page is drawn (and should it have loaded before this listens, once
     // the fonts are ready: a page measured in a stand-in font would stay unfitted)
@@ -115,8 +125,14 @@ export class PageFit {
     this.refresh();
   }
 
-  /** Measured again, at the next frame (several changes at once: once). */
+  /** Measured again, at the next frame: the style, the fonts or the page's size changed. */
   refresh() {
+    this.#found.clear();
+    this.#again();
+  }
+
+  /** (several changes at once: once) */
+  #again() {
     if (this.#queued) return;
     this.#queued = true;
     requestAnimationFrame(() => {
@@ -150,20 +166,34 @@ export class PageFit {
    *  wider than the column; 0 if none. */
   #zoomFor(page: HTMLElement, room: number, least: number): number {
     const width = this.#width();
-    const fits = (zoom: number) => {
+    const at = (zoom: number) => {
       page.style.setProperty("--fit", String(zoom));
-      const box = page.getBoundingClientRect();
-      return box.height <= room && box.width <= width + 0.5;
+      return page.getBoundingClientRect();
     };
-    if (fits(MOST)) return MOST;
-    if (!fits(least)) return 0;
-    let low = least,
-      high = MOST;
-    for (let i = 0; i < 8; i++) {
-      const mid = (low + high) / 2;
-      if (fits(mid)) low = mid;
-      else high = mid;
-    }
+    const fits = (box: DOMRect) => box.height <= room && box.width <= width + 0.5;
+    const most = at(MOST);
+    if (fits(most)) return MOST;
+    const smallest = at(least);
+    if (!fits(smallest)) return 0;
+    // it grows about evenly with its text: only the zooms near where it should reach the room are tried
+    const reaches = (from: number, to: number, end: number) =>
+      to > end ? least + ((end - from) / (to - from)) * (MOST - least) : MOST;
+    const guess = Math.min(
+      reaches(smallest.height, most.height, room),
+      reaches(smallest.width, most.width, width + 0.5),
+    );
+    const search = (near: number) => {
+      let low = least,
+        high = MOST;
+      for (let i = 0; i < 8; i++) {
+        const mid = (low + high) / 2;
+        if (Math.abs(mid - guess) > near ? mid < guess : fits(at(mid))) low = mid;
+        else high = mid;
+      }
+      return [low, high];
+    };
+    let [low, high] = search(0.02);
+    if (!fits(at(low)) || (high < MOST && fits(at(high)))) [low] = search(Infinity); // not so evenly: all tried
     return Math.floor(low * 200) / 200;
   }
 
@@ -177,9 +207,21 @@ export class PageFit {
   #measure() {
     this.#zooms.clear();
     this.#steady = 0;
+    this.#count++;
     // hidden (the library in its place): measured when it's back
     if (this.#pane.hidden || this.#pane.clientHeight === 0) {
       this.#pane.classList.remove("fitted", "printed");
+      return;
+    }
+    const size = `${this.#pane.offsetWidth}×${this.#pane.offsetHeight}`;
+    const found = this.#found.get(size);
+    if (found) {
+      this.#pane.classList.toggle("fitted", found.steady > 0);
+      this.#pane.classList.toggle("printed", found.printed);
+      this.#el.style.removeProperty("--room");
+      if (found.steady) this.#el.style.setProperty("--room", `${this.#room()}px`);
+      this.#steady = found.steady;
+      this.#size = `${this.#pane.clientWidth}×${this.#pane.clientHeight}`;
       return;
     }
     const top = this.#pane.scrollTop;
@@ -207,17 +249,47 @@ export class PageFit {
     this.#pane.classList.toggle("fitted", this.#steady > 0);
     this.#pane.scrollTop = top;
     this.#size = `${this.#pane.clientWidth}×${this.#pane.clientHeight}`;
+    this.#found.set(size, { steady: this.#steady, printed: this.#pane.classList.contains("printed") });
   }
 
   /** The shown page at its zoom (after each drawing: app/ui/reader.ts). */
   #apply() {
     const page = this.#el.querySelector<HTMLElement>(":scope > .page");
-    if (page) this.dress(page, this.#reader.page);
+    if (!page) return;
+    this.dress(page, this.#reader.page);
+    this.#prepareSoon();
+  }
+
+  /** The pages beside the one shown made ready, one at a time, once there's nothing else to do. */
+  #prepareSoon() {
+    cancelIdleCallback(this.#idle);
+    this.#idle = requestIdleCallback(() => {
+      if (this.#pane.hidden) return;
+      const n = this.#reader.page;
+      for (const beside of [n + 1, n - 1]) {
+        if (beside < 1 || beside > 604) continue;
+        const page = this.#reader.take(beside);
+        if (this.#dressed.get(page) === this.#count) continue;
+        // in the document, as wide as the reader, but unseen
+        const box = this.#el.cloneNode(false) as HTMLElement;
+        box.removeAttribute("id");
+        box.ariaHidden = "true";
+        box.style.cssText += `position: absolute; inset: 0 auto auto 0; visibility: hidden; overflow: hidden; height: 0; width: ${this.#el.offsetWidth}px; transform: none; translate: none`;
+        box.append(page);
+        this.#pane.append(box);
+        this.dress(page, beside);
+        box.remove();
+        this.#prepareSoon();
+        return;
+      }
+    });
   }
 
   /** Page `n`, drawn and in the document as wide as the reader's, made to look as the reader would show it: its
    *  zoom, its lines evened out. Also the page beside the one a finger drags (app/ui/phone.ts). */
   dress(page: HTMLElement, n: number) {
+    if (this.#dressed.get(page) === this.#count) return;
+    if (!this.#pane.hidden) this.#dressed.set(page, this.#count);
     if (!this.#steady) {
       page.style.removeProperty("--fit");
       if (this.#pane.classList.contains("printed")) this.#even(page);
@@ -246,22 +318,46 @@ export class PageFit {
    *  left; one much shorter (the last suras' short verses) is centred instead; one wider than the column (a few)
    *  is brought into it, its spaces a little narrower, then, if it still must, its words a little smaller. */
   #even(page: HTMLElement) {
-    for (const line of page.querySelectorAll<HTMLElement>(".line")) {
+    const lines = [...page.querySelectorAll<HTMLElement>(".line")];
+    const body = page.querySelector(".page-body");
+    if (!lines.length || !body) return;
+    // all that changes the page first, then all the measures, then the changes they call for: measuring after each
+    // change would have the page laid out again for each line
+    for (const line of lines) {
       this.#plain(line);
-      // its words' own width, against the column's
       line.style.textAlign = line.style.textAlignLast = "start";
-      const range = document.createRange();
+    }
+    // a stroke's width and an em's, in the lines' own text
+    const probe = document.createElement("div");
+    probe.className = "line";
+    probe.style.cssText = "position: absolute; visibility: hidden; width: max-content";
+    const strokes = element("span", "kashida", KASHIDA.repeat(10));
+    const em = document.createElement("span");
+    em.style.cssText = "display: inline-block; width: 10em";
+    probe.append(strokes, em);
+    body.append(probe);
+    const range = document.createRange();
+    const measured = lines.map((line) => {
+      // its words' own width, against the column's
       range.selectNodeContents(line);
-      const natural = range.getBoundingClientRect().width;
-      const column = line.getBoundingClientRect().width;
+      return {
+        line,
+        natural: range.getBoundingClientRect().width,
+        column: line.getBoundingClientRect().width,
+      };
+    });
+    const stroke = strokes.getBoundingClientRect().width / 10;
+    const emWidth = em.getBoundingClientRect().width / 10;
+    const width = parseFloat(getComputedStyle(lines[0]!).getPropertyValue("--line-width")) || 22;
+    probe.remove();
+    for (const { line, natural, column } of measured) {
       line.style.removeProperty("text-align");
       line.style.removeProperty("text-align-last");
       const ratio = natural / column;
       const gaps = line.textContent?.match(/[ \u00A0]/g)?.length ?? 0;
       if (ratio < SHORT) line.classList.add("short");
-      else if (ratio < 1) this.#stretch(line, column - natural, gaps);
+      else if (ratio < 1) this.#stretch(line, column - natural - gaps * WIDEST_SPACE * emWidth, stroke);
       else if (ratio > 1) {
-        const width = parseFloat(getComputedStyle(line).getPropertyValue("--line-width")) || 22;
         const over = (ratio - 1) * width; // em
         const narrower = gaps ? Math.min(over / gaps, TIGHTEST) : 0;
         if (narrower) line.style.wordSpacing = `${-narrower}em`;
@@ -275,19 +371,11 @@ export class PageFit {
     }
   }
 
-  /** `room` (px) taken up by the line's joins drawn longer, its spaces growing a little (WIDEST_SPACE) at most:
-   *  the Complex's lines are much shorter on some pages than on others (14em against 21em), and the spaces
-   *  alone would make those look loose next to the full ones. */
-  #stretch(line: HTMLElement, room: number, gaps: number) {
-    const probe = element("span", "kashida", KASHIDA.repeat(10));
-    const em = document.createElement("span");
-    em.style.cssText = "display: inline-block; width: 10em";
-    line.append(probe, em);
-    const stroke = probe.getBoundingClientRect().width / 10;
-    const spaces = (gaps * WIDEST_SPACE * em.getBoundingClientRect().width) / 10;
-    probe.remove();
-    em.remove();
-    const strokes = stroke > 0 ? Math.floor((room - spaces) / stroke) : 0;
+  /** `room` (px) taken up by the line's joins drawn longer, `stroke` (px) at a time, once its spaces have grown a
+   *  little (WIDEST_SPACE): the Complex's lines are much shorter on some pages than on others (14em against 21em),
+   *  and the spaces alone would make those look loose next to the full ones. */
+  #stretch(line: HTMLElement, room: number, stroke: number) {
+    const strokes = stroke > 0 ? Math.floor(room / stroke) : 0;
     if (strokes <= 0) return;
     // the line's words, each with its places (its text node and the offset in it); the verse numbers left out
     const words: { node: Text; at: number }[][] = [];

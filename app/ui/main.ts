@@ -19,6 +19,7 @@ import { chatKey, chatRiwaya } from "../../src/riwayat.ts";
 import { chooseRiwaya, currentRiwaya, loadQuran, mushafFont, otherMushafs, riwayaState } from "./riwaya.ts";
 import { isArabic, num, startLanguage, switchLanguage, t } from "./i18n.ts";
 import { fillIcons } from "./icons.ts";
+import { whenIdle } from "./idle.ts";
 import { PlacePicker } from "./picker.ts";
 import { Library } from "./library.ts";
 import { Player } from "./player.ts";
@@ -352,6 +353,7 @@ async function start() {
     $("reader-pane"),
   );
   reader.onChange(viewChanged);
+  whenIdle(quran.readySearch());
   chat.addEventListener("maximize", viewChanged);
 
   // in the Android app: where its companion is (llamatop on one of the reader's computers)
@@ -362,7 +364,7 @@ async function start() {
     canTurn: (step) => reader.page + step >= 1 && reader.page + step <= 604,
     beside: (step, box) => {
       const n = reader.page + step;
-      const page = reader.draw(n);
+      const page = reader.take(n);
       box.append(page);
       fit.dress(page, n);
     },

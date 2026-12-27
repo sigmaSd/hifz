@@ -91,6 +91,9 @@ export class MushafReader {
   #focus: [number, number] | null = null;
   #revealed = new Set<number>();
   #listeners: (() => void)[] = [];
+  /** The pages drawn, the one shown and those beside it: laying one out takes a phone a tenth of a second, so it's
+   *  drawn again only when its words are shown or hidden otherwise (`look`: the test mode, the verses revealed). */
+  #pages = new Map<number, { look: string; el: HTMLElement }>();
 
   constructor(quran: Quran, el: HTMLElement, scroller: HTMLElement) {
     this.quran = quran;
@@ -194,12 +197,32 @@ export class MushafReader {
   }
 
   #render() {
-    this.#el.replaceChildren(this.draw(this.page));
+    const page = this.take(this.page);
+    if (this.#el.childNodes.length !== 1 || this.#el.firstChild !== page) this.#el.replaceChildren(page);
     for (const fn of this.#listeners) fn();
   }
 
-  /** Page `n` as the reader draws it (as it is now: test mode, selection…), not shown: for the page fit to
-   *  measure (app/ui/fit.ts), and for #render. */
+  /** Page `n` with its verses marked as they are now (selected, recited…): the one drawn before when there is
+   *  one, taken from where it was (beside the page a finger drags: app/ui/phone.ts). */
+  take(n: number): HTMLElement {
+    // turning the page hides what was revealed
+    const revealed = n === this.page && this.mode !== "show" ? [...this.#revealed].join(" ") : "";
+    const look = `${this.mode} ${revealed}`;
+    let kept = this.#pages.get(n);
+    if (kept?.look !== look) this.#pages.set(n, (kept = { look, el: this.draw(n) }));
+    for (const k of this.#pages.keys()) if (k !== n && Math.abs(k - this.page) > 1) this.#pages.delete(k);
+    for (const v of kept!.el.querySelectorAll<HTMLElement>(".v")) {
+      const i = Number(v.dataset.i);
+      v.classList.toggle("selected", this.selected === i);
+      v.classList.toggle("slip", this.#slips.has(i));
+      v.classList.toggle("playing", this.#playing === i);
+      v.classList.toggle("focus", this.#focus !== null && i >= this.#focus[0] && i <= this.#focus[1]);
+    }
+    return kept!.el;
+  }
+
+  /** Page `n` drawn anew, its verses not marked, not shown: for the page fit to measure (app/ui/fit.ts), and for
+   *  take(). */
   draw(n: number): HTMLElement {
     const q = this.quran;
     const juz = q.juzOf(n);
@@ -252,10 +275,6 @@ export class MushafReader {
     const words = this.quran.data.uthmani[index].split(" ");
     const span = element("span", "v");
     span.dataset.i = String(index);
-    if (this.selected === index) span.classList.add("selected");
-    if (this.#slips.has(index)) span.classList.add("slip");
-    if (this.#playing === index) span.classList.add("playing");
-    if (this.#focus && index >= this.#focus[0] && index <= this.#focus[1]) span.classList.add("focus");
     // Hidden in place: the words stay where they are, covered, so the page keeps its lines (memorizers remember
     // where a verse sits on the page) and a tap reveals it without anything moving. In first-word mode the
     // verse's first word stays (the first with letters: a hizb sign before it isn't one).
