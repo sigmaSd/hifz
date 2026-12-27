@@ -6,7 +6,7 @@
 
 import { DatabaseSync } from "node:sqlite";
 import { serveTools, type Tool } from "@sigmasd/acp-chat/tools";
-import { shamelaTools } from "../src/shamela.ts";
+import { SHAMELA_DEFINITIONS, shamelaTools } from "../src/shamela.ts";
 
 const folder = process.env.SHAMELA_DATA;
 const remote = process.env.SHAMELA_REMOTE;
@@ -23,16 +23,18 @@ if (folder) {
   process.exit(1);
 }
 
-/** The tools of Hifz at `address`, each call run there. */
+/**
+ * The tools of Hifz at `address`, each call run there. Out of reach as the chat starts (the computer asleep, Hifz
+ * closed there), they're listed as this version has them: a call works as soon as it's back.
+ */
 async function remoteTools(address: string): Promise<Tool[]> {
-  let listed: Omit<Tool, "run">[];
+  let listed = SHAMELA_DEFINITIONS;
   try {
-    const answer = await fetch(`${address}/tools`, { signal: AbortSignal.timeout(10000) });
+    const answer = await fetch(`${address}/tools`, { signal: AbortSignal.timeout(5000) });
     if (!answer.ok) throw new Error(`${answer.status}`);
     listed = (await answer.json()) as Omit<Tool, "run">[];
   } catch (error) {
-    console.error(`The library at ${address} is out of reach (${(error as Error).message})`);
-    process.exit(1);
+    console.error(`The library at ${address} is out of reach for now (${(error as Error).message})`);
   }
   return listed.map((tool) => ({
     ...tool,

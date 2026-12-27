@@ -19,13 +19,14 @@ import { join } from "node:path";
 import { normalizeArabic, type PageLine, type QuranData } from "./quran.ts";
 import type { Reciter, Timings } from "./recitation.ts";
 import { riwayaOf, type Riwaya } from "./riwayat.ts";
+import { inTodaysSpelling } from "./today.ts";
 import { unzip } from "./zip.ts";
 
 /** The file fetchPackage puts in its folder, as fetched: the package's own name (qalun-3.0.zip). */
 export const packageFile = (riwaya: Riwaya): string =>
   riwaya.package.url.slice(riwaya.package.url.lastIndexOf("/") + 1);
 /** What a riwaya's built mushaf was made from and how: a copy built otherwise is built again (dataFolder). */
-const built = (riwaya: Riwaya) => `${riwaya.package.sha256} lines-2`;
+const built = (riwaya: Riwaya) => `${riwaya.package.sha256} lines-2 today-1`;
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
@@ -89,7 +90,8 @@ function wordPages(xml: string): string[][] {
 
 /**
  * A riwaya's mushaf as the page loads it, from the Complex's package for it (`zip`, qalun-3.0.zip: its Word
- * file) and Tanzil's metadata (`tanzil`: data/tanzil, for the sura names and Meccan/Medinan).
+ * file) and Tanzil's (`tanzil`: data/tanzil): its metadata, for the sura names and Meccan/Medinan, and its text
+ * in today's spelling, for the search.
  *
  * The Complex prints each riwaya's Madinah mushaf in 604 pages of 15 lines (8 on the first two), numbered by
  * the riwaya's count (Qalun's the Madinan, 6,214 verses: Al-Fatiha's basmala isn't a verse, Al-Baqara has 285;
@@ -129,8 +131,9 @@ export function buildQuran(riwaya: Riwaya, zip: string, tanzil: string): QuranDa
   };
 
   // The basmala's letters (Tanzil's 1:1), to know its lines by
+  const todays = readFileSync(join(tanzil, "quran-simple-clean.txt"), "utf8");
   const basmalaLetters = normalizeArabic(
-    readFileSync(join(tanzil, "quran-simple-clean.txt"), "utf8")
+    todays
       .split("\n")
       .find((l) => l.startsWith("1|1|"))!
       .slice(4),
@@ -217,8 +220,9 @@ export function buildQuran(riwaya: Riwaya, zip: string, tanzil: string): QuranDa
   const basmala = inNaml.slice(-4).join(" ");
   if (normalizeArabic(basmala) !== basmalaLetters) fail("27:30 doesn't end with the basmala");
 
+  const simple = uthmani.map(normalizeArabic);
   return {
-    source: `Riwaya of ${riwaya.name.en}: King Fahd Glorious Quran Printing Complex, ${packageFile(riwaya)} (its Word file: the text and the printed lines). Sura names: Tanzil (CC BY 3.0).`,
+    source: `Riwaya of ${riwaya.name.en}: King Fahd Glorious Quran Printing Complex, ${packageFile(riwaya)} (its Word file: the text and the printed lines). Sura names, and the words in today's spelling (searched, not shown): Tanzil Project, tanzil.net (CC BY 3.0).`,
     riwaya: riwaya.id,
     basmala,
     suras,
@@ -226,7 +230,8 @@ export function buildQuran(riwaya: Riwaya, zip: string, tanzil: string): QuranDa
     juz: riwaya.juz,
     lines,
     uthmani,
-    simple: uthmani.map(normalizeArabic),
+    simple,
+    today: inTodaysSpelling({ riwaya: riwaya.id, basmala, suras, simple }, todays),
   };
 }
 

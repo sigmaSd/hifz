@@ -36,9 +36,14 @@ export const UI_SOURCE = {
   pause: "Pause",
   loadingRecitation: "Loading the recitation…",
   reciter: "Reciter",
+  previousVerse: "Previous verse",
+  nextVerse: "Next verse",
+  repeat: "Repeat",
   repeatOff: "No repeat",
   repeatVerse: "Repeat verse",
+  repeatVerse3: "Each verse 3 times",
   repeatPage: "Repeat page",
+  repeatSura: "Repeat sura",
   closePlayer: "Close the player",
   verseOf: "{sura}, verse {aya}",
   audioFailed: "The recitation couldn't be played. Check the connection.",
@@ -62,6 +67,7 @@ export const UI_SOURCE = {
   goPage: "Page {page}",
   goJuz: "Juz {juz}",
   noPlace: "Nothing matches",
+  closest: "Nothing matches exactly. The closest:",
   moreVerses: {
     one: "{n} more verse: type more of its words",
     other: "{n} more verses: type more of their words",
@@ -227,6 +233,15 @@ export const UI_SOURCE = {
   companionBadAddress: "That isn't a computer's name or address.",
   companionFrom: "From your computer: {host}",
   companionChange: "Change",
+  companionBack: "Back",
+  booksFromSame: "Books: from the same computer",
+  booksFrom: "Books: from {host}",
+  booksSetupTitle: "The books, from another computer",
+  booksSetupHint:
+    "If the classical library is on another of your computers, its name as Tailscale shows it, with Hifz open there. Leave it empty for the companion's computer:",
+  booksUse: "Use",
+  booksUnreachable: "Hifz didn't answer at {address}. Is the computer on, with Hifz open there?",
+  booksNone: "Hifz is open at {address}, but the classical library isn't set up there.",
   companionPlaceholder: "Ask…",
   companionNoComputer: "Type your computer's name above to talk to the companion.",
   companionNoAnswer:
@@ -243,6 +258,14 @@ export const UI_SOURCE = {
 export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   companionUnreachable: "{address} is the computer the reader typed, as a web address (http://pc)",
   companionFrom: "{host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)",
+  companionBack: "A button beside the box for a computer's name: back to how it was, nothing changed",
+  booksFromSame:
+    "On the phone, beside the companion's computer: the classical library comes from that one too",
+  booksFrom:
+    "On the phone, beside the companion's computer; {host} is the name of the computer the classical library is on",
+  booksUse: "A button: take the books from the computer typed",
+  booksUnreachable: "{address} is the computer the reader typed, as a web address (http://laptop)",
+  booksNone: "{address} is the computer the reader typed, as a web address (http://laptop)",
   companionPlaceholder: "In the companion's message box on the phone, before anything is typed",
   companionNoAnswer: "{host} is the name of the reader's computer (pc, or pc.tailnet.ts.net)",
   suraNumber:

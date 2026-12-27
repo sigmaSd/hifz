@@ -1,7 +1,7 @@
 // The place picker, opened from the sura name in the bar: one search box for a sura (by its Arabic or English
 // name, or its number), a page, a juz or a verse. A number offers all three that exist ("12": sura 12, page 12,
-// juz 12); "2:255" is that verse; Arabic words also find the verses that contain them (diacritics and hamza
-// shapes ignored: src/quran.ts search). Arrow keys move, Enter goes, Escape or a click elsewhere closes. Built
+// juz 12); "2:255" is that verse; Arabic words also find the verses that contain them, in the
+// mushaf's spelling or today's (src/quran.ts search). Arrow keys move, Enter goes, Escape or a click elsewhere closes. Built
 // with text only.
 //
 // The microphone (when a speech model writes for the companion: `listen`) finds a verse by its recitation:
@@ -9,7 +9,7 @@
 // computer's speech model), and the verses it could be narrow down in the list (src/recite.ts); once only one
 // is left, it opens. A tap on a candidate opens it sooner.
 
-import { normalizeArabic, parseRef, type Quran, type Verse } from "../../src/quran.ts";
+import { nameMatches, normalizeArabic, parseRef, type Quran, type Verse } from "../../src/quran.ts";
 import { Recitation } from "../../src/recite.ts";
 import { num, suraName, t } from "./i18n.ts";
 
@@ -169,6 +169,7 @@ export class PlacePicker {
     const ref = parseRef(query);
     const choices: Choice[] = [];
     let more = 0;
+    let close = false;
     const sura = (k: number): Choice => {
       const info = q.data.suras[k - 1];
       return {
@@ -201,7 +202,7 @@ export class PlacePicker {
         const info = q.data.suras[k - 1];
         const matches =
           !query ||
-          (arabic && normalizeArabic(info.name).includes(arabic)) ||
+          nameMatches(info.name, query) ||
           (latin &&
             `${info.tname}${info.ename}`
               .toLowerCase()
@@ -211,13 +212,20 @@ export class PlacePicker {
       }
       // the verses with these words: two letters at least, else nearly every verse
       if (arabic.replace(/ /g, "").length >= 2) {
-        const found = q.search(arabic, VERSES_SHOWN);
-        for (const v of found.verses) choices.push(this.#verse(v, arabic));
+        const found = q.search(query, VERSES_SHOWN);
+        for (const v of found.verses) choices.push(this.#verse(v, query));
         more = found.total - found.verses.length;
+        close = found.close;
+        // no sura and no verse as typed: the suras whose name is a mistake away, first
+        if (choices.length === found.verses.length && (close || !found.total))
+          choices.unshift(
+            ...q.data.suras.flatMap((info, k) => (nameMatches(info.name, query, true) ? [sura(k + 1)] : [])),
+          );
       }
     }
     // with nothing typed, start on the sura shown
     if (!query) this.#active = Math.max(0, this.#currentSura() - 1);
+    this.#say(close ? t("closest") : "");
     this.#show(choices, query ? t("noPlace") : "", more);
   }
 

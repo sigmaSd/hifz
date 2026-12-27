@@ -258,6 +258,13 @@ button.primary {
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
+/* before, play, after: in this order in Arabic too, as on any player */
+.player-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  direction: ltr;
+}
 .player .play {
   color: var(--on-accent);
   background: var(--accent);
@@ -305,7 +312,8 @@ button.primary {
   inline-size: 0;
   background: var(--accent);
 }
-.player-reciter {
+.player-reciter,
+.player-repeat {
   max-width: 13rem;
   padding: 4px 6px;
   border: 1px solid var(--line);
@@ -631,9 +639,12 @@ button.primary {
 .v.focus {
   background: var(--mark);
 }
-/* The verse being recited (the player): its words in the accent colour, which moves as the reciter reads */
+/* The verse being recited (the player): a thin line under its words, which moves as the reciter reads. Unbroken
+   where a letter goes below it, and it takes no room (above) */
 .v.playing {
-  color: var(--accent);
+  text-decoration: underline 0.05em color-mix(in srgb, var(--accent) 60%, transparent);
+  text-underline-offset: 0.42em;
+  text-decoration-skip-ink: none;
 }
 /* A ring drawn by each line's piece of the verse (an outline would ring the verse number apart, twice) */
 .v.selected {
@@ -993,7 +1004,7 @@ acp-chat {
     border-top: 1px solid var(--line);
     border-bottom: 0;
   }
-  /* two rows: the button, the verse and close; the reciter and repeat; the progress a line between */
+  /* two rows: the buttons, the verse and close; the reciter and repeat; the progress a line between */
   .player-verse {
     order: 1;
     flex: 1;
@@ -1419,6 +1430,7 @@ acp-chat {
 }
 .companion-setup form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* no wider than the sheet, whatever the row's box and buttons ask */
   gap: 8px;
   padding: 10px 0 14px;
   border-bottom: 1px solid var(--line);
@@ -1451,6 +1463,9 @@ acp-chat {
   display: none;
 }
 .companion-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
   padding: 2px 0 6px;
   font-size: 12.5px;
 }

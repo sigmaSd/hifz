@@ -22,6 +22,8 @@ export interface QuranData {
   uthmani: string[];
   /** The same verses as letters only (normalizeArabic): what search and comparison work on. */
   simple: string[];
+  /** The same verses' words as they're spelled today (Tanzil's Hafs text: src/today.ts), for search alone. */
+  today: string[];
 }
 
 /**
@@ -71,6 +73,116 @@ export function normalizeArabic(s: string): string {
       .trim()
   );
 }
+
+// Search by everyday spelling. The mushaf writes many words otherwise than people type them today: an alef as a
+// small one over the line, or over a waw or a ya that isn't said; a small waw or ya; a hamza without its seat, or
+// on another; one lam for two; "ya" joined to the word called; an open ta. So verses are searched with what
+// normalizeArabic drops kept (spelled), and what's typed becomes a pattern (typedPattern): each letter, any of
+// the ways the mushaf writes it. A verse is searched in today's spelling too (QuranData.today): what follows no
+// rule is found there, and what a riwaya reads otherwise than Hafs, here. Measured: tests/search.test.ts.
+
+/** Words as letters, for typedPattern: their small letters (alef, waw, ya, nun) and the hamza's shapes kept, a
+ *  hamza without a seat as ء, a waw said as an alef as ۄ, a ya said as one as ى. */
+const spelled = (text: string) =>
+  text
+    .replace(/[\u064A\u06D2]\u0640?[\u0654\u0655]/g, "ئ")
+    .replace(/\u0648[\u0654\u0655]/g, "ؤ")
+    .replace(/[\u0654\u0655]/g, "ء")
+    .replace(/[\u0649\u064A]\u0670/g, "ى")
+    .replace(/\u0648\u0670/g, "ۄ")
+    .replace(/[\u0870-\u0882ٱ]/g, "ا")
+    .replace(/[\u06D2\u06D1\u0886]/g, "ي")
+    .replace(/إ/g, "أ")
+    // oxlint-disable-next-line no-misleading-character-class -- each small letter is kept on its own, on purpose
+    .replace(/[^ \u0621-\u063A\u0641-\u064A\u06C4\u0670\u06E5-\u06E8]/g, "")
+    .replace(/ +/g, " ")
+    .trim();
+
+/** Each letter typed, as the mushaf may write it; one not here is itself. */
+const WRITTEN: Record<string, string> = {
+  ا: "(?:[ءۄ]ا|[اأءىۄ\u0670])",
+  "\u0670": "(?:[ءۄ]ا|[اأءىۄ\u0670])",
+  آ: "(?:[ءأ]ا|[اأء])",
+  أ: "(?:ءا|[أاء])",
+  ء: "[ءأؤئ]",
+  ؤ: "[ؤءأئو]",
+  ئ: "(?:[ئءأ]ي|[ئءأؤي])",
+  و: "[وؤۄ\u06E5]",
+  ۄ: "[ۄوا]",
+  ي: "[يئى\u06E6\u06E7]",
+  ى: "[ىيا\u0670\u06E6\u06E7]",
+  ن: "[ن\u06E8]",
+  ه: "[هة]",
+  ة: "[ةهت]",
+  " ": " ?", // "يا أيها" is one word there
+};
+
+/** What was typed, as a pattern to look for in verses as `spelled` writes them; null without a letter. */
+export function typedPattern(typed: string): RegExp | null {
+  const letters = spelled(typed);
+  let pattern = "";
+  for (let k = 0; k < letters.length; k++) {
+    const letter = letters[k];
+    const [before, last, next] = [letters[k - 2], letters[k - 1], letters[k + 1] ?? " "];
+    let written = WRITTEN[letter] ?? letter;
+    if (/[\u06E5-\u06E8]/.test(letter)) continue; // skipped below, wherever they are
+    // a hamza inside a word may have any seat
+    if (letter === "أ" && last && last !== " ") written = "(?:ءا|[أاءؤئ\u0670])";
+    // "النبيين", "النبيون", "النبوة": with a hamza in Qalun's reading
+    else if (letter === "ي" && last === "ي") written = `(?:ء?${written})?`;
+    else if ((letter === "و" && last === "ي") || (letter === "ة" && last === "و")) written = `ء?${written}`;
+    // "جاء أحد": he reads one hamza of the two
+    else if (letter === "ء" && last === "ا" && letters[k + 1] === " ") written += "?";
+    // "إلى", "على": never with an alef
+    else if (letter === "ى" && last === "ل") written = "[ىي\u0670\u06E6\u06E7]";
+    // one lam for two ("الليل"), but never in the name of Allah
+    else if (letter === "ل" && last === "ل" && before === "ا" && next !== "ه") written = "ل?";
+    // alefs left out: "جاءوا", "فاسأل"
+    else if (letter === "ا" && last === "و" && before === "ء" && next === " ") written += "?";
+    else if (letter === "ا" && /[وف]/.test(last ?? "") && next === "س") written += "?";
+    pattern += `${written}[\u0670\u06E5-\u06E8]*`;
+  }
+  return pattern ? new RegExp(pattern) : null;
+}
+
+/** Whether a sura's name is what was typed, or has it in it: "الرحمان" is الرحمن too. `close`: or is a typing
+ *  mistake away from it. */
+export function nameMatches(name: string, typed: string, close = false): boolean {
+  const [n, q] = [normalizeArabic(name), normalizeArabic(typed)];
+  if (!q) return false;
+  if (close) return isClose(q, n);
+  const bare = (s: string) => s.replace(/[اء]/g, "");
+  return n.includes(q) || (bare(q).length >= 3 && bare(n).includes(bare(q)));
+}
+
+/** A word without the "and", "by", "the"… written joined to it: its first letter is no more certain than others. */
+const stem = (word: string) => word.replace(/^[وف]?(?:[بك]?ال|لل)(?=..)/, "");
+
+/** How many mistakes a word of this many letters may have and still be recognized. */
+const mistakes = (length: number) => (length < 4 ? 0 : length < 8 ? 1 : 2);
+
+/** How many letters to change, add, leave out or swap to make one word the other; more than `most`: Infinity. */
+function mistakesBetween(a: string, b: string, most: number): number {
+  if (Math.abs(a.length - b.length) > most) return Infinity;
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, k) => k);
+  for (let x = 1; x <= a.length; x++) {
+    const row = [x];
+    for (let y = 1; y <= b.length; y++) {
+      row[y] = Math.min(last[y] + 1, row[y - 1] + 1, last[y - 1] + (a[x - 1] === b[y - 1] ? 0 : 1));
+      if (x > 1 && y > 1 && a[x - 1] === b[y - 2] && a[x - 2] === b[y - 1])
+        row[y] = Math.min(row[y], before[y - 2] + 1);
+    }
+    if (Math.min(...row) > most) return Infinity;
+    [before, last] = [last, row];
+  }
+  return last[b.length] <= most ? last[b.length] : Infinity;
+}
+
+/** How far a word typed is from a word (both normalized), Infinity when it isn't that word mistyped. */
+const mistyped = (typed: string, word: string) =>
+  typed === word ? 0 : mistakesBetween(stem(typed), stem(word), mistakes(stem(typed).length));
+const isClose = (typed: string, word: string) => mistyped(typed, word) < Infinity;
 
 /** Western digits as Arabic-Indic ones (verse markers). */
 export const arabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
@@ -214,41 +326,124 @@ export class Quran {
     return (this.#underBasmala = out);
   }
 
-  /** Verses whose letters contain the query (diacritics, hamza shapes and spacing ignored), in mushaf order. */
-  search(query: string, limit = 20): { total: number; verses: Verse[] } {
-    const q = normalizeArabic(query);
-    if (!q) return { total: 0, verses: [] };
-    const hits: number[] = [];
-    for (let i = 0; i < this.verseCount; i++) if (this.#norm(i).includes(q)) hits.push(i);
-    return { total: hits.length, verses: hits.slice(0, limit).map((i) => this.verse(i)) };
+  /**
+   * Verses with these words, in mushaf order, typed as the mushaf writes them or as they're spelled today
+   * (diacritics, hamza shapes and spacing ignored). When no verse has them, the verses with the closest words
+   * (`close`): typed with a mistake, or with a space missing.
+   */
+  search(query: string, limit = 20): { total: number; close: boolean; verses: Verse[] } {
+    const pattern = typedPattern(query);
+    const letters = normalizeArabic(query);
+    if (!pattern) return { total: 0, close: false, verses: [] };
+    let hits: number[] = [];
+    for (let i = 0; i < this.verseCount; i++)
+      if (pattern.test(this.#spelled(i).text) || this.#today(i).includes(letters)) hits.push(i);
+    const close = hits.length === 0;
+    if (close) hits = this.#closest(letters);
+    return {
+      total: hits.length,
+      close: close && hits.length > 0,
+      verses: hits.slice(0, limit).map((i) => this.verse(i)),
+    };
   }
 
+  /** The verses whose words are the fewest mistakes away from these (normalized), in mushaf order. */
+  #closest(letters: string): number[] {
+    // a space missing, or one too many
+    const joined = letters.replace(/ /g, "");
+    if (joined.length < 4) return [];
+    const hits: number[] = [];
+    for (let i = 0; i < this.verseCount; i++)
+      if (this.#today(i).replace(/ /g, "").includes(joined)) hits.push(i);
+    if (hits.length) return hits;
+    let fewest = Infinity;
+    for (let i = 0; i < this.verseCount; i++) {
+      const run = this.#mistypedIn(i, letters.split(" "));
+      if (!run || run.mistakes > fewest) continue;
+      if (run.mistakes < fewest) hits.length = 0;
+      fewest = run.mistakes;
+      hits.push(i);
+    }
+    return hits;
+  }
+
+  /** Where a verse has these words one after another, each perhaps mistyped: the closest place. */
+  #mistypedIn(i: number, typed: string[]): { at: number; mistakes: number } | null {
+    const words = this.#today(i).split(" ");
+    const far = typed.map((word) => {
+      let known = this.#far.get(word);
+      if (!known) this.#far.set(word, (known = new Map()));
+      return known;
+    });
+    let best: { at: number; mistakes: number } | null = null;
+    for (let at = 0; at + typed.length <= words.length; at++) {
+      let sum = 0;
+      for (let k = 0; k < typed.length && sum < Infinity; k++) {
+        const word = words[at + k];
+        let d = far[k].get(word);
+        if (d === undefined) far[k].set(word, (d = mistyped(typed[k], word)));
+        sum += d;
+      }
+      if (sum < (best?.mistakes ?? Infinity)) best = { at, mistakes: sum };
+    }
+    return best;
+  }
+  /** Each word typed → how far the mushaf's words are from it. */
+  #far = new Map<string, Map<string, number>>();
+
   /**
-   * The verse as the mushaf writes it, cut to a few words around where `query` (normalized, as search takes it)
-   * is found in it, "…" where it's cut; the verse's first words when the query isn't in it.
+   * The verse as the mushaf writes it, cut to a few words around where `query` (as search takes it) is found in
+   * it, "…" where it's cut; the verse's first words when the query isn't in it.
    */
   excerpt(index: number, query = "", around = 4): string {
     const written = this.data.uthmani[index].split(" ");
-    const q = normalizeArabic(query);
-    const count = q ? q.split(" ").length : 0;
-    let first = -1;
-    if (q) {
-      const words = this.#wordsOf(index);
-      const at = words.join(" ").indexOf(q);
-      if (at >= 0 && written.length === words.length)
-        first = words.join(" ").slice(0, at).split(" ").length - 1;
-      else {
-        // the two texts split differently here: the written word the query's first word is part of
-        const start = q.split(" ")[0];
-        first = written.findIndex((word) => {
-          const plain = normalizeArabic(word);
-          return plain !== "" && (plain.includes(start) || start.includes(plain));
-        });
-      }
-    }
+    const [first, last] = this.#place(index, query) ?? [-1, -1];
     const from = first < 0 ? 0 : Math.max(0, first - around);
-    const to = Math.min(written.length, first < 0 ? around * 2 + 2 : first + count + around);
+    const to = Math.min(written.length, first < 0 ? around * 2 + 2 : last + 1 + around);
     return `${from > 0 ? "… " : ""}${written.slice(from, to).join(" ")}${to < written.length ? " …" : ""}`;
+  }
+
+  /** The first and last written word of what search found of `query` in a verse. */
+  #place(index: number, query: string): [number, number] | null {
+    const { text, words } = this.#spelled(index);
+    const wordAt = (inText: string, at: number) => inText.slice(0, at).split(" ").length - 1;
+    const found = typedPattern(query)?.exec(text);
+    if (found)
+      return [words[wordAt(text, found.index)], words[wordAt(text, found.index + found[0].trimEnd().length)]];
+    const letters = normalizeArabic(query);
+    if (!letters) return null;
+    // found in today's spelling only: about the same place among the written words, which differ by few
+    const today = this.#today(index);
+    const count = letters.split(" ").length;
+    const at = today.includes(letters)
+      ? wordAt(today, today.indexOf(letters))
+      : this.#mistypedIn(index, letters.split(" "))?.at;
+    if (at === undefined) return null;
+    const near = (k: number) =>
+      words[Math.min(words.length - 1, Math.round((k * words.length) / today.split(" ").length))];
+    return [near(at), near(at + count - 1)];
+  }
+
+  #todayCache: string[] = [];
+  /** A verse in today's spelling, normalized. */
+  #today(i: number): string {
+    return (this.#todayCache[i] ??= normalizeArabic(this.data.today[i]));
+  }
+
+  #spelledCache: { text: string; words: number[] }[] = [];
+  /** A verse for typedPattern: its words `spelled`, and which written word each is (a sign alone is none). */
+  #spelled(i: number): { text: string; words: number[] } {
+    const kept = this.#spelledCache[i];
+    if (kept) return kept;
+    const words: number[] = [];
+    const text: string[] = [];
+    this.data.uthmani[i].split(" ").forEach((word, k) => {
+      const letters = spelled(word);
+      if (!letters) return;
+      text.push(letters);
+      words.push(k);
+    });
+    return (this.#spelledCache[i] = { text: text.join(" "), words });
   }
 
   /**

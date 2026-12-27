@@ -1,6 +1,6 @@
 {
   "name": "hifz",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "private": true,
   "description": "A Quran reader for memorizing (hifz), with a study companion (Claude, Codex or opencode, on your own subscription) that can open, read and compare verses.",
   "homepage": "https://github.com/sigmaSd/hifz",
@@ -22,20 +22,20 @@
     "android-dev": "vp build && vp pack && node vendor/nodeapk/src/cli.ts build . --dev --install"
   },
   "dependencies": {
-    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
-    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/claude-agent-acp": "^0.119.2",
+    "@agentclientprotocol/codex-acp": "^2.17.0",
     "@fontsource/amiri-quran": "^5.3.1",
     "@sigmasd/acp-chat": "^0.7.4",
     "@sigmasd/tailnet": "^0.1.0",
     "electron-updater": "6.8.11",
-    "hyparquet": "^1.35.1",
+    "hyparquet": "^1.35.3",
     "transcribe-cpp": "^0.6.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
-    "electron": "45.7.0",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite-plus": "catalog:"
   },
   "engines": {
@@ -58,7 +58,7 @@
       "app/ui/dist",
       "data/tanzil"
     ],
-    "versionCode": 303
+    "versionCode": 400
   },
   "productName": "Hifz"
 }

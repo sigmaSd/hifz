@@ -47,20 +47,23 @@ export function verseAt(timings: Timings, sura: number, seconds: number): number
   return aya;
 }
 
-/** What the player does when a verse ends: go on, read it again, or start the page (or range) again. */
-export type Repeat = "off" | "verse" | "page";
+/** What the player does when a verse ends: go on, read it again (without end, or until it was read three
+ *  times), or go on to the end of the page or the sura and start that again. */
+export type Repeat = "off" | "verse" | "verse3" | "page" | "sura";
 
 /**
  * The verse to read after one ends (by index in the mushaf), or null to stop: the next one, the same one
- * (repeat verse), or back to the first of the range (repeat page) when it was the last.
+ * (repeat verse; each verse three times, while it was read fewer: `read`), or back to the first of the range
+ * (repeat page, repeat sura) when it was the last.
  */
 export function nextVerse(
   current: number,
   range: { first: number; last: number },
   repeat: Repeat,
   total: number,
+  read = 1,
 ) {
-  if (repeat === "verse") return current;
-  if (repeat === "page" && current >= range.last) return range.first;
+  if (repeat === "verse" || (repeat === "verse3" && read < 3)) return current;
+  if ((repeat === "page" || repeat === "sura") && current >= range.last) return range.first;
   return current + 1 < total ? current + 1 : null;
 }

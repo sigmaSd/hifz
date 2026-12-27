@@ -36,7 +36,11 @@ test("recitation: on, again, or back to the page's start; the mushaf's end stops
   expect(nextVerse(12, page, "verse", 6214)).toBe(12);
   expect(nextVerse(14, page, "page", 6214)).toBe(10);
   expect(nextVerse(12, page, "page", 6214)).toBe(13);
+  expect(nextVerse(14, page, "sura", 6214)).toBe(10);
+  expect(nextVerse(12, page, "sura", 6214)).toBe(13);
   expect(nextVerse(6213, page, "off", 6214)).toBeNull();
+  // each verse three times: read once, twice, then on
+  expect([1, 2, 3].map((read) => nextVerse(12, page, "verse3", 6214, read))).toEqual([12, 12, 13]);
 });
 
 test("recitation: sura files by number, and audio only from the reciters' CDN", () => {

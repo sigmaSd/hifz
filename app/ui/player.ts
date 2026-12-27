@@ -1,8 +1,8 @@
 // The recitation player: a slim row under the bar, opened with "Listen". It reads from the selected verse (or
-// the page's first) verse after verse, the verse being read highlighted in the mushaf and the page turned
-// as it goes; repeat reads one verse again and again, or the page from its start. The audio is one file per
-// sura on mp3quran's CDN; a verse is played by seeking to its timing (src/recitation.ts), checked about ten
-// times a second. The reciters are those of the mushaf's riwaya (src/riwayat.ts), whose numbering their
+// the page's first) verse after verse, the verse being read underlined in the mushaf and the page turned
+// as it goes; repeat reads one verse again and again, each verse three times, or the page or the sura from its
+// start. The audio is one file per sura on mp3quran's CDN; a verse is played by seeking to its timing
+// (src/recitation.ts), checked about ten times a second. The reciters are those of the mushaf's riwaya (src/riwayat.ts), whose numbering their
 // timings follow; the one chosen (for each riwaya) and the repeat are kept in the browser. A sura can be kept
 // on the device, to
 // listen offline (src/server/offline.ts): its file is played from there then.
@@ -26,8 +26,13 @@ import type { MushafReader } from "./reader.ts";
 const REPEATS: [Repeat, Key][] = [
   ["off", "repeatOff"],
   ["verse", "repeatVerse"],
+  ["verse3", "repeatVerse3"],
   ["page", "repeatPage"],
+  ["sura", "repeatSura"],
 ];
+/** How long after it stops the recitation is said to be over (`reciting`): between two suras, while the next
+ *  one's file loads, it isn't. */
+const OVER_MS = 15_000;
 
 export class Player {
   #quran: Quran;
@@ -45,8 +50,10 @@ export class Player {
   #reciter: Reciter;
   #repeat: Repeat = "off";
   #timings = new Map<string, Promise<Timings>>();
-  /** The verse being read (index in the mushaf), and the page (range) it started on, for "repeat page". */
+  /** The verse being read (index in the mushaf), how many times it was, and what's read again from its start:
+   *  the page or the sura it's in. */
   #verse: number | null = null;
+  #read = 0;
   #range = { first: 0, last: 0 };
   /** The sura whose file is loaded. */
   #sura = 0;
@@ -62,8 +69,19 @@ export class Player {
   /** What to keep on the device (the save button's menu). */
   readonly saveMenu: HTMLElement;
   #watching: ReturnType<typeof setTimeout> | undefined;
+  /** Told when a recitation starts, and when it's over (the Android app keeps running meanwhile). */
+  #reciting: (on: boolean) => void;
+  #isReciting = false;
+  #over: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(quran: Quran, reader: MushafReader, row: HTMLElement, toggle: HTMLButtonElement) {
+  constructor(
+    quran: Quran,
+    reader: MushafReader,
+    row: HTMLElement,
+    toggle: HTMLButtonElement,
+    reciting: (on: boolean) => void = () => {},
+  ) {
+    this.#reciting = reciting;
     this.#quran = quran;
     this.#reader = reader;
     this.#row = row;
@@ -82,10 +100,18 @@ export class Player {
       // nothing kept, or storage blocked
     }
     this.#audio.preload = "auto";
-    this.#audio.addEventListener("play", () => this.#drawPlaying());
+    this.#audio.addEventListener("play", () => {
+      this.#drawPlaying();
+      this.#say(true);
+    });
     this.#audio.addEventListener("playing", () => this.#setLoading(false));
+    // the ticker slows to once a second when the page isn't shown (a phone with its screen off); these don't
+    for (const event of ["timeupdate", "ended"]) this.#audio.addEventListener(event, () => void this.#tick());
     this.#audio.addEventListener("waiting", () => this.#setLoading(!this.#audio.paused)); // buffering
-    this.#audio.addEventListener("pause", () => this.#setLoading(false));
+    this.#audio.addEventListener("pause", () => {
+      this.#setLoading(false);
+      this.#say(false);
+    });
     this.#audio.addEventListener("error", () => {
       if (!this.#audio.getAttribute("src")) return;
       this.#setLoading(false);
@@ -94,9 +120,18 @@ export class Player {
       this.#drawPlaying();
     });
 
-    // the row: play, the verse, its progress, the reciter, the repeat, close
+    // the row: play between the verse before and the one after, the verse, its progress, the reciter, the
+    // repeat, close
     this.#playButton = this.#button("play", "play", () => this.#togglePlay());
     this.#playButton.classList.add("play");
+    const buttons = document.createElement("span");
+    buttons.className = "player-buttons";
+    buttons.append(
+      this.#button("previous", "previousVerse", () => this.#step(-1)),
+      this.#playButton,
+      this.#button("next", "nextVerse", () => this.#step(1)),
+    );
+    this.#mediaKeys();
     this.#label = document.createElement("span");
     this.#label.className = "player-verse";
     this.#progress = document.createElement("span");
@@ -135,32 +170,26 @@ export class Player {
       if (!this.saveMenu.hidden && !path.includes(this.saveMenu) && !path.includes(this.#save))
         this.closeSaveMenu();
     });
-    const repeat = document.createElement("div");
-    repeat.className = "modes player-repeat";
-    repeat.setAttribute("role", "group");
-    for (const [mode, label] of REPEATS) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = t(label);
-      b.dataset.repeat = mode;
-      b.setAttribute("aria-pressed", String(mode === this.#repeat));
-      b.addEventListener("click", () => {
-        this.#repeat = mode;
-        this.#keep();
-        for (const other of repeat.querySelectorAll("button"))
-          other.setAttribute("aria-pressed", String(other === b));
-        // "repeat page" from here: the page shown now
-        if (mode === "page" && this.#verse !== null) this.#range = this.#pageRange(this.#verse);
-      });
-      repeat.append(b);
-    }
+    const repeat = document.createElement("select");
+    repeat.className = "player-repeat";
+    repeat.setAttribute("aria-label", t("repeat"));
+    repeat.title = t("repeat");
+    for (const [mode, label] of REPEATS) repeat.add(new Option(t(label), mode));
+    repeat.value = this.#repeat;
+    repeat.addEventListener("change", () => {
+      this.#repeat = repeat.value as Repeat;
+      this.#read = 0;
+      this.#keep();
+      // the page or the sura of the verse being read, from here on
+      if (this.#verse !== null) this.#range = this.#rangeOf(this.#verse);
+    });
     this.#error = document.createElement("span");
     this.#error.className = "player-error";
     this.#error.textContent = t("audioFailed");
     this.#error.hidden = true;
     const close = this.#button("close", "closePlayer", () => this.close());
     row.replaceChildren(
-      this.#playButton,
+      buttons,
       this.#label,
       this.#progress,
       this.#error,
@@ -208,7 +237,7 @@ export class Player {
     this.#reader.setPlaying(null);
   }
 
-  #button(name: "play" | "close", label: Key, action: () => void): HTMLButtonElement {
+  #button(name: "play" | "previous" | "next" | "close", label: Key, action: () => void): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "icon";
@@ -247,9 +276,14 @@ export class Player {
     return timings;
   }
 
-  /** The first and last verse of the page a verse is on. */
-  #pageRange(index: number): { first: number; last: number } {
+  /** What's read again from its start, when a verse is read: the first and last verse of its sura (repeat
+   *  sura), else of its page. */
+  #rangeOf(index: number): { first: number; last: number } {
     const { sura, aya } = this.#quran.ref(index);
+    if (this.#repeat === "sura") {
+      const first = this.#quran.index(sura, 1);
+      return { first, last: first + this.#quran.data.suras[sura - 1].ayas - 1 };
+    }
     const verses = this.#quran.page(this.#quran.pageOf(sura, aya));
     return { first: verses[0].index, last: verses.at(-1)!.index };
   }
@@ -280,8 +314,49 @@ export class Player {
       void this.#audio.play().then(() => this.#startTicking());
       return;
     }
-    this.#range = this.#pageRange(start);
+    this.#read = 0;
+    this.#range = this.#rangeOf(start);
     void this.#playFrom(start, true);
+  }
+
+  /** The verse before (-1) or after (1) the one the label names, read from its start. */
+  #step(by: 1 | -1): void {
+    const index = this.#shown() + by;
+    if (index < 0 || index >= this.#quran.verseCount) return;
+    this.#read = 0;
+    this.#range = this.#rangeOf(index);
+    void this.#playFrom(index, true);
+  }
+
+  /** The keyboard's and headphones' play, previous and next keys, where the system passes them on. */
+  #mediaKeys(): void {
+    if (!("mediaSession" in navigator)) return;
+    const keys: [MediaSessionAction, () => void][] = [
+      ["play", () => this.#audio.paused && this.#togglePlay()],
+      ["pause", () => !this.#audio.paused && this.#togglePlay()],
+      ["previoustrack", () => this.#step(-1)],
+      ["nexttrack", () => this.#step(1)],
+    ];
+    for (const [key, act] of keys)
+      try {
+        navigator.mediaSession.setActionHandler(key, act);
+      } catch {
+        // a key this browser doesn't know
+      }
+  }
+
+  /** Says the recitation started, or that it's over once it has stopped for OVER_MS. */
+  #say(on: boolean): void {
+    clearTimeout(this.#over);
+    if (!on)
+      this.#over = setTimeout(() => {
+        this.#isReciting = false;
+        this.#reciting(false);
+      }, OVER_MS);
+    else if (!this.#isReciting) {
+      this.#isReciting = true;
+      this.#reciting(true);
+    }
   }
 
   /** Reads from a verse: its sura's file loaded if needed, the time set to the verse (its sura's start for 1). */
@@ -324,6 +399,7 @@ export class Player {
   }
 
   #setVerse(index: number): void {
+    if (index !== this.#verse) this.#read = 0;
     this.#verse = index;
     this.#reader.setPlaying(index);
     this.#drawVerse();
@@ -349,27 +425,30 @@ export class Player {
     const span = verseSpan(timings, sura, aya);
     const bar = this.#progress.firstElementChild as HTMLElement;
     bar.style.inlineSize = `${Math.max(0, Math.min(1, (now - span.start) / (span.end - span.start))) * 100}%`;
-    // read on, and the reader follows (no seek: no gap between verses)
-    if (this.#repeat === "off") {
+    // read on, and the reader follows (no seek: no gap between verses), up to the end of what's repeated
+    if (this.#repeat !== "verse" && this.#repeat !== "verse3") {
       const at = verseAt(timings, sura, now);
-      if (at > aya && at <= this.#quran.data.suras[sura - 1].ayas) {
-        this.#setVerse(this.#verse + (at - aya));
+      const index = this.#verse + (at - aya);
+      const within = this.#repeat === "off" || index <= this.#range.last;
+      if (at > aya && at <= this.#quran.data.suras[sura - 1].ayas && within) {
+        this.#setVerse(index);
         return;
       }
     }
     const ended = this.#audio.ended || now >= span.end - 0.04;
     if (!ended) return;
-    const next = nextVerse(this.#verse, this.#range, this.#repeat, this.#quran.verseCount);
+    this.#read++;
+    const next = nextVerse(this.#verse, this.#range, this.#repeat, this.#quran.verseCount, this.#read);
     if (next === null) {
       this.#audio.pause();
       this.#stopTicking();
       return;
     }
     const nextRef = this.#quran.ref(next);
-    // the next verse runs on in the same file: no seek, unless repeating
-    if (next === this.#verse + 1 && nextRef.sura === sura && this.#repeat === "off") this.#setVerse(next);
-    // into the next sura: from its file's start, with its basmala
-    else void this.#playFrom(next, nextRef.sura !== sura && nextRef.aya === 1);
+    // the next verse runs on in the same file: no seek
+    if (next === this.#verse + 1 && nextRef.sura === sura) this.#setVerse(next);
+    // back to a verse; or to a sura's start (the next one's, or the one repeated): with its basmala
+    else void this.#playFrom(next, next !== this.#verse);
   }
 
   #drawPlaying(): void {
@@ -384,10 +463,13 @@ export class Player {
 
   #drawVerse(): void {
     const { sura, aya } = this.#quran.ref(this.#shown());
-    this.#label.textContent = t("verseOf", {
-      sura: suraName(this.#quran.data.suras[sura - 1]),
-      aya: num(aya),
-    });
+    const name = t("verseOf", { sura: suraName(this.#quran.data.suras[sura - 1]), aya: num(aya) });
+    this.#label.textContent = name;
+    if ("mediaSession" in navigator && this.#verse !== null)
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: name,
+        artist: isArabic() ? this.#reciter.name.ar : this.#reciter.name.en,
+      });
     this.#drawSave();
   }
 

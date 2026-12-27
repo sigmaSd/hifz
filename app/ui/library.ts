@@ -168,7 +168,7 @@ export class Library {
             return;
           }
           const setup = await fetch("/library/setup").catch(() => null);
-          if (!setup?.ok) return;
+          if (!setup?.ok) return; // the phone: no setup there, the button stays away until a computer has the books
           this.#missing = true;
           toggle.hidden = false;
         });
@@ -303,7 +303,12 @@ export class Library {
       fetch("/library/setup")
         .then((response) => (response.ok ? (response.json() as Promise<Setup>) : null))
         .then((state) => {
-          if (!state) return;
+          if (!state) {
+            // no setup here (the phone): nothing to follow
+            clearInterval(this.#tracking);
+            this.#tracking = undefined;
+            return;
+          }
           const running = isRunning(state);
           this.#indicate(running ? state : null);
           if (!running) {

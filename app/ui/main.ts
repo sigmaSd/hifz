@@ -128,7 +128,13 @@ async function start() {
     reader.goPage(reader.page + 1);
   });
   // Listening: a known reciter in the riwaya, verse by verse (app/ui/player.ts)
-  const player = new Player(quran, reader, $("player"), $<HTMLButtonElement>("listen"));
+  // the phone keeps the app running while it recites, its screen off too (shell/android/main.ts)
+  const reciting = (on: boolean) => {
+    const body = JSON.stringify({ on });
+    if (android) void fetch("/android/reciting", { method: "POST", body }).catch(() => {});
+  };
+  reciting(false); // whatever the page before this one was playing
+  const player = new Player(quran, reader, $("player"), $<HTMLButtonElement>("listen"), reciting);
   reader.onChange(() => player.readerChanged());
   $("prev").addEventListener("click", () => {
     library.close();

@@ -129,7 +129,37 @@ const SAVE_MENU = `(async () => {
 })()`;
 /** A phone's screen, in CSS px. */
 const PHONE = { width: 390, height: 844 };
+/** The place picker opened, and these words typed. */
+const SEARCH = (typed: string) => `(async () => {
+  document.getElementById("place").click();
+  const input = document.getElementById("picker-input");
+  input.value = ${JSON.stringify(typed)};
+  input.dispatchEvent(new Event("input"));
+})()`;
+/** The player opened, repeating the sura, and playing its page's third verse. */
+const PLAYING = `(async () => {
+  document.getElementById("listen").click();
+  const repeat = document.querySelector(".player-repeat");
+  repeat.value = "sura";
+  repeat.dispatchEvent(new Event("change"));
+  const next = document.querySelectorAll(".player-buttons button")[2];
+  next.click();
+  await new Promise((r) => setTimeout(r, 6000)); // the timings, fetched the first time
+  next.click();
+  await new Promise((r) => setTimeout(r, 3000));
+})()`;
 const PHONE_SHOTS: Shot[] = [
+  // 0.4.0: verses found by today's spelling; a sura on repeat, its verse underlined; the
+  // companion and the books from two computers ("computer" and "books" in the config)
+  { name: "phone-search", path: "/#p=2", theme: "light", before: SEARCH("وجوه يومئذ"), ...PHONE },
+  { name: "phone-listen", path: "/#p=3", theme: "light", before: PLAYING, ...PHONE },
+  {
+    name: "phone-books",
+    path: "/#p=50",
+    theme: "light",
+    before: `document.querySelector('.tabs [data-tab="chat-pane"]').click()`,
+    ...PHONE,
+  },
   // 0.3.0: Hafs (run with "riwaya": "hafs" in the config): Al-Fatiha, its basmala the first verse; the settings
   // menu, the riwaya first
   { name: "phone-hafs", path: "/#p=1", theme: "light", ...PHONE },
@@ -160,6 +190,8 @@ const PHONE_SHOTS: Shot[] = [
   { name: "phone-save", path: "/#p=1", theme: "light", before: SAVE_MENU, ...PHONE },
 ];
 const RELEASE_SHOTS: Shot[] = [
+  // 0.4.0: the player on the computer
+  { name: "listen", path: "/#p=50", theme: "light", before: PLAYING },
   // 0.1.9: the Tunisian mushaf style, in light and dark, the page whole in the window; its menu; Play while the
   // recitation loads
   { name: "tunisian-light", path: "/#p=50", theme: "light", before: STYLE("المصحف التونسي") },

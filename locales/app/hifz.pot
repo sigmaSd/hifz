@@ -141,6 +141,18 @@ msgctxt "reciter"
 msgid "Reciter"
 msgstr ""
 
+msgctxt "previousVerse"
+msgid "Previous verse"
+msgstr ""
+
+msgctxt "nextVerse"
+msgid "Next verse"
+msgstr ""
+
+msgctxt "repeat"
+msgid "Repeat"
+msgstr ""
+
 msgctxt "repeatOff"
 msgid "No repeat"
 msgstr ""
@@ -149,8 +161,16 @@ msgctxt "repeatVerse"
 msgid "Repeat verse"
 msgstr ""
 
+msgctxt "repeatVerse3"
+msgid "Each verse 3 times"
+msgstr ""
+
 msgctxt "repeatPage"
 msgid "Repeat page"
+msgstr ""
+
+msgctxt "repeatSura"
+msgid "Repeat sura"
 msgstr ""
 
 msgctxt "closePlayer"
@@ -242,6 +262,10 @@ msgstr ""
 
 msgctxt "noPlace"
 msgid "Nothing matches"
+msgstr ""
+
+msgctxt "closest"
+msgid "Nothing matches exactly. The closest:"
 msgstr ""
 
 msgctxt "moreVerses"
@@ -852,6 +876,44 @@ msgstr ""
 
 msgctxt "companionChange"
 msgid "Change"
+msgstr ""
+
+#. A button beside the box for a computer's name: back to how it was, nothing changed
+msgctxt "companionBack"
+msgid "Back"
+msgstr ""
+
+#. On the phone, beside the companion's computer: the classical library comes from that one too
+msgctxt "booksFromSame"
+msgid "Books: from the same computer"
+msgstr ""
+
+#. On the phone, beside the companion's computer; {host} is the name of the computer the classical library is on
+msgctxt "booksFrom"
+msgid "Books: from {host}"
+msgstr ""
+
+msgctxt "booksSetupTitle"
+msgid "The books, from another computer"
+msgstr ""
+
+msgctxt "booksSetupHint"
+msgid "If the classical library is on another of your computers, its name as Tailscale shows it, with Hifz open there. Leave it empty for the companion's computer:"
+msgstr ""
+
+#. A button: take the books from the computer typed
+msgctxt "booksUse"
+msgid "Use"
+msgstr ""
+
+#. {address} is the computer the reader typed, as a web address (http://laptop)
+msgctxt "booksUnreachable"
+msgid "Hifz didn't answer at {address}. Is the computer on, with Hifz open there?"
+msgstr ""
+
+#. {address} is the computer the reader typed, as a web address (http://laptop)
+msgctxt "booksNone"
+msgid "Hifz is open at {address}, but the classical library isn't set up there."
 msgstr ""
 
 #. In the companion's message box on the phone, before anything is typed

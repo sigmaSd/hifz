@@ -145,6 +145,18 @@ msgctxt "reciter"
 msgid "Reciter"
 msgstr "القارئ"
 
+msgctxt "previousVerse"
+msgid "Previous verse"
+msgstr "الآية السابقة"
+
+msgctxt "nextVerse"
+msgid "Next verse"
+msgstr "الآية التالية"
+
+msgctxt "repeat"
+msgid "Repeat"
+msgstr "التكرار"
+
 msgctxt "repeatOff"
 msgid "No repeat"
 msgstr "بلا تكرار"
@@ -153,9 +165,17 @@ msgctxt "repeatVerse"
 msgid "Repeat verse"
 msgstr "تكرار الآية"
 
+msgctxt "repeatVerse3"
+msgid "Each verse 3 times"
+msgstr "كل آية ثلاث مرات"
+
 msgctxt "repeatPage"
 msgid "Repeat page"
 msgstr "تكرار الصفحة"
+
+msgctxt "repeatSura"
+msgid "Repeat sura"
+msgstr "تكرار السورة"
 
 msgctxt "closePlayer"
 msgid "Close the player"
@@ -247,6 +267,10 @@ msgstr "الجزء {juz}"
 msgctxt "noPlace"
 msgid "Nothing matches"
 msgstr "لا شيء يوافق ما كتبت"
+
+msgctxt "closest"
+msgid "Nothing matches exactly. The closest:"
+msgstr "لا شيء يوافق تمامًا ما كتبت. الأقرب:"
 
 msgctxt "moreVerses"
 msgid "{n} more verse: type more of its words"
@@ -881,6 +905,44 @@ msgstr "من حاسوبك: {host}"
 msgctxt "companionChange"
 msgid "Change"
 msgstr "تغيير"
+
+#. A button beside the box for a computer's name: back to how it was, nothing changed
+msgctxt "companionBack"
+msgid "Back"
+msgstr "رجوع"
+
+#. On the phone, beside the companion's computer: the classical library comes from that one too
+msgctxt "booksFromSame"
+msgid "Books: from the same computer"
+msgstr "الكتب: من الحاسوب نفسه"
+
+#. On the phone, beside the companion's computer; {host} is the name of the computer the classical library is on
+msgctxt "booksFrom"
+msgid "Books: from {host}"
+msgstr "الكتب: من {host}"
+
+msgctxt "booksSetupTitle"
+msgid "The books, from another computer"
+msgstr "الكتب من حاسوب آخر"
+
+msgctxt "booksSetupHint"
+msgid "If the classical library is on another of your computers, its name as Tailscale shows it, with Hifz open there. Leave it empty for the companion's computer:"
+msgstr "إن كانت المكتبة على حاسوب آخر من حواسيبك، فاكتب اسمه كما يظهر في Tailscale، وحفظ مفتوح عليه. اتركه فارغًا لأخذها من حاسوب المساعد:"
+
+#. A button: take the books from the computer typed
+msgctxt "booksUse"
+msgid "Use"
+msgstr "استعمال"
+
+#. {address} is the computer the reader typed, as a web address (http://laptop)
+msgctxt "booksUnreachable"
+msgid "Hifz didn't answer at {address}. Is the computer on, with Hifz open there?"
+msgstr "لم يُجب حفظ على {address}. هل الحاسوب يعمل وحفظ مفتوح عليه؟"
+
+#. {address} is the computer the reader typed, as a web address (http://laptop)
+msgctxt "booksNone"
+msgid "Hifz is open at {address}, but the classical library isn't set up there."
+msgstr "حفظ مفتوح على {address}، لكن المكتبة غير مثبتة عليه."
 
 #. In the companion's message box on the phone, before anything is typed
 msgctxt "companionPlaceholder"

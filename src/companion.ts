@@ -133,7 +133,7 @@ export function tools(quran: Quran): Tool[] {
     {
       name: "search_quran",
       description:
-        "Find verses containing an Arabic word or phrase (diacritics and hamza shapes are ignored). Returns the count and up to `limit` verses with exact text.",
+        "Find verses containing an Arabic word or phrase, in the mushaf's spelling or today's (diacritics and hamza shapes are ignored). Returns the count and up to `limit` verses with exact text; `closest` when no verse has those words and these have the nearest ones.",
       input: {
         query: { type: "string", description: "Arabic words to find" },
         limit: integer("Most verses to return, 1-30 (10)"),
@@ -143,7 +143,12 @@ export function tools(quran: Quran): Tool[] {
         const q = input.query;
         if (typeof q !== "string" || !q.trim()) throw new ToolError("query must be Arabic text");
         const r = quran.search(q, number(input, "limit", 1, 30, 10));
-        return JSON.stringify({ total: r.total, shown: r.verses.length, verses: r.verses.map(out) });
+        return JSON.stringify({
+          total: r.total,
+          shown: r.verses.length,
+          ...(r.close ? { closest: true } : {}),
+          verses: r.verses.map(out),
+        });
       },
     },
     {

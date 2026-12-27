@@ -13,7 +13,8 @@
 // (POST /android/companion), and the companion starts afresh when it changes. There, llamatop's models (port
 // 9931), and Claude, Codex and opencode through acp-chat's gateway (9932, in Llama Chat): the companion's tools
 // still run here, the gateway handing the agent's calls back. The classical library is read from Hifz there,
-// while it's open (9933, src/server/hifz.ts shareLibrary).
+// while it's open (9933, src/server/hifz.ts shareLibrary), or from another computer: `books` in config.json
+// (POST /android/books).
 
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -49,7 +50,17 @@ const ANSWERING: Record<string, string> = {
   fr: "Rédige une réponse…",
   en: "Writing an answer…",
 };
-const answeringText = ANSWERING[(process.env.LANG ?? "").slice(0, 2)] ?? ANSWERING.en!;
+// and while the player recites
+const RECITING: Record<string, string> = {
+  ar: "التلاوة مستمرة…",
+  fr: "Récitation en cours…",
+  en: "Reciting…",
+};
+const language = (process.env.LANG ?? "").slice(0, 2);
+const answeringText = ANSWERING[language] ?? ANSWERING.en!;
+const recitingText = RECITING[language] ?? RECITING.en!;
+/** Lets the app go once the recitation is over; undefined while there's none. */
+let recited: (() => void) | undefined;
 
 const page = join(APP_DIR, "app", "ui", "dist");
 const mushaf = dataFolder(data, join(APP_DIR, "data", "tanzil"), page);
@@ -64,15 +75,25 @@ if (!mushaf.ready(riwaya)) {
   }
 }
 
-/** The computer the companion and the library are on ("http://pc"), from config.json. */
-function computer(): string | null {
+/** The config as it is now: empty when there's none yet, or it can't be read. */
+function config(): Record<string, unknown> {
   try {
-    const at = (JSON.parse(readFileSync(configFile, "utf8")) as { computer?: unknown }).computer;
-    return typeof at === "string" && at ? at : null;
+    return JSON.parse(readFileSync(configFile, "utf8")) as Record<string, unknown>;
   } catch {
-    return null;
+    return {};
   }
 }
+/** One of the user's computers ("http://pc") as the config names it. */
+const named = (key: "computer" | "books"): string | null => {
+  const at = config()[key];
+  return typeof at === "string" && at ? at : null;
+};
+/** The computer the companion is on, and the library unless `books` names another. */
+const computer = () => named("computer");
+const books = () => named("books");
+/** The config written again with this in it (undefined: taken out); the companion starts afresh on it. */
+const change = (what: { computer?: string; books?: string | undefined }) =>
+  writeFileSync(configFile, `${JSON.stringify({ ...config(), ...what }, null, 2)}\n`);
 
 const node = process.execPath;
 /** An OpenAI-style server on the computer, as an agent of its own (acp-chat's local agent, pointed there). */
@@ -108,7 +129,7 @@ const hifz = await startHifz({
   speech: false,
   // no library here: the computer's, when Hifz is open there
   remoteLibrary: () => {
-    const at = computer();
+    const at = books() ?? computer();
     return at ? `${at}:${LIBRARY_PORT}` : null;
   },
   // a recitation's timings, fetched the first time the player needs them, as on the desktop
@@ -121,14 +142,18 @@ const hifz = await startHifz({
   answering: () => globalThis.nodeapk?.busy?.(answeringText),
   android: {
     computer,
-    setComputer: (url) => {
-      let config: Record<string, unknown> = {};
-      try {
-        config = JSON.parse(readFileSync(configFile, "utf8")) as Record<string, unknown>;
-      } catch {
-        // none yet
+    // the books' own computer kept, unless it's this one
+    setComputer: (url) =>
+      change({ computer: url, books: books() === url ? undefined : (books() ?? undefined) }),
+    books,
+    setBooks: (url) => change({ books: url ?? undefined }),
+    // the same for a recitation: it goes on with the screen off
+    reciting: (on) => {
+      if (on) recited ??= globalThis.nodeapk?.busy?.(recitingText);
+      else {
+        recited?.();
+        recited = undefined;
       }
-      writeFileSync(configFile, `${JSON.stringify({ ...config, computer: url }, null, 2)}\n`);
     },
   },
 });

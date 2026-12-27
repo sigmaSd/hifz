@@ -177,6 +177,52 @@ const integer = (description: string) => ({ type: "integer" as const, descriptio
 const clamp = (value: unknown, min: number, max: number, fallback: number) =>
   Math.max(min, Math.min(max, typeof value === "number" && Number.isInteger(value) ? value : fallback));
 
+/** The tools as an agent is shown them, apart from the library they run on: the phone lists them even while the
+ *  computer with the books is off (app/shamela-tools.ts). */
+const DEFINED = {
+  search: {
+    name: "search",
+    description:
+      "Full-text (BM25) search across Shamela. Use Arabic keywords (several short searches with different wordings work better than one long one). Exact phrases: wrap them in double quotes, e.g. '\"انما الاعمال بالنيات\"'. Optional filters: category (an exact Arabic name from list_categories) or book_id. Returns chunk ids: pass them to `read` for the full passage.",
+    input: {
+      query: { type: "string", description: "Arabic words; quoted phrases match exactly" },
+      category: { type: "string", description: "One of list_categories, e.g. التفسير" },
+      book_id: integer("Only this book (from find_books or an earlier result)"),
+      limit: integer("Results, 1-20 (8)"),
+    },
+    optional: ["category", "book_id", "limit"],
+  },
+  read: {
+    name: "read",
+    description:
+      "Read the full text of a chunk returned by `search`, with neighbouring chunks of the same book for context (before/after: 0-3 each). Chunks are about 512 tokens, overlapping a little.",
+    input: {
+      chunk_id: integer("A chunk id from search"),
+      before: integer("Chunks before it, 0-3 (0)"),
+      after: integer("Chunks after it, 0-3 (1)"),
+    },
+    optional: ["before", "after"],
+  },
+  find_books: {
+    name: "find_books",
+    description:
+      "Find books by (part of) their title or author's name, e.g. 'فتح الباري' or 'ابن تيميه'. Returns book_ids usable as a `search` filter.",
+    input: {
+      query: { type: "string", description: "Words of the title or the author's name" },
+      category: { type: "string", description: "One of list_categories" },
+      limit: integer("Books, 1-50 (15)"),
+    },
+    optional: ["category", "limit"],
+  },
+  list_categories: {
+    name: "list_categories",
+    description:
+      "The Arabic category names usable as the `category` filter (e.g. التفسير, التجويد والقراءات, شروح الحديث, الفقه الحنبلي).",
+    input: {},
+  },
+} satisfies Record<string, Omit<Tool, "run">>;
+export const SHAMELA_DEFINITIONS: Omit<Tool, "run">[] = Object.values(DEFINED);
+
 /** `fts`: bm25_shamela.db; `meta`: meta.db. Both opened read-only. */
 export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
   const books = new Map<number, Book>();
@@ -268,16 +314,7 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
 
   return [
     {
-      name: "search",
-      description:
-        "Full-text (BM25) search across Shamela. Use Arabic keywords (several short searches with different wordings work better than one long one). Exact phrases: wrap them in double quotes, e.g. '\"انما الاعمال بالنيات\"'. Optional filters: category (an exact Arabic name from list_categories) or book_id. Returns chunk ids: pass them to `read` for the full passage.",
-      input: {
-        query: { type: "string", description: "Arabic words; quoted phrases match exactly" },
-        category: { type: "string", description: "One of list_categories, e.g. التفسير" },
-        book_id: integer("Only this book (from find_books or an earlier result)"),
-        limit: integer("Results, 1-20 (8)"),
-      },
-      optional: ["category", "book_id", "limit"],
+      ...DEFINED.search,
       run: ({ query, category, book_id: book, limit: wanted }) => {
         const limit = clamp(wanted, 1, 20, 8);
         const parts = matchTerms(String(query ?? ""));
@@ -324,15 +361,7 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
       },
     },
     {
-      name: "read",
-      description:
-        "Read the full text of a chunk returned by `search`, with neighbouring chunks of the same book for context (before/after: 0-3 each). Chunks are about 512 tokens, overlapping a little.",
-      input: {
-        chunk_id: integer("A chunk id from search"),
-        before: integer("Chunks before it, 0-3 (0)"),
-        after: integer("Chunks after it, 0-3 (1)"),
-      },
-      optional: ["before", "after"],
+      ...DEFINED.read,
       run: ({ chunk_id: id, before: b, after: a }) => {
         const before = clamp(b, 0, 3, 0);
         const after = clamp(a, 0, 3, 1);
@@ -354,15 +383,7 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
       },
     },
     {
-      name: "find_books",
-      description:
-        "Find books by (part of) their title or author's name, e.g. 'فتح الباري' or 'ابن تيميه'. Returns book_ids usable as a `search` filter.",
-      input: {
-        query: { type: "string", description: "Words of the title or the author's name" },
-        category: { type: "string", description: "One of list_categories" },
-        limit: integer("Books, 1-50 (15)"),
-      },
-      optional: ["category", "limit"],
+      ...DEFINED.find_books,
       run: ({ query, category, limit: wanted }) => {
         const words = tokens(String(query ?? ""));
         const hits = [...books.entries()].filter(
@@ -379,10 +400,7 @@ export function shamelaTools(fts: DatabaseSync, meta: DatabaseSync): Tool[] {
       },
     },
     {
-      name: "list_categories",
-      description:
-        "The Arabic category names usable as the `category` filter (e.g. التفسير, التجويد والقراءات, شروح الحديث, الفقه الحنبلي).",
-      input: {},
+      ...DEFINED.list_categories,
       run: () => categories.join("\n"),
     },
   ];

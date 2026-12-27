@@ -74,7 +74,7 @@ export type HifzOptions = {
   /** The library's books for the user's own devices on the tailnet (the Android app reads them there): its
    *  routes only, read-only, on LIBRARY_PORT. Without Tailscale, nothing. */
   shareLibrary?: boolean;
-  /** Where the library is read when there's none here (the Android app's computer). */
+  /** Where the library is read when there's none here (one of the Android app's computers). */
   remoteLibrary?: SiteOptions["remoteLibrary"];
   /** What happened (a config changed…): the terminal, or the desktop app's journal. */
   say?: (line: string) => void;
@@ -317,7 +317,8 @@ export async function startHifz(options: HifzOptions): Promise<Hifz> {
     port,
     chat: (request) => current.chat.handle(request),
     library: () => current.books,
-    setup,
+    // not on the phone: it has no room for the books, and reads one of the computers'
+    ...(options.android ? {} : { setup }),
     themes,
     ...(options.prepare ? { prepare: options.prepare } : {}),
     ...(options.desktop ? { desktop: options.desktop } : {}),

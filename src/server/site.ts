@@ -73,6 +73,11 @@ export type Android = {
   /** "http://pc", or null before it's set. */
   computer(): string | null;
   setComputer(url: string): void;
+  /** Another computer the library is on ("http://laptop"); null: the companion's. */
+  books(): string | null;
+  setBooks(url: string | null): void;
+  /** A recitation started, or is over: the app keeps running meanwhile, with a notification. */
+  reciting(on: boolean): void;
 };
 
 /** The computer the reader typed ("pc", "pc.tailnet.ts.net", "http://pc"), as "http://pc"; null when it isn't
@@ -117,6 +122,16 @@ async function fromRemote(address: string): Promise<Response> {
       { error: "The computer's library is out of reach." },
       { status: 502, headers: HEADERS },
     );
+  }
+}
+
+/** Whether Hifz at `address` (its library's port) shares a library: "none" when it's open without one. */
+async function sharesLibrary(address: string): Promise<"yes" | "none" | "unreachable"> {
+  try {
+    const answer = await fetch(`${address}/library/shelves`, { signal: AbortSignal.timeout(6000) });
+    return answer.ok ? "yes" : answer.status === 503 ? "none" : "unreachable";
+  } catch {
+    return "unreachable";
   }
 }
 
@@ -190,6 +205,8 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
 
     // the classical library's setup (src/library-setup.ts): its state, start, stop, another folder
     const setup = options.setup;
+    // none here (the phone's books are a computer's): not asked of the computer either
+    if (url.pathname.startsWith("/library/setup") && !setup) return text(404, "No setup here.");
     if (url.pathname.startsWith("/library/setup") && setup) {
       if (url.pathname === "/library/setup" && request.method === "GET")
         return Response.json(
@@ -212,7 +229,8 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
     // the Android app's computer: which, and a new one, kept once llamatop or acp-chat's gateway answers there
     const android = options.android;
     if (url.pathname === "/android/companion" && android) {
-      if (request.method === "GET") return Response.json({ url: android.computer() }, { headers: HEADERS });
+      if (request.method === "GET")
+        return Response.json({ url: android.computer(), books: android.books() }, { headers: HEADERS });
       if (request.method === "POST") {
         const { address } = (await request.json().catch(() => ({}))) as { address?: unknown };
         const at = typeof address === "string" ? computerAddress(address) : null;
@@ -226,6 +244,31 @@ export function site(options: SiteOptions): (request: Request) => Promise<Respon
         android.setComputer(at);
         return Response.json({ url: at, llamatop, gateway }, { headers: HEADERS });
       }
+    }
+
+    // the computer its books are on, when that's another one: kept once Hifz there shares a library; none typed,
+    // the companion's again
+    if (url.pathname === "/android/books" && android && request.method === "POST") {
+      const { address } = (await request.json().catch(() => ({}))) as { address?: unknown };
+      if (typeof address === "string" && !address.trim()) {
+        android.setBooks(null);
+        return Response.json({ books: null }, { headers: HEADERS });
+      }
+      const at = typeof address === "string" ? computerAddress(address) : null;
+      if (!at) return Response.json({ error: "address" }, { status: 400, headers: HEADERS });
+      const shared = await sharesLibrary(`${at}:${LIBRARY_PORT}`);
+      if (shared !== "yes")
+        return Response.json({ error: shared, url: at }, { status: 502, headers: HEADERS });
+      const books = at === android.computer() ? null : at;
+      android.setBooks(books);
+      return Response.json({ books }, { headers: HEADERS });
+    }
+
+    // a recitation started, or is over: the app keeps running meanwhile
+    if (url.pathname === "/android/reciting" && android && request.method === "POST") {
+      const { on } = (await request.json().catch(() => ({}))) as { on?: unknown };
+      android.reciting(on === true);
+      return new Response(null, { status: 204, headers: HEADERS });
     }
 
     // recitations kept for offline: which, more of them, fewer, and their audio

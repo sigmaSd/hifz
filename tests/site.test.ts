@@ -4,7 +4,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, expect, test } from "vite-plus/test";
+import { afterAll, expect, test, vi } from "vite-plus/test";
 import type { Library } from "../src/library.ts";
 import { site } from "../src/server/site.ts";
 
@@ -234,4 +234,100 @@ test("site: the riwaya read, and another chosen", async () => {
   expect(refused.status).toBe(502);
   expect(await refused.json()).toEqual({ error: "No riwaya warsh" });
   expect((await post({})).status).toBe(400);
+});
+
+test("site: the Android app's books from another computer, kept once Hifz there shares a library", async () => {
+  let computer: string | null = "http://pc";
+  let books: string | null = null;
+  const phone = site({
+    folder: join(folder, "page"),
+    token,
+    port: 8787,
+    chat: async () => null,
+    android: {
+      computer: () => computer,
+      setComputer: (url) => (computer = url),
+      books: () => books,
+      setBooks: (url) => (books = url),
+      reciting: () => {},
+    },
+    remoteLibrary: () => `${books ?? computer}:9933`,
+  });
+  const ask = (path: string, address?: string) =>
+    phone(
+      new Request(`http://127.0.0.1:8787${path}`, {
+        ...(address === undefined ? {} : { method: "POST", body: JSON.stringify({ address }) }),
+        headers: { host: "127.0.0.1:8787", cookie: `hifz-token=${token}` },
+      }),
+    );
+  // laptop: Hifz with its library; pc: Hifz without one; anything else: nothing there
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => {
+    asked.push(url);
+    if (url.startsWith("http://laptop:9933/")) return Response.json([{ name: "shelf" }]);
+    if (url.startsWith("http://pc:9933/")) return Response.json({ error: "none" }, { status: 503 });
+    throw new TypeError("fetch failed");
+  });
+  try {
+    expect(await (await ask("/android/companion")).json()).toEqual({ url: "http://pc", books: null });
+    expect((await ask("/library/shelves")).status).toBe(503);
+
+    const off = await ask("/android/books", "tablet");
+    expect([off.status, await off.json()]).toEqual([502, { error: "unreachable", url: "http://tablet" }]);
+    const none = await ask("/android/books", "pc");
+    expect([none.status, await none.json()]).toEqual([502, { error: "none", url: "http://pc" }]);
+    expect((await ask("/android/books", "http://")).status).toBe(400);
+    expect(books).toBe(null);
+
+    expect(await (await ask("/android/books", " laptop ")).json()).toEqual({ books: "http://laptop" });
+    expect(await (await ask("/android/companion")).json()).toEqual({
+      url: "http://pc",
+      books: "http://laptop",
+    });
+    // read there from now on, with nothing started again
+    expect(await (await ask("/library/shelves")).json()).toEqual([{ name: "shelf" }]);
+    expect(asked.at(-1)).toBe("http://laptop:9933/library/shelves");
+
+    // the phone sets no library up, and doesn't ask the computer for that
+    const before404 = asked.length;
+    expect([(await ask("/library/setup")).status, asked.length]).toEqual([404, before404]);
+
+    // the companion's own computer isn't another one, and an empty box goes back to it, asking nobody
+    computer = "http://laptop";
+    expect(await (await ask("/android/books", "laptop")).json()).toEqual({ books: null });
+    books = "http://pc";
+    const before = asked.length;
+    expect(await (await ask("/android/books", "")).json()).toEqual({ books: null });
+    expect([books, asked.length]).toEqual([null, before]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("site: the Android app is told when a recitation starts and is over", async () => {
+  const said: boolean[] = [];
+  const phone = site({
+    folder: join(folder, "page"),
+    token,
+    port: 8787,
+    chat: async () => null,
+    android: {
+      computer: () => null,
+      setComputer: () => {},
+      books: () => null,
+      setBooks: () => {},
+      reciting: (on) => said.push(on),
+    },
+  });
+  for (const on of [true, false]) {
+    const response = await phone(
+      new Request("http://127.0.0.1:8787/android/reciting", {
+        method: "POST",
+        body: JSON.stringify({ on }),
+        headers: { host: "127.0.0.1:8787", cookie: `hifz-token=${token}` },
+      }),
+    );
+    expect(response.status).toBe(204);
+  }
+  expect(said).toEqual([true, false]);
 });

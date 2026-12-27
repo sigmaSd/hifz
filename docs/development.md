@@ -49,8 +49,8 @@ are checked against its own riwaya), the reciters (each one a riwaya's) and thei
 "استماع" (listen) opens the player: a known reciter in the riwaya read (in Qalun 'an Nafi': Mahmoud Khalil
 al-Husary, Ali al-Hudhaifi, or ad-Dokali Muhammad al-Alim; in Hafs 'an Asim: al-Husary, Muhammad Siddiq
 al-Minshawi, Abdul Basit Abdus Samad or Mishary al-Afasy), from the selected verse or the page's first, verse
-after verse. The verse being read is shown in the mushaf, the page turns as it goes, and it can repeat one
-verse or the page. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found
+after verse. The verse being read is underlined in the mushaf, the page turns as it goes, and it can repeat one
+verse, each verse three times, the page or the sura. The verse timings come from [mp3quran.net](https://www.mp3quran.net) (the only source found
 with Qalun recordings timed in its own numbering) and are checked against the riwaya's mushaf, sura by sura
 (al-Hudhaifi's and ash-Shuraim's Hafs recordings are timed with a verse missing: refused): the desktop app
 fetches a reciter's the first time it plays them (`pnpm start` fetches them all once, `pnpm recitations`
@@ -136,9 +136,9 @@ and doesn't redistribute it: the setup downloads it from the dataset when you as
 | --- | --- |
 | `src/riwayat.ts` | The riwayat, as data: each one's package from the Complex, its verse count, its juz' starts, its reciters, what the companion is told of it. Another riwaya is another entry |
 | `data/kfgqpc/` | The mushafs: the King Fahd Complex's package for each riwaya, 3.0 (`qalun-3.0.zip`, `hafs-3.0.zip`, from its site, checked against the SHA-256 its download page gives): its font, and a Word file with the whole text laid out page by page, line by line, as its Madinah mushaf is printed. Fetched by `tools/fetch-mushaf.ts` (not committed: the Complex reserves its rights and grants free use; `tools/fetch-qalun.ts`, the name F-Droid's recipe runs, does the same) |
-| `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, the Hafs juz' starts, and a reference to compare the texts against |
+| `data/tanzil/` | [Tanzil](https://tanzil.net)'s Hafs text and metadata (CC BY 3.0): the sura names, the Hafs juz' starts, a reference to compare the texts against, and the words in today's spelling, for the search (`src/today.ts` gives each riwaya's verses theirs) |
 | `tools/build-data.ts` | Turns them into `app/ui/public/quran/<riwaya>.json` and puts each font beside it, `fonts/<riwaya>.ttf` (generated) |
-| `src/quran.ts` | Pages, references, search (diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
+| `src/quran.ts` | Pages, references, search (today's spelling or the mushaf's, diacritics ignored), similar verses (shared word pairs and the longest common phrase) |
 | `src/recite.ts` | The verse being recited, from what the speech model heard so far: aligned against the whole mushaf, words heard wrong tolerated |
 | `src/companion.ts` | The companion's instructions and tools, on the verified text |
 | `src/quotes.ts` | Checks the Arabic in its answers against the verified text |
