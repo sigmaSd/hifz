@@ -26,7 +26,7 @@ peerDependencyRules:
   allowedVersions:
     vite: "*"
 minimumReleaseAgeExclude:
-  - "@tilawa/core@3.0.0" # this version alone, for 0.6.0, a few hours early (2026-12-27); drop it with the next one
+  - "@tilawa/core@3.1.0" # this version alone, the day it came out (2026-12-29); drop it with the next one
   - "@sigmasd/tailnet" # our own (github.com/sigmaSd/tailnet), released by its own CI
   - "@sigmasd/acp-chat" # our own, released with hifz in mind
   - vite-plus

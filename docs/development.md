@@ -95,7 +95,7 @@ side when the page's data is built, 77,426 words in pairs, 5 places where one ha
 Qalun's verses. Only the words are judged, not Qalun's rules. Where Qalun says a word otherwise (469 words), only leaving it
 out is told: said Hafs's way it isn't marked; of 22 short ones whose hamza Qalun eases (أن، إذ) nothing is told. Measured
 (2026-12-27): an hour of three reciters in Qalun, 318 verses all followed, one word marked wrongly; with mistakes made by cutting them, words left out,
-64 of 64 found; changed, 45 of 64; added, 23 of 32; by a made-up voice, the differing
+64 of 64 found; changed, 51 of 64; added, 24 of 32 (with Tilawa 3.1.0, 2026-12-29); by a made-up voice, the differing
 words said Qalun's way, none marked, and the plural mim said long and wahwa, 1 mark in 499 passages. Of 53 verses searched for by voice, 50 found.
 
 A recitation is never sent off the device: in a build without Tilawa's models there's no Recite, and no microphone in the

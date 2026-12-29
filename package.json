@@ -1,6 +1,6 @@
 {
   "name": "hifz",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "A Quran reader for memorizing (hifz), with a study companion (Claude, Codex or opencode, on your own subscription) that can open, read and compare verses.",
   "homepage": "https://github.com/sigmaSd/hifz",
@@ -27,7 +27,7 @@
     "@fontsource/amiri-quran": "^5.3.1",
     "@sigmasd/acp-chat": "^0.7.5",
     "@sigmasd/tailnet": "^0.1.0",
-    "@tilawa/core": "3.0.0",
+    "@tilawa/core": "3.1.0",
     "electron-updater": "6.8.11",
     "hyparquet": "^1.35.3",
     "onnxruntime-web": "1.30.0",
@@ -60,7 +60,7 @@
       "app/ui/dist",
       "data/tanzil"
     ],
-    "versionCode": 600
+    "versionCode": 601
   },
   "productName": "Hifz"
 }
