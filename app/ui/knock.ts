@@ -2,7 +2,8 @@
 // looking at the page isn't needed to know. Made here rather than kept as a file: a tone that falls and dies away
 // in 0.16 s. Short and low on purpose, the microphone hears it too. Turned off in the settings (app/ui/settings.ts).
 
-const KEY = "hifz-knock";
+import { Switch } from "./switch.ts";
+
 /** One knock for the mistakes told within this long, in ms: verses skipped are told in two or three times. */
 const TOGETHER_MS = 2500;
 const SECONDS = 0.16;
@@ -12,23 +13,18 @@ export class Knock {
   #context: AudioContext | null = null;
   #sound: AudioBuffer | null = null;
   #last = -Infinity;
-  #on = saved();
+  #switch = new Switch("hifz-knock");
 
   get on(): boolean {
-    return this.#on;
+    return this.#switch.on;
   }
   set on(on: boolean) {
-    this.#on = on;
-    try {
-      localStorage.setItem(KEY, on ? "on" : "off");
-    } catch {
-      // storage blocked: this visit only
-    }
+    this.#switch.on = on;
   }
 
   /** Gets it ready to be heard at once: from a press, browsers want one before any sound. */
   ready(): void {
-    if (!this.#on) return;
+    if (!this.on) return;
     if (!this.#context) {
       this.#context = new AudioContext();
       this.#sound = made(this.#context);
@@ -43,21 +39,13 @@ export class Knock {
   }
 
   play(): void {
-    if (!this.#on || performance.now() - this.#last < TOGETHER_MS) return;
+    if (!this.on || performance.now() - this.#last < TOGETHER_MS) return;
     this.#last = performance.now();
     this.ready();
     const knock = this.#context!.createBufferSource();
     knock.buffer = this.#sound;
     knock.connect(this.#context!.destination);
     knock.start();
-  }
-}
-
-function saved(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== "off";
-  } catch {
-    return true;
   }
 }
 

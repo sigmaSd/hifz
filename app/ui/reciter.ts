@@ -3,16 +3,18 @@
 // nothing), each verse is shown once it's recited, or passed over: one left out is shown too, marked. This
 // device listens by itself (app/ui/tilawa.ts), and the recitation is never sent anywhere: where it can't, there's no
 // reciting. Tilawa hears each word, and tells those left out, changed or added: they're marked on the page and
-// counted in the row, until recited again, right this time (src/marks.ts).
+// counted in the row, until recited again, right this time (src/marks.ts). Those it isn't sure of are marked more
+// lightly, as words to check, with no knock (off in the settings: app/ui/settings.ts).
 
 import type { Quran } from "../../src/quran.ts";
-import { type Attempt, Marks } from "../../src/marks.ts";
+import { type Attempt, Marks, type Mistake } from "../../src/marks.ts";
 import { wordsIn } from "../../src/trail.ts";
 import type { Knock } from "./knock.ts";
 import { Along } from "./along.ts";
 import { num, suraName, t } from "./i18n.ts";
 import { icon } from "./icons.ts";
-import type { MushafReader } from "./reader.ts";
+import type { Marked, MushafReader } from "./reader.ts";
+import type { Switch } from "./switch.ts";
 import { type Hearing, type TilawaListener, VOICE as AS_IT_IS, type Word } from "./tilawa.ts";
 import { Pause } from "../../src/pause.ts";
 import { showVoice } from "./voice.ts";
@@ -60,11 +62,17 @@ export class Reciter {
   #tilawa: TilawaListener | null = null;
   /** Heard when a mistake is marked. */
   #knock: Knock;
+  /** Whether the words Tilawa isn't sure of are marked too. */
+  #doubts: Switch;
   /** What was recited wrong; the row's count, and the one it showed last. */
   #marks: Marks;
   #count: HTMLButtonElement;
   #shown = -1;
+  /** What it said of a word to check. */
+  #check = "";
   #drawn = "";
+  /** The mistakes heard already, with a knock. */
+  #told = new Set<string>();
   /** The verse last heard, and those recited: shown in a test. */
   #last: number | null = null;
   #recited = new Set<number>();
@@ -81,6 +89,7 @@ export class Reciter {
     toggle: HTMLButtonElement,
     tilawa: Promise<TilawaListener | null>,
     knock: Knock,
+    doubts: Switch,
     opened: () => void,
   ) {
     this.#quran = quran;
@@ -92,6 +101,12 @@ export class Reciter {
     this.#row = row;
     this.#toggle = toggle;
     this.#knock = knock;
+    this.#doubts = doubts;
+    doubts.changed = () => {
+      this.#shown = -1;
+      if (this.#check && this.#status.textContent === this.#check) this.#say("");
+      this.#marked();
+    };
     this.#opened = opened;
     this.#button = document.createElement("button");
     this.#button.type = "button";
@@ -301,8 +316,8 @@ export class Reciter {
         const begun = (run.word - 1) * 2 < this.#words(run.verse).length;
         this.#came(place, begun ? run.verse : run.verse + 1);
       },
-      mistake: (id, kind, word) => {
-        heard.mistake(id, { ...at(word), kind });
+      mistake: (id, kind, word, unsure) => {
+        heard.mistake(id, { ...at(word), kind, unsure });
         this.#marked();
       },
       withdrawn: (id) => {
@@ -330,34 +345,41 @@ export class Reciter {
     return wordsIn(this.#quran.data.uthmani[verse]);
   }
 
-  /** The mistakes on the page, and how many there are. */
-  #marked(): void {
-    const mistakes = this.#marks.list();
-    const now = mistakes.map(({ verse, word }) => `${verse}:${word}`).join(" ");
-    if (now === this.#drawn) return; // told several times a second
-    const before = new Set(this.#drawn.split(" "));
-    this.#drawn = now;
-    // one more, not one taken away; those told once it's stopped are only marked
-    if (this.#session && now.split(" ").some((mark) => mark && !before.has(mark))) this.#knock.play();
-    const marks = new Map<number, Set<number> | "all">();
-    for (const { verse, word } of mistakes) {
-      const words = marks.get(verse) ?? new Set<number>();
-      if (word === null) marks.set(verse, "all");
-      else if (words !== "all") marks.set(verse, words.add(word));
-    }
-    this.#count.hidden = mistakes.length === 0;
-    this.#count.textContent = t("reciteMistakes", { n: mistakes.length }).replace(/\d+/g, (d) =>
-      num(Number(d)),
-    );
-    this.#reader.setMarks(marks);
+  /** The mistakes to show: with the words to check, or not. */
+  #list(): Mistake[] {
+    return this.#marks.list().filter((m) => !m.unsure || this.#doubts.on);
   }
 
-  /** The next mistake: its verse selected on its page, and what was heard. */
+  /** The mistakes on the page, and how many there are. */
+  #marked(): void {
+    const all = this.#list();
+    const mistakes = all.filter((m) => !m.unsure);
+    const now = all.map(({ verse, word, unsure }) => `${verse}:${word}${unsure ? "?" : ""}`).join(" ");
+    if (now === this.#drawn) return; // told several times a second
+    this.#drawn = now;
+    // one more, not one taken away, nor one to check; those told once it's stopped are only marked
+    const before = this.#told;
+    this.#told = new Set(mistakes.map(({ verse, word }) => `${verse}:${word}`));
+    if (this.#session && [...this.#told].some((mark) => !before.has(mark))) this.#knock.play();
+    const [n, doubts] = [mistakes.length, all.length - mistakes.length];
+    const counted = (check: "reciteDoubts" | "reciteDoubtsShort") =>
+      [n && t("reciteMistakes", { n }), doubts && t(check, { n: doubts })]
+        .filter(Boolean)
+        .join(" · ")
+        .replace(/\d+/g, (d) => num(Number(d)));
+    this.#count.hidden = all.length === 0;
+    this.#count.classList.toggle("unsure", n === 0);
+    this.#count.textContent = counted(n ? "reciteDoubtsShort" : "reciteDoubts");
+    this.#count.setAttribute("aria-label", counted("reciteDoubts"));
+    this.#reader.setMarks(byVerse(mistakes), byVerse(all.filter((m) => m.unsure)));
+  }
+
+  /** The next mistake, or word to check: its verse selected on its page, and what was heard. */
   #next(): void {
-    const mistakes = this.#marks.list();
+    const mistakes = this.#list();
     if (!mistakes.length) return;
     this.#shown = (this.#shown + 1) % mistakes.length;
-    const { verse, word, kind } = mistakes[this.#shown];
+    const { verse, word, kind, unsure } = mistakes[this.#shown];
     const { aya } = this.#quran.ref(verse);
     const page = this.#quran.pageAt(verse, word === null ? 0 : this.#words(verse)[word - 1]);
     if (page !== this.#reader.page) this.#reader.goPage(page);
@@ -365,7 +387,8 @@ export class Reciter {
     if (word === null) return this.#say(t("mistakeSkipped", { verse: num(aya) }));
     const text = this.#quran.data.uthmani[verse];
     const said = { word: text.split(" ")[wordsIn(text)[word - 1]] };
-    if (kind === "wrong_word") this.#say(t("mistakeWrong", said));
+    if (unsure) this.#say((this.#check = t(kind === "skipped_passage" ? "checkFrom" : "checkWord", said)));
+    else if (kind === "wrong_word") this.#say(t("mistakeWrong", said));
     else if (kind === "added_word") this.#say(t("mistakeAdded", said));
     else this.#say(t("mistakeOmitted", said));
   }
@@ -417,4 +440,15 @@ export class Reciter {
     this.#reader.reveal(this.#recited, again);
     this.#draw();
   }
+}
+
+/** The words to mark in each verse, or all of one skipped. */
+function byVerse(mistakes: Mistake[]): Marked {
+  const marks = new Map<number, Set<number> | "all">();
+  for (const { verse, word } of mistakes) {
+    const words = marks.get(verse) ?? new Set<number>();
+    if (word === null) marks.set(verse, "all");
+    else if (words !== "all") marks.set(verse, words.add(word));
+  }
+  return marks;
 }

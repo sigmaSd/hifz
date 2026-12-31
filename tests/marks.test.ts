@@ -64,6 +64,48 @@ test("marks: after a pause, only what is recited again loses its marks", () => {
   expect(told(marks)).toEqual(["1:2", "6:2"]);
 });
 
+test("marks: a word to check is told as such, until it's known to be wrong or said right", () => {
+  const marks = start();
+  const attempt = marks.begin(0);
+  const unsure = () => marks.list().map((m) => [m.verse, m.word, m.unsure]);
+  recite(attempt, 0, 3);
+  attempt.mistake("a", { verse: 3, word: 2, kind: "wrong_word", unsure: true });
+  attempt.mistake("b", { verse: 2, word: 2, kind: "wrong_word", unsure: true });
+  expect(unsure()).toEqual([
+    [2, 2, true],
+    [3, 2, true],
+  ]);
+  // another mistake at the same word, sure: one mark, not two
+  heard(attempt, "c", 3, 2, "wrong_word");
+  expect(unsure()).toEqual([
+    [2, 2, true],
+    [3, 2, false],
+  ]);
+  // and told twice, it's one to check
+  attempt.mistake("d", { verse: 2, word: 2, kind: "added_word", unsure: true });
+  expect(unsure()).toHaveLength(2);
+  recite(attempt, 2, 4);
+  expect(unsure()).toEqual([]);
+});
+
+test("marks: no word to check before the first one heard, nor where no place was", () => {
+  const marks = start();
+  const lost = marks.begin(1);
+  lost.mistake("a", { verse: 1, word: 2, kind: "added_word", unsure: true });
+  expect(told(marks)).toEqual([]);
+  // they began in the middle of the verse
+  lost.came({ verse: 1, word: 4, from: { verse: 1, word: 3 }, at: (clock += 1000) });
+  lost.mistake("b", { verse: 1, word: 1, kind: "skipped_passage", unsure: true });
+  expect(told(marks)).toEqual([]);
+  lost.mistake("c", { verse: 1, word: 3, kind: "wrong_word", unsure: true });
+  expect(told(marks)).toEqual(["1:3"]);
+  // waiting for the place, and there
+  const next = marks.begin(5);
+  next.mistake("a", { verse: 5, word: 2, kind: "wrong_word", unsure: true });
+  next.came({ verse: 5, word: 3, from: { verse: 5, word: 1 }, at: (clock += 1000) });
+  expect(told(marks)).toEqual(["1:3", "5:2"]);
+});
+
 test("marks: nothing comes once they're cleared, however late it's told", () => {
   const marks = start();
   const attempt = marks.begin(0);

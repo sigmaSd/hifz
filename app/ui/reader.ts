@@ -41,6 +41,9 @@ function words(list: string[]): (string | Node)[] {
   });
 }
 
+/** Words to mark, by verse: from 1, or all of it. */
+export type Marked = ReadonlyMap<number, ReadonlySet<number> | "all">;
+
 const remember = (riwaya: Riwaya, page: number) => {
   try {
     localStorage.setItem(keyOf(riwaya), String(page));
@@ -75,7 +78,9 @@ export class MushafReader {
   /** Verses got wrong in a test (the study panel's mistakes): their numbers are marked. */
   #slips = new Set<number>();
   /** The words recited wrong, by verse: from 1, or all of a verse skipped (setMarks). */
-  #marks: ReadonlyMap<number, ReadonlySet<number> | "all"> = new Map();
+  #marks: Marked = new Map();
+  /** Those to check: something was heard there, too unclear to tell. */
+  #doubts: Marked = new Map();
   #playing: number | null = null;
   /** How much of it was recited, and the line that was last brought into view (at). */
   #share = 0;
@@ -265,9 +270,11 @@ export class MushafReader {
     this.#render();
   }
 
-  /** The words the reader got wrong while reciting (app/ui/reciter.ts), marked on the page. */
-  setMarks(marks: ReadonlyMap<number, ReadonlySet<number> | "all">) {
+  /** The words the reader got wrong while reciting (app/ui/reciter.ts), marked on the page, and those to check, more
+   *  lightly. */
+  setMarks(marks: Marked, doubts: Marked) {
     this.#marks = marks;
+    this.#doubts = doubts;
     this.drawMarks();
   }
 
@@ -276,17 +283,22 @@ export class MushafReader {
    *  are (app/ui/fit.ts). A word covered in a test isn't marked: the mark would show it. */
   drawMarks() {
     if (!("highlights" in CSS)) return;
+    this.#highlight("mistake", this.#marks);
+    this.#highlight("doubt", this.#doubts);
+  }
+
+  #highlight(name: string, marks: Marked) {
     const ranges: Range[] = [];
-    if (this.#marks.size)
+    if (marks.size)
       for (const { el } of this.#pages.values())
         for (const part of el.querySelectorAll<HTMLElement>(".v")) {
           const verse = Number(part.dataset.i);
           const revealed = part.classList.contains("revealed");
-          const marked = this.#marks.get(verse);
+          const marked = marks.get(verse);
           if (marked) ranges.push(...this.#wordRanges(part, marked, revealed));
         }
-    if (ranges.length) CSS.highlights.set("mistake", new Highlight(...ranges));
-    else CSS.highlights.delete("mistake");
+    if (ranges.length) CSS.highlights.set(name, new Highlight(...ranges));
+    else CSS.highlights.delete(name);
   }
 
   /** Where the marked words are in a verse's part on a line; those under its cover too, or not. */

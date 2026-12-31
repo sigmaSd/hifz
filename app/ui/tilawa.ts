@@ -25,7 +25,7 @@ export type FromTilawa =
   | { ready: true }
   | { take: number; at: number; word: Word; from: Word }
   | { take: number; places: Span[]; sure: boolean }
-  | { take: number; mistake: string; kind: Kind; word: Word }
+  | { take: number; mistake: string; kind: Kind; word: Word; unsure: boolean }
   | { take: number; withdrawn: string }
   /** This much more sound is heard, in ms. */
   | { take: number; heard: number }
@@ -49,8 +49,9 @@ export interface Finding extends Heard {
 export interface Hearing extends Heard {
   /** The last word heard, the first of the run it's in (a jump starts another), and when (ms). */
   place(word: Word, from: Word, at: number): void;
-  /** A mistake, and one taken back (told by `id`): both may come a little after the recitation is stopped. */
-  mistake(id: string, kind: Kind, word: Word): void;
+  /** A mistake (`unsure`: something was heard there, too unclear to tell), and one taken back (told by `id`): both may
+   *  come a little after the recitation is stopped. */
+  mistake(id: string, kind: Kind, word: Word, unsure: boolean): void;
   withdrawn(id: string): void;
 }
 
@@ -277,7 +278,7 @@ export class TilawaListener {
       );
     else if ("mistake" in data) {
       const word = this.#words ? this.#words.mistake(data.kind, data.word) : data.word;
-      if (word) this.#hearing?.mistake(data.mistake, data.kind, word);
+      if (word) this.#hearing?.mistake(data.mistake, data.kind, word, data.unsure);
     } else if ("withdrawn" in data) this.#hearing?.withdrawn(data.withdrawn);
     else this.#hearing?.place(this.#own(data.word), this.#own(data.from), data.at);
   }

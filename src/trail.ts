@@ -63,6 +63,19 @@ export class Trail {
     return { skipped: [], back: after(place, last) > 0 && far ? place : null };
   }
 
+  /** Whether most of a place's verse was recited before the run it's in: begun again, then left for the next one, that
+   *  verse isn't skipped. */
+  #saidBefore({ verse, from: again }: Heard): boolean {
+    const half = this.#words(verse) / 2;
+    return this.#places.some(
+      ({ from, ...p }) =>
+        after(from, again) !== 0 &&
+        p.verse === verse &&
+        p.word >= half &&
+        (from.verse < verse || from.word - 1 < half),
+    );
+  }
+
   /** What a word takes the reader, in ms: the middle one of the times between those heard one after the other
    *  (the pauses at the verses' ends don't count); null when too few were heard. */
   #pace(): number | null {
@@ -93,9 +106,10 @@ export class Trail {
     const left = this.#places.findLast((p) => p !== place && p.at <= began) ?? this.#places[0];
     if (this.#sura(left.verse) !== this.#sura(from.verse)) return [];
     // the verses told word by word to their end were recited, whatever the time says: it's only an estimate
-    const told = last.word >= this.#words(last.verse) ? last.verse : last.verse - 1;
+    const said = this.#saidBefore(last);
+    const told = said || last.word >= this.#words(last.verse) ? last.verse : last.verse - 1;
     // but the verse barely begun: its first word was expected, more than heard
-    const barely = last.word * 2 < this.#words(last.verse);
+    const barely = !said && last.word * 2 < this.#words(last.verse);
     const verses: number[] = [];
     let words = 0;
     for (

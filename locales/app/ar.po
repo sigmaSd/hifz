@@ -110,6 +110,11 @@ msgctxt "mistakeSound"
 msgid "A knock at each mistake while reciting"
 msgstr "نقرة عند كل خطأ أثناء القراءة"
 
+#. In the settings menu, on or off: words that may have been said wrong get a dotted line while reciting
+msgctxt "doubtsMarked"
+msgid "A dotted line under words to check while reciting"
+msgstr "خط منقّط تحت الكلمات التي تحتاج إلى مراجعة"
+
 msgctxt "play"
 msgid "Play"
 msgstr "تشغيل"
@@ -358,6 +363,16 @@ msgstr[3] "{n} أخطاء"
 msgstr[4] "{n} خطأً"
 msgstr[5] "{n} خطأ"
 
+#. While reciting: how many words may have been said wrong, too unclear to tell; {n} is a number
+msgctxt "reciteDoubts"
+msgid "{n} to check"
+msgstr "للمراجعة: {n}"
+
+#. The same as just before, as short as can be: beside the number of mistakes, on a phone
+msgctxt "reciteDoubtsShort"
+msgid "{n}?"
+msgstr "{n}؟"
+
 msgctxt "reciteMistakesTitle"
 msgid "Show the next one. It can be misheard: check the page"
 msgstr "أظهر التالي. قد يخطئ السمع: راجع الصفحة"
@@ -381,6 +396,16 @@ msgstr "زيدت كلمة قرب: {word}"
 msgctxt "mistakeSkipped"
 msgid "Skipped: verse {verse}"
 msgstr "متروكة: الآية {verse}"
+
+#. {word} is a word of the Quran that may have been said wrong: too unclear to tell
+msgctxt "checkWord"
+msgid "Check this word: {word}"
+msgstr "راجع هذه الكلمة: {word}"
+
+#. {word} is a word of the Quran: some words from it on may have been left out, too unclear to tell
+msgctxt "checkFrom"
+msgid "Check from this word on: {word}"
+msgstr "راجع من هذه الكلمة: {word}"
 
 #. On a phone, in the menu of a verse held under the finger: copies the verse
 msgctxt "copyVerse"

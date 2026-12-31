@@ -37,8 +37,8 @@ function found(take: number, event: EngineEvent): void {
  *  has its mark taken away (./reciter.ts). As sure as waiting, and more are found (docs/development.md). */
 const AT_ONCE: SessionPolicy = { confirm: { after: "next-word" }, confirmOmission: { afterWords: 1 } };
 
-/** What it says, as the page wants it: the place once it's sure, and the mistakes once they're confirmed (one only
- *  suspected is as often as not taken back). */
+/** What it says, as the page wants it: the place once it's sure, and the mistakes once it has judged them: confirmed,
+ *  or too unclear to tell (one only suspected is as often as not taken back). */
 function heard(take: number, event: EngineEvent, before: number, nth: number): void {
   if (event.type === "position") {
     const [first] = event.observed;
@@ -47,9 +47,10 @@ function heard(take: number, event: EngineEvent, before: number, nth: number): v
   } else if (event.type === "checker") {
     // each session numbers its own from the start
     const id = `${nth} ${event.id}`;
-    if (event.state === "confirmed")
-      tell({ take, mistake: id, kind: event.errorClass as Kind, word: event.location });
-    else if (event.state !== "suspected") tell({ take, withdrawn: id });
+    if (event.state === "confirmed" || event.state === "uncertain") {
+      const unsure = event.state === "uncertain";
+      tell({ take, mistake: id, kind: event.errorClass as Kind, word: event.location, unsure });
+    } else if (event.state !== "suspected") tell({ take, withdrawn: id });
   }
 }
 

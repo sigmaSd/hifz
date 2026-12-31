@@ -1,0 +1,3 @@
+• Reciting (قراءة): a word Hifz isn't sure you said right now gets a dotted line, for you to check. Turn it off in the settings.
+• Fixed: a verse recited, begun again and left for the next one was marked as skipped.
+• The row under the page keeps to one line, and the settings scroll on a phone held sideways.

@@ -65,6 +65,29 @@ test("trail: verses left out after a stop, no word of them told", () => {
   expect(trail.came(next).skipped).toEqual([5, 6]);
 });
 
+test("trail: a verse said, begun again and left for the next one isn't left out", () => {
+  const trail = new Trail(
+    () => 6,
+    () => 67,
+  );
+  const skipped: number[] = [];
+  let at = 0;
+  const say = (verse: number, words: number[], from: number) => {
+    for (const word of words)
+      skipped.push(...trail.came({ verse, word, from: { verse: from, word: 1 }, at: (at += 1000) }).skipped);
+  };
+  say(1, [1, 2, 3, 4, 5, 6], 1);
+  say(2, [1, 2, 3, 4, 5], 1); // its last word said wrong: not told
+  say(2, [1, 2], 2);
+  say(3, [2, 3, 4, 5, 6], 3);
+  expect(skipped).toEqual([]);
+  // but one only begun, both times, is
+  say(4, [1], 3);
+  say(4, [1], 4);
+  say(5, [2, 3, 4], 5);
+  expect(skipped).toEqual([4]);
+});
+
 test("trail: a passage recited but not heard isn't left out", () => {
   // the words of 5, 6 and 7 take eight seconds
   expect(recite({ from: 0, to: 4 }, { from: 8, to: 10, pause: 8000 })).toEqual([]);

@@ -12,7 +12,7 @@ away.
 ## What it does
 
 - **Recite, and see your mistakes**: the words you leave out, change or add turn red, and so do the verses you skip, with a
-  knock at each. The mushaf follows your voice and turns the page, and with the text hidden each verse shows once
+  knock at each. A word it isn't sure of gets a dotted line, to check. The mushaf follows your voice and turns the page, and with the text hidden each verse shows once
   you've recited it. It works in Qalun and in Hafs, offline: your voice never leaves the device. It judges the words,
   not the tajweed.
 - **Read and memorize** the 604-page mushaf, by sura, page or juz, each page whole in the window. The arrow

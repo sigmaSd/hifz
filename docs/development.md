@@ -76,7 +76,11 @@ marked on the page (a CSS highlight: nothing on it moves) and counted in the row
 said twice for the next sura's, and the page went there. Going back and reciting a place right takes its
 marks away, in the same recitation or after a pause (`src/marks.ts`). The page turns once its last
 word is said, inside a verse too where Qalun's print runs one over the page's end (4:44, 20:86, 24:36, 24:42), and the voice pauses (`src/pause.ts`): the word is recognized 1.6 s before it ends as a rule. A mistake is also heard, a knock on wood
-(`app/ui/knock.ts`, off in the settings). Its telemetry is off, and nothing leaves the device. Measured on 48 verses of sura 78 by four reciters (2026-12-27), with
+(`app/ui/knock.ts`, off in the settings). What Tilawa ends `uncertain` (something was heard there, too unclear to tell) gets a
+dotted line and is counted apart, as words to check, with no knock (off in the settings too: `app/ui/switch.ts`); the ones told
+before the first word heard, or before any place is known, are left out. Of the words changed or added in Qalun by cutting recordings, 75 of 96 are
+marked as mistakes and 16 more as words to check; as a phone would hear them (quiet, a noise, a room), 70 and 17. In right
+recitations: 9 words to check in 44 minutes of Qalun, none in 13 of Hafs (2026-12-31). The numbers below are the mistakes' alone. Its telemetry is off, and nothing leaves the device. Measured on 48 verses of sura 78 by four reciters (2026-12-27), with
 mistakes made by cutting their recordings: words left out, 95 of 96 found; changed for another, 59 of 96; added, 46 of
 48; none told where there was none, nor in 68 right recitations with stops, words and verses repeated. A mistake is told as
 soon as the next word is heard, 2.4 s after it as a rule (Tilawa's own way, two verses later for a word left out, took 8 to

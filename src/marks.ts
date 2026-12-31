@@ -5,7 +5,7 @@
 // (./steady.ts). The page draws the marks (app/ui/reciter.ts). Pure: tests/marks.test.ts.
 
 import { Steady } from "./steady.ts";
-import { type Heard, type Place, Trail } from "./trail.ts";
+import { after, type Heard, type Place, Trail } from "./trail.ts";
 
 export type Kind = "wrong_word" | "omitted_word" | "added_word" | "skipped_passage";
 
@@ -14,6 +14,8 @@ export interface Mistake {
   verse: number;
   word: number | null;
   kind: Kind;
+  /** Something was heard there, too unclear to say it's a mistake: a word to check. */
+  unsure?: boolean;
 }
 
 /** A mistake kept: the recitation it was made in. */
@@ -53,13 +55,17 @@ export class Marks {
     this.#marks.clear();
   }
 
-  /** The mistakes in the mushaf's order; a word's in a verse skipped whole is that one's. */
+  /** The mistakes in the mushaf's order; a word's in a verse skipped whole is that one's, and a word known to be wrong
+   *  isn't one to check too; one to check is told once. */
   list(): Mistake[] {
     const all = [...this.#marks.values()];
     const skipped = new Set(all.filter((m) => m.word === null).map((m) => m.verse));
+    const at = (m: Mistake) => `${m.verse}:${m.word}`;
+    const told = new Set(all.filter((m) => !m.unsure).map(at));
     return all
       .filter((m) => m.word === null || !skipped.has(m.verse))
-      .map(({ verse, word, kind }) => ({ verse, word, kind }))
+      .filter((m) => !m.unsure || (!told.has(at(m)) && told.add(at(m))))
+      .map(({ verse, word, kind, unsure = false }) => ({ verse, word, kind, unsure }))
       .sort((a, b) => a.verse - b.verse || (a.word ?? 0) - (b.word ?? 0));
   }
 
@@ -74,6 +80,8 @@ export class Attempt {
   #id: string;
   #steady: Steady;
   #trail: Trail;
+  /** The first word heard: none before it was listened to. */
+  #first: Place | null = null;
   /** The mistakes heard where the reader isn't known to be: told if the words there are theirs after all. */
   #waiting = new Map<string, Mistake>();
 
@@ -88,6 +96,7 @@ export class Attempt {
   came(place: Heard): boolean {
     const marks = this.#all.of(this);
     if (!marks || !this.#steady.came(place)) return false;
+    if (!this.#first || after(this.#first, place.from) < 0) this.#first = place.from;
     this.#settle(marks, place);
     const { skipped, back } = this.#trail.came(place);
     for (const [id, mark] of marks) {
@@ -110,7 +119,9 @@ export class Attempt {
   mistake(id: string, mistake: Mistake): void {
     const marks = this.#all.of(this);
     if (!marks) return;
-    if (this.#steady.near(mistake.verse)) this.#mark(marks, this.#name(id), mistake);
+    // a word to check may come of looking for the place, before any is known
+    const known = !mistake.unsure || this.#first !== null;
+    if (known && this.#steady.near(mistake.verse)) this.#mark(marks, this.#name(id), mistake);
     else this.#waiting.set(id, mistake);
   }
 
@@ -126,6 +137,7 @@ export class Attempt {
   }
 
   #mark(marks: Map<string, Mark>, id: string, mistake: Mistake): void {
+    if (mistake.unsure && this.#first && this.#past(this.#first, mistake) > 0) return;
     marks.set(id, { ...mistake, made: this, again: false, redone: false });
   }
 

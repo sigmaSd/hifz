@@ -27,6 +27,7 @@ export const UI_SOURCE = {
   pageFit: "Whole page in the window",
   pageScroll: "Full size, scrolled",
   mistakeSound: "A knock at each mistake while reciting",
+  doubtsMarked: "A dotted line under words to check while reciting",
   // the recitation player
   play: "Play",
   pause: "Pause",
@@ -89,11 +90,15 @@ export const UI_SOURCE = {
   reciteBehind: "Catching up with your voice…",
   reciteTooSlow: "Stopped: this device can't keep up with your voice",
   reciteMistakes: { one: "{n} mistake", other: "{n} mistakes" },
+  reciteDoubts: "{n} to check",
+  reciteDoubtsShort: "{n}?",
   reciteMistakesTitle: "Show the next one. It can be misheard: check the page",
   mistakeOmitted: "Not heard: {word}",
   mistakeWrong: "Heard otherwise: {word}",
   mistakeAdded: "A word added near: {word}",
   mistakeSkipped: "Skipped: verse {verse}",
+  checkWord: "Check this word: {word}",
+  checkFrom: "Check from this word on: {word}",
   // a verse held under the finger
   copyVerse: "Copy",
   shareVerse: "Share",
@@ -335,6 +340,14 @@ export const UI_NOTES: Partial<Record<keyof typeof UI_SOURCE, string>> = {
   maximizeLibrary: "A button: the library takes the whole width (the chat makes way)",
   verseOf: "The verse being recited, in the player: {sura} is the sura's name, {aya} the verse's number",
   reciteMistakes: "While reciting: how many words or verses were left out or changed; {n} is a number",
+  reciteDoubts:
+    "While reciting: how many words may have been said wrong, too unclear to tell; {n} is a number",
+  reciteDoubtsShort: "The same as just before, as short as can be: beside the number of mistakes, on a phone",
+  checkWord: "{word} is a word of the Quran that may have been said wrong: too unclear to tell",
+  checkFrom:
+    "{word} is a word of the Quran: some words from it on may have been left out, too unclear to tell",
+  doubtsMarked:
+    "In the settings menu, on or off: words that may have been said wrong get a dotted line while reciting",
   mistakeOmitted: "{word} is a word of the Quran, left out while reciting",
   mistakeWrong: "{word} is a word of the Quran, another one was said in its place",
   mistakeAdded: "{word} is the word of the Quran near which one that isn't there was said",

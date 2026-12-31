@@ -512,6 +512,9 @@ button.primary {
   inset-inline-end: 10px;
   min-width: 13rem;
   max-width: min(22rem, calc(100vw - 20px));
+  /* a phone on its side: scrolled, above the tabs */
+  max-height: calc(100dvh - 60px - var(--tabs, 0px));
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding: 6px;
@@ -889,6 +892,12 @@ button.primary {
   color: var(--danger, #b42318);
 }
 
+/* those to check: something was heard there, too unclear to say it's a mistake */
+::highlight(doubt) {
+  text-decoration: underline dotted 0.08em var(--danger, #b42318);
+  text-underline-offset: 0.42em;
+}
+
 /* and how many, in the reciter's row: a button to the next one */
 .reciter-mistakes {
   padding: 3px 10px;
@@ -898,6 +907,10 @@ button.primary {
   color: var(--danger);
   font-size: 13px;
   white-space: nowrap;
+}
+.reciter-mistakes.unsure {
+  background: none;
+  color: var(--muted);
 }
 
 /* A verse got wrong in a test: its number marked */
@@ -1198,7 +1211,7 @@ acp-chat {
   }
   #reciter .reciter-voice {
     order: 1;
-    min-width: 80px;
+    min-width: 32px;
     max-width: none;
   }
   .tabs {

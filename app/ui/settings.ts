@@ -1,12 +1,13 @@
 // The settings menu, from the bar: the riwaya the mushaf is in (app/ui/riwaya.ts: chosen rarely, so here), and
-// the page's size (app/ui/fit.ts): fitted to the window, or at its full size, scrolled; and whether a mistake made
-// reciting is heard (app/ui/knock.ts).
+// the page's size (app/ui/fit.ts): fitted to the window, or at its full size, scrolled; and, for a recitation, whether
+// the words Tilawa isn't sure of are marked too, and whether a mistake is heard (app/ui/knock.ts).
 
 import { RIWAYAT, type Riwaya } from "../../src/riwayat.ts";
 import type { RiwayaState } from "../../src/server/site.ts";
 import type { PageFit, PageSize } from "./fit.ts";
 import { isArabic, t } from "./i18n.ts";
 import type { Knock } from "./knock.ts";
+import type { Switch } from "./switch.ts";
 
 /** The riwaya read, which others are here or can be fetched, and how to read another (app/ui/riwaya.ts). */
 export type Riwayat = { current: Riwaya; state: RiwayaState; choose: (riwaya: Riwaya) => Promise<void> };
@@ -18,6 +19,8 @@ export class Settings {
   pageFit: PageFit | null = null;
   /** The knock at a mistake (set where mistakes are found: app/ui/tilawa.ts). */
   knock: Knock | null = null;
+  /** Whether the words it isn't sure of are marked (set with it). */
+  doubts: Switch | null = null;
   #riwayat: Riwayat;
   /** A riwaya being fetched (its menu item says so), or one that couldn't be: what the menu says of it. */
   #fetching: { riwaya: Riwaya; failed: boolean } | null = null;
@@ -69,19 +72,25 @@ export class Settings {
       items.push(Object.assign(document.createElement("hr"), { role: "separator" }));
       items.push(size("fit", t("pageFit")), size("scroll", t("pageScroll")));
     }
-    const knock = this.knock;
-    if (knock) {
+    const { knock, doubts } = this;
+    const check = (what: { on: boolean }, label: string, after = () => {}) => {
       const b = document.createElement("button");
       b.setAttribute("role", "menuitemcheckbox");
-      b.setAttribute("aria-checked", String(knock.on));
-      b.textContent = t("mistakeSound");
+      b.setAttribute("aria-checked", String(what.on));
+      b.textContent = label;
       b.addEventListener("click", () => {
-        knock.on = !knock.on;
-        b.setAttribute("aria-checked", String(knock.on));
-        knock.play(); // on: heard at once
+        what.on = !what.on;
+        b.setAttribute("aria-checked", String(what.on));
+        after();
       });
-      items.push(Object.assign(document.createElement("hr"), { role: "separator" }), b);
-    }
+      return b;
+    };
+    if (knock && doubts)
+      items.push(
+        Object.assign(document.createElement("hr"), { role: "separator" }),
+        check(doubts, t("doubtsMarked")),
+        check(knock, t("mistakeSound"), () => knock.play()), // on: heard at once
+      );
     this.#menu.replaceChildren(...items);
     this.#menu.hidden = false;
     this.#button.setAttribute("aria-expanded", "true");

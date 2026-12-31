@@ -26,6 +26,7 @@ import { Library } from "./library.ts";
 import { Player } from "./player.ts";
 import { Reciter } from "./reciter.ts";
 import { Knock } from "./knock.ts";
+import { Switch } from "./switch.ts";
 import { TilawaListener } from "./tilawa.ts";
 import { androidShare, androidCompanion, androidState, androidWords } from "./android.ts";
 import { PHONE, phone, settleSheet } from "./phone.ts";
@@ -99,7 +100,11 @@ async function start() {
   const tilawa = TilawaListener.of(reader.riwaya, quran.data);
   // a mistake is heard, unless it's turned off in the settings
   const knock = new Knock();
-  void tilawa.then((here) => (settings.knock = here && knock));
+  // and so are the words it isn't sure of marked
+  const doubts = new Switch("hifz-doubts");
+  void tilawa.then((here) => {
+    if (here) [settings.knock, settings.doubts] = [knock, doubts];
+  });
   // The bar: the place (sura, page, juz) opens the picker; the arrows turn pages
   const picker = new PlacePicker(
     quran,
@@ -146,6 +151,7 @@ async function start() {
     $<HTMLButtonElement>("recite"),
     tilawa,
     knock,
+    doubts,
     () => {
       library.close();
       showTab("reader-pane");
