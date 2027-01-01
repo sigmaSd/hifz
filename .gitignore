@@ -11,5 +11,7 @@ node_modules/
 data/kfgqpc/
 # and Tilawa's models: fetched by tools/fetch-tilawa.ts
 data/tilawa/
+# and ONNX Runtime, when built from source: tools/build-ort.sh
+data/ort/
 app/ui/public/tilawa/
 app/ui/public/fonts/

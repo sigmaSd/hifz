@@ -52,9 +52,15 @@ if (existsSync(models)) {
   copyFileSync(`${packages}/@tilawa/core/assets/ref-v6-45.json`, `${out}/tilawa/reference/ref-v6-45.json`);
   for (const file of ["LICENSE", "NOTICE.md"])
     copyFileSync(`${packages}/@tilawa/core/${file}`, `${out}/tilawa/${file}`);
-  // what runs the models: ONNX Runtime (MIT), its plain build for one thread or several
+  // what runs the models: ONNX Runtime (MIT), its plain build for one thread or several. The Android app's is
+  // built from source by tools/build-ort.sh; without that, npm's (the desktop packages, and working on Hifz)
+  const ownOrt = existsSync(`${root}data/ort/ort-wasm-simd-threaded.wasm`);
   for (const file of ["ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"])
-    copyFileSync(`${packages}/onnxruntime-web/dist/${file}`, `${out}/tilawa/ort/${file}`);
+    copyFileSync(
+      `${ownOrt ? `${root}data/ort` : `${packages}/onnxruntime-web/dist`}/${file}`,
+      `${out}/tilawa/ort/${file}`,
+    );
+  console.log(`tilawa: ONNX Runtime ${ownOrt ? "built from source (data/ort)" : "as npm has it"}`);
   const reference = JSON.parse(readFileSync(`${out}/tilawa/reference/ref-v6-45.json`, "utf8")) as {
     dict: [string, ...unknown[]][];
     packedAyahs: [number, number, number[]][];

@@ -10,7 +10,7 @@ from one launch to the next.
 
 - **Holds**: Electron, the bundled main process, the built page, the icon, and Tanzil's sura names (CC BY 3.0).
   In the page, what listens to a recitation (`app/ui/dist/tilawa/`, 56 MB: Tilawa's models, its
-  reference, and ONNX Runtime's prebuilt WebAssembly), if `tools/fetch-tilawa.ts` was run before the build
+  reference, and ONNX Runtime's WebAssembly, as npm has it), if `tools/fetch-tilawa.ts` was run before the build
   (without it, no Recite and no search by voice).
   Also, unpacked from the archive so other processes can run them (`dist/app/`, `asarUnpack`):
   - the tool servers (`chat-tools.mjs`, `shamela-tools.mjs`);
@@ -100,7 +100,19 @@ F-Droid's recipe downloads everything before the build (`pnpm install`, `tools/f
 build itself needs no network; nodeapk's Android shell is Java, compiled by the image's JDK and the SDK's d8,
 the same dex from any JDK.
 
-Release builds come from a fresh clone (a checkout's leftovers in `app/ui/public` would land in the APK):
+ONNX Runtime's WebAssembly, which runs Tilawa's models, is built from source too (F-Droid asked for it): `tools/build-ort.sh`
+puts it in `data/ort/`, where `tools/build-data.ts` prefers it to npm's. Same code and options as npm's, and the same
+results on every test recording (2027-01-01). The compiler is Debian stable's emscripten, `3.1.69+dfsg-3`, and the build folder is
+`/home/runner/work/ort-web`: another version or another folder gives other bytes, and F-Droid's APK must be the release's.
+So it's built in a Debian 13 container with that folder in it (about 15 minutes):
+
+```bash
+apt-get install --no-install-recommends emscripten=3.1.69+dfsg-3 cmake ninja-build g++ git patch python3 curl
+tools/build-ort.sh fetch && tools/build-ort.sh build
+```
+
+Release builds come from a fresh clone (a checkout's leftovers in `app/ui/public` would land in the APK), with
+`data/ort/` built or copied in before `build-data.ts` (it says which ONNX Runtime it took):
 
 ```bash
 git clone --recursive https://github.com/sigmaSd/hifz.git && cd hifz
